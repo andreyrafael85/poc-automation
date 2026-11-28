@@ -5,13 +5,24 @@ import { Button } from '@dynatrace/strato-components/buttons';
 import { Checkbox } from '@dynatrace/strato-components/forms';
 import { Modal, Sheet } from '@dynatrace/strato-components/overlays';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
-import { ExternalLinkIcon } from '@dynatrace/strato-icons';
+import {
+  ChartCollectionIcon,
+  DynatraceIntelligenceSignetIcon,
+  DocumentStackIcon,
+  ExternalLinkIcon,
+  FlowIcon,
+  ListIcon,
+  ServiceLevelObjectivesIcon,
+  SiteReliabilitySignetIcon,
+  SyntheticMonitoringSignetIcon,
+  AutomationsSignetIcon,
+} from '@dynatrace/strato-icons';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { SectionIntro } from '../components/SectionIntro';
 import { useAccess } from '../config/AccessContext';
 import { useStudio } from '../config/StudioContext';
-import { Panel, Stack } from '../engine';
+import { Stack } from '../engine';
 import { SPECIALTY_BLUEPRINTS, SPECIALTY_IDS, type SpecialtyId } from '../features/dashboard/blueprints';
 import { DashboardLogoContext, shrinkLogo } from '../features/dashboard/dashboardLogo';
 import { SpecialtyCard, useDashboardEvidence, useSpecialtyCreator } from '../features/dashboard/SpecialtyDashboards';
@@ -27,6 +38,7 @@ import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { CUT_SLO_ID } from '../models/pocPlan';
 import '../features/v7/v7.css';
+import '../features/v8/v8.css';
 
 /**
  * 3.6.6 — the PoC builder; 3.8.5 — its v7 form (the owner approved the v7 proposal, parts A and B, for 3.8.5:
@@ -39,14 +51,30 @@ import '../features/v7/v7.css';
  * executive mode (`EXECUTIVE_HIDDEN_ROUTES`).
  */
 
-type Mission = 'show' | 'measure' | 'detect' | 'test' | 'organize' | 'inventory';
-const MISSIONS: readonly Mission[] = ['show', 'measure', 'detect', 'test', 'organize', 'inventory'];
+/**
+ * 3.8.6 — v8.7 (the owner approved the v8.7 proposal, docs/v3.4/design/proposta-visual/v87-configuracoes-builder-linha-do-tempo.html):
+ * the kits found by the Dynatrace feature they build, in a side menu with the platform's own icons (the objectives of
+ * 3.8.5 hid the features' names). The same kits and rules: each creates only on the SE's click after its confirmation.
+ */
+type Feature = 'dashboards' | 'documents' | 'slos' | 'workflows' | 'synthetic' | 'anomaly' | 'guardian' | 'openpipeline' | 'inventory';
+export const FEATURES: readonly Feature[] = ['dashboards', 'documents', 'slos', 'workflows', 'synthetic', 'anomaly', 'guardian', 'openpipeline', 'inventory'];
+const FEATURE_ICON: Record<Feature, React.ComponentType> = {
+  dashboards: ChartCollectionIcon,
+  documents: DocumentStackIcon,
+  slos: ServiceLevelObjectivesIcon,
+  workflows: AutomationsSignetIcon,
+  synthetic: SyntheticMonitoringSignetIcon,
+  anomaly: DynatraceIntelligenceSignetIcon,
+  guardian: SiteReliabilitySignetIcon,
+  openpipeline: FlowIcon,
+  inventory: ListIcon,
+};
 
 type Tone = 'ok' | 'warn' | 'info';
 
 interface KitCard {
   key: string;
-  mission: Exclude<Mission, 'inventory'>;
+  feature: Exclude<Feature, 'inventory'>;
   title: string;
   product: string;
   why: string;
@@ -66,7 +94,7 @@ function documentLink(id: string): string | null {
 }
 
 /** The recommended starter pack: the dashboards most PoCs open with. */
-export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'aiops', 'capacity'];
+export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'aiops', 'cloud'];
 
 export const PocBuilder = () => {
   const { t, formatNumber } = useTranslation();
@@ -75,7 +103,7 @@ export const PocBuilder = () => {
   const evidence = useDashboardEvidence();
   const [includeLogo, setIncludeLogo] = useState(true);
   const [logoSrc, setLogoSrc] = useState<string | null>(null);
-  const [mission, setMission] = useState<Mission>('show');
+  const [feature, setFeature] = useState<Feature>('dashboards');
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
@@ -115,7 +143,7 @@ export const PocBuilder = () => {
       const ref = pocPlan.specialtyDashboards?.[id] ?? null;
       return {
         key: `dash-${id}`,
-        mission: 'show',
+        feature: 'dashboards',
         title: t(`dash3.${id}.name` as StringKey),
         product: t('v7.product.dashboard', { n: formatNumber(SPECIALTY_BLUEPRINTS[id].sections.length) }),
         why: t(`dash3.${id}.audience` as StringKey),
@@ -133,18 +161,18 @@ export const PocBuilder = () => {
     const urlChip = { tone: (url ? 'ok' : 'warn') as Tone, label: t('v7.pre.url') };
     return [
       ...dashboards,
-      { key: 'notebook', mission: 'show', title: t('v7.kit.notebook.title'), product: t('v7.product.notebook'), why: t('v7.kit.notebook.why'), done: pocPlan.notebook !== undefined, doneLabel: t('builder.kit.created'), prereqs: [logoChip], cost: t('v7.cost.notebook'), render: () => <PocDocumentKit type="notebook" /> },
-      { key: 'launchpad', mission: 'show', title: t('v7.kit.launchpad.title'), product: t('v7.product.launchpad'), why: t('v7.kit.launchpad.why'), done: pocPlan.launchpad !== undefined, doneLabel: t('builder.kit.created'), prereqs: [logoChip], cost: t('v7.cost.dashboard'), render: () => <PocDocumentKit type="launchpad" /> },
-      { key: 'slos', mission: 'measure', title: t('v7.kit.slos.title'), product: t('v7.product.slos'), why: t('v7.kit.slos.why'), done: (pocPlan.slos ?? []).length > 0, doneLabel: created((pocPlan.slos ?? []).length), prereqs: [], cost: t('v7.cost.slos'), render: () => <SloKit /> },
-      { key: 'guardians', mission: 'measure', title: t('v7.kit.guardians.title'), product: t('v7.product.guardians'), why: t('v7.kit.guardians.why'), done: (pocPlan.guardians ?? []).length > 0, doneLabel: created((pocPlan.guardians ?? []).length), prereqs: [{ tone: (pocPlan.slos ?? []).length > 0 ? 'ok' : 'info', label: t('v7.pre.slos') }], cost: t('v7.cost.guardians'), render: () => <GuardianKit /> },
-      { key: 'detectors', mission: 'detect', title: t('v7.kit.detectors.title'), product: t('v7.product.detectors'), why: t('v7.kit.detectors.why'), done: (pocPlan.detectors ?? []).length > 0, doneLabel: created((pocPlan.detectors ?? []).length), prereqs: [{ tone: actor ? 'ok' : 'warn', label: t('v7.pre.actor') }], cost: t('v7.cost.metrics'), render: () => <AnomalyKit /> },
-      { key: 'triage', mission: 'detect', title: t('v7.kit.triage.title'), product: t('v7.product.triage'), why: t('v7.kit.triage.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.triage'), render: () => <WorkflowKit /> },
-      { key: 'weekly', mission: 'detect', title: t('v7.kit.weekly.title'), product: t('v7.product.weekly'), why: t('v7.kit.weekly.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.weekly'), render: () => <WeeklyKit /> },
-      { key: 'capacity', mission: 'detect', title: t('v7.kit.capacity.title'), product: t('v7.product.capacity'), why: t('v7.kit.capacity.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.metrics'), render: () => <CapacityKit /> },
-      { key: 'tokens', mission: 'detect', title: t('v7.kit.tokens.title'), product: t('v7.product.tokens'), why: t('v7.kit.tokens.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.none'), render: () => <TokenKit /> },
-      { key: 'browser', mission: 'test', title: t('v7.kit.browser.title'), product: t('v7.product.browser'), why: t('v7.kit.browser.why'), done: (pocPlan.monitors ?? []).some((monitor) => monitor.type === 'BROWSER'), doneLabel: t('builder.kit.created'), prereqs: [urlChip], cost: t('v7.cost.synthetic'), render: () => <MonitorKit type="BROWSER" /> },
-      { key: 'http', mission: 'test', title: t('v7.kit.http.title'), product: t('v7.product.http'), why: t('v7.kit.http.why'), done: (pocPlan.monitors ?? []).some((monitor) => monitor.type !== 'BROWSER'), doneLabel: t('builder.kit.created'), prereqs: [urlChip], cost: t('v7.cost.synthetic'), render: () => <MonitorKit /> },
-      { key: 'pipeline', mission: 'organize', title: t('v7.kit.pipeline.title'), product: t('v7.product.pipeline'), why: t('v7.kit.pipeline.why'), done: pocPlan.pipeline !== undefined, doneLabel: t('builder.kit.created'), prereqs: [], cost: t('v7.cost.pipeline'), render: () => <OpenPipelineKit /> },
+      { key: 'notebook', feature: 'documents', title: t('v7.kit.notebook.title'), product: t('v7.product.notebook'), why: t('v7.kit.notebook.why'), done: pocPlan.notebook !== undefined, doneLabel: t('builder.kit.created'), prereqs: [logoChip], cost: t('v7.cost.notebook'), render: () => <PocDocumentKit type="notebook" /> },
+      { key: 'launchpad', feature: 'documents', title: t('v7.kit.launchpad.title'), product: t('v7.product.launchpad'), why: t('v7.kit.launchpad.why'), done: pocPlan.launchpad !== undefined, doneLabel: t('builder.kit.created'), prereqs: [logoChip], cost: t('v7.cost.dashboard'), render: () => <PocDocumentKit type="launchpad" /> },
+      { key: 'slos', feature: 'slos', title: t('v7.kit.slos.title'), product: t('v7.product.slos'), why: t('v7.kit.slos.why'), done: (pocPlan.slos ?? []).length > 0, doneLabel: created((pocPlan.slos ?? []).length), prereqs: [], cost: t('v7.cost.slos'), render: () => <SloKit /> },
+      { key: 'guardians', feature: 'guardian', title: t('v7.kit.guardians.title'), product: t('v7.product.guardians'), why: t('v7.kit.guardians.why'), done: (pocPlan.guardians ?? []).length > 0, doneLabel: created((pocPlan.guardians ?? []).length), prereqs: [{ tone: (pocPlan.slos ?? []).length > 0 ? 'ok' : 'info', label: t('v7.pre.slos') }], cost: t('v7.cost.guardians'), render: () => <GuardianKit /> },
+      { key: 'detectors', feature: 'anomaly', title: t('v7.kit.detectors.title'), product: t('v7.product.detectors'), why: t('v7.kit.detectors.why'), done: (pocPlan.detectors ?? []).length > 0, doneLabel: created((pocPlan.detectors ?? []).length), prereqs: [{ tone: actor ? 'ok' : 'warn', label: t('v7.pre.actor') }], cost: t('v7.cost.metrics'), render: () => <AnomalyKit /> },
+      { key: 'triage', feature: 'workflows', title: t('v7.kit.triage.title'), product: t('v7.product.triage'), why: t('v7.kit.triage.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.triage'), render: () => <WorkflowKit /> },
+      { key: 'weekly', feature: 'workflows', title: t('v7.kit.weekly.title'), product: t('v7.product.weekly'), why: t('v7.kit.weekly.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.weekly'), render: () => <WeeklyKit /> },
+      { key: 'capacity', feature: 'workflows', title: t('v7.kit.capacity.title'), product: t('v7.product.capacity'), why: t('v7.kit.capacity.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.metrics'), render: () => <CapacityKit /> },
+      { key: 'tokens', feature: 'workflows', title: t('v7.kit.tokens.title'), product: t('v7.product.tokens'), why: t('v7.kit.tokens.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.none'), render: () => <TokenKit /> },
+      { key: 'browser', feature: 'synthetic', title: t('v7.kit.browser.title'), product: t('v7.product.browser'), why: t('v7.kit.browser.why'), done: (pocPlan.monitors ?? []).some((monitor) => monitor.type === 'BROWSER'), doneLabel: t('builder.kit.created'), prereqs: [urlChip], cost: t('v7.cost.synthetic'), render: () => <MonitorKit type="BROWSER" /> },
+      { key: 'http', feature: 'synthetic', title: t('v7.kit.http.title'), product: t('v7.product.http'), why: t('v7.kit.http.why'), done: (pocPlan.monitors ?? []).some((monitor) => monitor.type !== 'BROWSER'), doneLabel: t('builder.kit.created'), prereqs: [urlChip], cost: t('v7.cost.synthetic'), render: () => <MonitorKit /> },
+      { key: 'pipeline', feature: 'openpipeline', title: t('v7.kit.pipeline.title'), product: t('v7.product.pipeline'), why: t('v7.kit.pipeline.why'), done: pocPlan.pipeline !== undefined, doneLabel: t('builder.kit.created'), prereqs: [], cost: t('v7.cost.pipeline'), render: () => <OpenPipelineKit /> },
     ];
   }, [t, formatNumber, pocPlan, parameters.customerUrl, access.identity.email, logoSrc, evidence]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -152,9 +180,9 @@ export const PocBuilder = () => {
   const done = cards.filter((card) => card.done).length;
   const tracked = cards.filter((card) => card.doneLabel !== '').length;
   const openCard = open === null ? null : cards.find((card) => card.key === open) ?? null;
-  const missionCards = mission === 'inventory' ? [] : cards.filter((card) => card.mission === mission);
+  const featureCards = feature === 'inventory' ? [] : cards.filter((card) => card.feature === feature);
 
-  // The recommended path: the order that usually works, each step a kit, the first one not done is the next.
+  // The recommended order: the first step not done is the next one, offered in the top line.
   const path = ['dash-overview', 'slos', 'detectors', 'guardians', 'browser', 'dash-aiops'].flatMap((key) => {
     const card = cards.find((item) => item.key === key);
     return card === undefined ? [] : [card];
@@ -162,9 +190,22 @@ export const PocBuilder = () => {
   const next = path.find((step) => !step.done) ?? null;
   const openKit = (key: string) => {
     const card = cards.find((item) => item.key === key);
-    if (card !== undefined) setMission(card.mission);
+    if (card !== undefined) setFeature(card.feature);
     setOpen(key);
   };
+  /** What the menu counts beside each feature: created of offered where a kit can be created, else the kits. */
+  const countOf = (item: Feature): string => {
+    if (item === 'inventory') return formatNumber(register.length);
+    const own = cards.filter((card) => card.feature === item);
+    const tracking = own.filter((card) => card.doneLabel !== '');
+    if (item === 'slos') return formatNumber((pocPlan.slos ?? []).length);
+    if (item === 'synthetic') return formatNumber((pocPlan.monitors ?? []).length);
+    if (item === 'anomaly') return formatNumber((pocPlan.detectors ?? []).length);
+    if (item === 'guardian') return `${formatNumber((pocPlan.guardians ?? []).length)}/5`;
+    if (tracking.length === 0) return formatNumber(own.length);
+    return `${formatNumber(tracking.filter((card) => card.done).length)}/${formatNumber(tracking.length)}`;
+  };
+  const Icon = FEATURE_ICON[feature];
 
   return (
     <DashboardLogoContext.Provider value={logo}>
@@ -173,153 +214,127 @@ export const PocBuilder = () => {
 
         <PartnerTour page="builder" />
 
-        <Panel pad="roomy" data-testid="builder-summary">
-          <div className="pvs-builder__summary">
-            <Stack gap="tight">
-              <Text className="pvs-builder__count">{t('builder.count', { n: formatNumber(done), total: formatNumber(tracked) })}</Text>
-              <div className="pvs-builder__ticks" role="img" aria-label={t('builder.count', { n: formatNumber(done), total: formatNumber(tracked) })}>
-                {cards
-                  .filter((card) => card.doneLabel !== '')
-                  .map((card) => (
-                    <span key={card.key} data-on={card.done ? 'true' : 'false'} />
-                  ))}
-              </div>
-              <Text className="pvs-caption">{t('builder.rules')}</Text>
-            </Stack>
-            <div className="pvs-builder__logo" data-testid="builder-logo">
-              {logoSrc === null ? (
-                <Stack gap="tight">
-                  <Text className="pvs-builder__logo-title">{t('builder.logo.title')}</Text>
-                  <Text className="pvs-caption">
-                    {t('builder.logo.none')}{' '}
-                    <Link as={RouterLink} to="/settings">
-                      {t('builder.logo.toSettings')}
-                    </Link>
-                  </Text>
-                </Stack>
-              ) : (
-                <>
-                  <img className="pvs-builder__logo-img" src={logoSrc} alt={customer === '' ? t('builder.logo.alt') : customer} />
-                  <Stack gap="tight">
-                    <Checkbox value={includeLogo} onChange={(value) => setIncludeLogo(value === true)} data-testid="builder-logo-include">
-                      {t('builder.logo.include')}
-                    </Checkbox>
-                    <Text className="pvs-caption">{t('builder.logo.how')}</Text>
-                  </Stack>
-                </>
-              )}
-            </div>
+        <div className="pvs-v8-topline" data-testid="builder-summary">
+          <Text className="pvs-v8-topline__count">
+            <strong>{t('v8.created', { n: formatNumber(done), total: formatNumber(tracked) })}</strong>
+          </Text>
+          <div className="pvs-v8-meter" role="img" aria-label={t('builder.count', { n: formatNumber(done), total: formatNumber(tracked) })}>
+            <span style={{ width: `${tracked === 0 ? 0 : Math.round((done / tracked) * 100)}%` }} />
           </div>
-        </Panel>
-
-        <div className="pvs-v7-top">
-          <Panel pad="roomy" data-testid="builder-path">
-            <Stack gap="group">
-              <div className="pvs-v7-row">
-                <Heading level={4} as="h2">
-                  {t('v7.path.title')}
-                </Heading>
-                <span className="pvs-v7-chip">{t('v7.path.progress', { done: formatNumber(path.filter((step) => step.done).length), total: formatNumber(path.length) })}</span>
-              </div>
-              <ol className="pvs-v7-path">
-                {path.map((step, index) => (
-                  <li key={step.key} data-state={step.done ? 'done' : step === next ? 'next' : 'todo'}>
-                    <button type="button" onClick={() => openKit(step.key)} data-testid={`builder-path-${step.key}`}>
-                      <span className="pvs-v7-path__n" aria-hidden="true">
-                        {step.done ? '✓' : String(index + 1)}
-                      </span>
-                      <span className="pvs-v7-path__t">{step.title}</span>
-                      <span className="pvs-v7-path__p">{step.product}</span>
-                      {step === next && <span className="pvs-v7-chip" data-tone="edge">{t('v7.path.next')}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              {canCreate && <StarterPack />}
-            </Stack>
-          </Panel>
-          <Panel pad="roomy" data-testid="builder-inventory-mini">
-            <Stack gap="tight">
-              <div className="pvs-v7-row">
-                <Heading level={4} as="h2">
-                  {t('v7.inv.title')}
-                </Heading>
-                <span className="pvs-v7-chip">{t('v7.inv.items', { n: formatNumber(register.length) })}</span>
-              </div>
-              {(['dashboard', 'slo', 'monitor', 'detector', 'guardian'] as const).map((type) => (
-                <div key={type} className="pvs-v7-invrow">
-                  <span>{t(`v7.inv.type.${type}` as StringKey)}</span>
-                  <span>{formatNumber(register.filter((item) => item.type === type || (type === 'monitor' && item.type === 'browserMonitor')).length)}</span>
-                </div>
-              ))}
-              <Button variant="default" onClick={() => setMission('inventory')} data-testid="builder-open-inventory">
-                {t('v7.inv.open')}
+          {next !== null ? (
+            <div className="pvs-v8-next" data-testid="builder-next">
+              <span className="pvs-v7-chip" data-tone="edge">
+                {t('v7.path.next')}
+              </span>
+              <Text>{next.title}</Text>
+              <Button variant="emphasized" color="primary" onClick={() => openKit(next.key)} data-testid="builder-next-open">
+                {t('v8.next.open')}
               </Button>
-            </Stack>
-          </Panel>
+            </div>
+          ) : (
+            <Text className="pvs-caption">{t('v8.next.none')}</Text>
+          )}
+          <div className="pvs-v8-logo" data-testid="builder-logo">
+            {logoSrc === null ? (
+              <Text className="pvs-caption">
+                {t('builder.logo.none')}{' '}
+                <Link as={RouterLink} to="/settings">
+                  {t('builder.logo.toSettings')}
+                </Link>
+              </Text>
+            ) : (
+              <>
+                <img src={logoSrc} alt={customer === '' ? t('builder.logo.alt') : customer} />
+                <Checkbox value={includeLogo} onChange={(value) => setIncludeLogo(value === true)} data-testid="builder-logo-include">
+                  {t('v8.logo.include')}
+                </Checkbox>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="pvs-v7-missions" role="tablist" aria-label={t('v7.missions.label')}>
-          {MISSIONS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={mission === item}
-              className="pvs-v7-mission"
-              data-mission={item}
-              onClick={() => setMission(item)}
-              data-testid={`builder-mission-${item}`}
-            >
-              <i aria-hidden="true" />
-              {/* The owner (3.8.5): the dashboards' objective is "Smart Dashboards", with no count beside it. */}
-              {item === 'show' ? t('builder.tab.dashboards') : t(`v7.mission.${item}` as StringKey)}
-              {item !== 'inventory' && item !== 'show' && <span className="pvs-v7-mission__n">{formatNumber(cards.filter((card) => card.mission === item).length)}</span>}
-            </button>
-          ))}
-        </div>
-
-        {mission === 'inventory' ? (
-          <Inventory register={register} canCreate={canCreate} />
-        ) : (
-          <Stack gap="group">
-            <Text className="pvs-prose">{t(`v7.mission.${mission}.why` as StringKey)}</Text>
-            <ul className="pvs-v7-kits" data-mission={mission}>
-              {missionCards.map((card) => (
-                <li key={card.key} data-testid={card.key.startsWith('dash-') ? `builder-kit-${card.key.slice(5)}` : `builder-kit-${card.key}`}>
-                  <button type="button" className="pvs-v7-kit" onClick={() => setOpen(card.key)} data-created={card.done ? 'true' : 'false'} data-testid={card.key.startsWith('dash-') ? `builder-details-${card.key.slice(5)}` : `builder-open-${card.key}`}>
-                    <span className="pvs-v7-kit__top">
-                      <b>{card.title}</b>
-                      {card.done ? <span className="pvs-v7-chip" data-tone="ok">{card.doneLabel}</span> : <span className="pvs-v7-chip">{t('builder.kit.ready')}</span>}
+        <div className="pvs-v8-bld">
+          <nav className="pvs-v8-nav" aria-label={t('v8.menu.builder')} data-testid="builder-menu">
+            {FEATURES.map((item) => {
+              const ItemIcon = FEATURE_ICON[item];
+              return (
+                <React.Fragment key={item}>
+                  {item === 'inventory' && <span className="pvs-v8-nav__sep" aria-hidden="true" />}
+                  <button
+                    type="button"
+                    className="pvs-v8-nav__item"
+                    data-feature={item}
+                    aria-current={feature === item ? 'page' : undefined}
+                    onClick={() => setFeature(item)}
+                    data-testid={`builder-feature-${item}`}
+                  >
+                    <span className="pvs-v8-nav__icon" aria-hidden="true">
+                      <ItemIcon />
                     </span>
-                    <span className="pvs-v7-kit__product">{card.product}</span>
-                    <span className="pvs-v7-kit__why">{card.why}</span>
-                    {card.prereqs.length > 0 && (
-                      <span className="pvs-v7-kit__pre">
-                        {card.prereqs.map((pre) => (
-                          <span key={pre.label} className="pvs-v7-chip" data-tone={pre.tone}>
-                            {pre.tone === 'ok' ? '✓ ' : pre.tone === 'warn' ? '! ' : ''}
-                            {pre.label}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                    <span className="pvs-v7-kit__foot">
-                      <span>{card.cost}</span>
-                      <span className="pvs-v7-kit__go">{card.done ? t('builder.kit.manage') : t('v7.kit.open')}</span>
-                    </span>
+                    <span className="pvs-v8-nav__label">{t(`v8.feature.${item}` as StringKey)}</span>
+                    <span className="pvs-v8-nav__n">{countOf(item)}</span>
                   </button>
-                </li>
-              ))}
-            </ul>
-            {!canCreate && <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
+                </React.Fragment>
+              );
+            })}
+          </nav>
+
+          <Stack gap="group">
+            <div className="pvs-v8-head" data-feature={feature}>
+              <Heading level={3} as="h2">
+                {t(`v8.feature.${feature}` as StringKey)}
+              </Heading>
+              <Text className="pvs-caption">{t(`v8.where.${feature}` as StringKey)}</Text>
+            </div>
+            {feature === 'inventory' ? (
+              <Inventory register={register} canCreate={canCreate} />
+            ) : (
+              <>
+                {feature === 'dashboards' && canCreate && <StarterPack />}
+                <ul className="pvs-v8-kits" data-feature={feature}>
+                  {featureCards.map((card) => (
+                    <li key={card.key} data-testid={card.key.startsWith('dash-') ? `builder-kit-${card.key.slice(5)}` : `builder-kit-${card.key}`}>
+                      <button
+                        type="button"
+                        className="pvs-v8-kit"
+                        data-feature={card.feature}
+                        onClick={() => setOpen(card.key)}
+                        data-created={card.done ? 'true' : 'false'}
+                        data-testid={card.key.startsWith('dash-') ? `builder-details-${card.key.slice(5)}` : `builder-open-${card.key}`}
+                      >
+                        <span className="pvs-v8-kit__icon" aria-hidden="true">
+                          <Icon />
+                        </span>
+                        <span className="pvs-v8-kit__text">
+                          <b>{card.title}</b>
+                          <span>{card.why}</span>
+                        </span>
+                        {card.done ? (
+                          <span className="pvs-v7-chip" data-tone="ok">
+                            {card.doneLabel}
+                          </span>
+                        ) : (
+                          <span className="pvs-v7-chip" data-tone={card.prereqs.some((pre) => pre.tone === 'warn') ? 'warn' : undefined}>
+                            {card.prereqs.some((pre) => pre.tone === 'warn') ? t('v8.kit.needs') : t('builder.kit.ready')}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {!canCreate && <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
+              </>
+            )}
           </Stack>
-        )}
+        </div>
 
         <Sheet show={openCard !== null && canCreate} title={openCard?.title ?? ''} onDismiss={() => setOpen(null)} actions={<Button onClick={() => setOpen(null)} data-testid="builder-sheet-close">{t('builder.kit.close')}</Button>} data-testid="builder-sheet">
           {openCard !== null && (
             <Stack gap="group">
               <Text className="pvs-v7-kit__product">{openCard.product}</Text>
+              <Text className="pvs-caption">
+                {openCard.why} · {openCard.cost}
+              </Text>
               {openCard.prereqs.length > 0 && (
                 <div className="pvs-v7-kit__pre">
                   {openCard.prereqs.map((pre) => (

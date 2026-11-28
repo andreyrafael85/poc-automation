@@ -1,6 +1,6 @@
 # Architecture
 
-> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.8.5
+> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.8.6
 >
 > The code is the source of truth. This document describes how the app is built and the rules it keeps.
 
@@ -113,7 +113,7 @@ flowchart LR
 | `ui/app/hooks/` | `useCatalogQuery` — the single door to Grail — and hooks built on it |
 | `ui/app/models/` | Pure models: provenance, PoC plan, licensing, RCA, series, maps |
 | `ui/app/engine/` | Visual engine: panels, figures, evidence styles, print styles, `engine/strato/`, `engine/chart/` |
-| `ui/app/features/` | Features by domain: `builder`, `dashboard`, `triage`, `weekly`, `setup`, `wrapup`, `assessment` (with the value cycle), `opportunities` (the 30-60-90 action plan), `consumption` (the app's own reads, economy mode), `operations` (SLOs, alerting, notifications), `platformBuild` (what the customer built), `v7` (the Settings rail and the first-visit guide), `licensing`, `cockpit`, `rca`, `logs`… |
+| `ui/app/features/` | Features by domain: `builder`, `dashboard`, `triage`, `weekly`, `setup`, `wrapup`, `assessment` (with the value cycle), `opportunities` (the 30-60-90 action plan), `consumption` (the app's own reads, economy mode), `operations` (SLOs, alerting, notifications), `platformBuild` (what the customer built), `v7` (the Settings menu and the first-visit guide), `v8` (the side-menu layout the PoC Builder and Settings share, since 3.8.6), `timeline` (the road of the PoC, since 3.8.6), `licensing`, `cockpit`, `rca`, `logs`… |
 | `ui/app/pages/` | One page per route |
 | `ui/app/i18n/` | The typed en / pt-BR / es dictionary, in fragments (`i18n/es/` holds the Spanish of the fragments written before 3.8.5) |
 | `ui/app/tests/` | Vitest + Testing Library |
@@ -138,7 +138,7 @@ The menu groups the pages into **seven stages** that follow the arc of a PoC (`S
 | # | Stage | Page | Route | Purpose |
 | --- | --- | --- | --- | --- |
 | 1 | Context | Overview | `/` | The environment and the PoC on one screen: the flow from the user to the cloud, change since Day 0, problem arrivals |
-| 2 | PoC objectives | PoC timeline | `/timeline` | The days of the PoC, daily signals, success criteria |
+| 2 | PoC objectives | PoC timeline | `/timeline` | Since 3.8.6 the road of the PoC (at most ten milestones it really had, from the kick-off to the planned end), daily signals, success criteria |
 | 3 | Coverage achieved | Coverage | `/coverage` | What exists, what is covered and mapped (since 3.8.5 with OneAgent versions, coverage by host group and cloud, single-point-of-failure candidates), the depth map, the coverage index, the **Autonomous Value Cycle**, SRE and platform (since 3.8.5 with the SLOs, alerting profiles and problem notifications), findings and an action plan, before and after |
 | 3 | | Platform adoption | `/adoption` | How many people use the platform, when, which apps, how much is AI-assisted, and (since 3.8.5) what the customer built: dashboards, notebooks and launchpads, owners counted, never named |
 | 4 | Evidence | Dynatrace Intelligence | `/problems` | Problems, recurrence, status rows by category, the problem console |
@@ -163,7 +163,7 @@ The menu groups the pages into **seven stages** that follow the arc of a PoC (`S
 | 6 | | Consumption and events | `/consumption` | How use is spread across capabilities (SE and partner only) |
 | 6 | | Licensing | `/licensing` | Licensing, for the SE and partners, with App consumption: what the app read on the tenant, its heaviest queries and economy mode |
 | 7 | Settings & Build | PoC Builder | `/builder` | What the PoC created on the environment and what else to create |
-| 7 | | Settings | `/settings` | Since 3.8.5 a preparation rail: five steps (customer, plan, automation — with the service user that runs the anomaly detectors —, value and commercial, partner and access) and three tools (assumptions, the read budget, move or start a PoC); the old `?tab=…` addresses still open their step |
+| 7 | | Settings | `/settings` | Since 3.8.6 in the PoC Builder's side menu (the step in a panel of a fixed size, with "Save and go to the next step"); since 3.8.5 a preparation path: five steps (customer, plan, automation — with the service user that runs the anomaly detectors —, value and commercial, partner and access) and three tools (assumptions, the read budget, move or start a PoC); the old `?tab=…` addresses still open their step |
 
 ### The Autonomous Value Cycle
 
@@ -377,27 +377,38 @@ Everything created enters the **Register** and can leave through the **clean-up*
 follows the language of the screen. The customer's logo is redrawn at most 320 × 120 px in the top-left corner of
 each dashboard, notebook and launchpad.
 
-Since 3.8.5 the page is organised by **objective**. Each kit is a card (the result, the product, the prerequisites,
-what it reads) whose form opens in a Strato `Sheet`; a recommended path of six steps, a **starter pack** (Environment
-health and SLOs, Operations and reliability, AIOps command center, Capacity and efficiency — one confirmation, only
-those missing), a first-visit guide (`features/v7/PartnerTour.tsx`, per viewer, in browser storage) and the
-inventory as a timeline with the clean-up.
+Since 3.8.6 (the fix of 3.8.5) the page has a **side menu of nine Dynatrace features**, each with its Strato icon and
+its count — Dashboards, Notebooks and launchpad, SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability
+Guardian, OpenPipeline, Inventory and clean-up (`pages/PocBuilder.tsx`, styles in `features/v8/v8.css`). Beside it,
+the feature's kits are low cards two to a row (the result, the product, the prerequisites, what it reads), each
+opening its form in a Strato `Sheet`; a top line "Created on the environment: n of N" with the next step; a **starter
+pack** under Dashboards (Environment health and SLOs, Operations and reliability, AIOps command center, Cloud — one
+confirmation, only those missing), a first-visit guide (`features/v7/PartnerTour.tsx`, per viewer, in browser
+storage) and the inventory as a timeline with the clean-up. Settings (`pages/Settings.tsx`,
+`features/v7/SettingsRail.tsx`) uses the same menu for its five steps and three tools, the step in a panel of a fixed
+size with the previous step, discard, save and "Save and go to the next step"; every field and save rule is unchanged.
 
-| Objective | Kit | What it creates | API |
+| Feature | Kit | What it creates | API |
 | --- | --- | --- | --- |
-| **Smart Dashboards** | Dashboard cards, `PocDocumentKit` | 10 dashboards ("Update" replaces the same document); the "PoC investigation" notebook and the "PoC launchpad" | Document service |
-| **Measure and assure** | `SloKit`, `GuardianKit` | Availability and performance SLOs per service and fleet SLOs; five Site Reliability Guardians (the PoC's SLOs, infrastructure, services, applications, security) and a daily validation workflow handed to Workflows | SLO API; Settings 2.0 (`app:dynatrace.site.reliability.guardian:guardians`) and the Workflows intent |
-| **Detect and notify** | `AnomalyKit`, `WorkflowKit`, `WeeklyKit`, `CapacityKit`, `TokenKit` | Detectors on the golden signals, run by the service user set in Settings — checked with the platform when the kit opens, a "Ready" badge enabling the creation (or opened in the Anomaly Detection app); triage and weekly workflows, four predictive-capacity workflows and the token security agent, handed to Workflows (or downloaded as `.json`) | Settings 2.0 (and the Anomaly Detection intent); Workflows intent |
-| **Test the experience** | `MonitorKit` | Browser and HTTP monitors of the customer's addresses | Synthetic API |
-| **Organise the data** | `OpenPipelineKit` | A logs pipeline, its route, and a check | Settings 2.0 |
-| **What the PoC created** | inventory + `CleanupPanel` | — | per type |
+| **Dashboards** | Dashboard cards | 10 dashboards ("Update" replaces the same document) | Document service |
+| **Notebooks and launchpad** | `PocDocumentKit` | The "PoC investigation" notebook and the "PoC launchpad" | Document service |
+| **SLOs** | `SloKit` | Availability and performance SLOs per service and fleet SLOs | SLO API |
+| **Workflows** | `WorkflowKit`, `WeeklyKit`, `CapacityKit`, `TokenKit` | Triage and weekly workflows, four predictive-capacity workflows and the token security agent, handed to Workflows (or downloaded as `.json`) | Workflows intent |
+| **Synthetic** | `MonitorKit` | Browser and HTTP monitors of the customer's addresses | Synthetic API |
+| **Anomaly detection** | `AnomalyKit` | Detectors on the golden signals, run by the service user set in Settings — checked with the platform when the kit opens, a "Ready" badge enabling the creation (or opened in the Anomaly Detection app) | Settings 2.0 (and the Anomaly Detection intent) |
+| **Site Reliability Guardian** | `GuardianKit` | Five Site Reliability Guardians (the PoC's SLOs, infrastructure, services, applications, security) and a daily validation workflow handed to Workflows | Settings 2.0 (`app:dynatrace.site.reliability.guardian:guardians`) and the Workflows intent |
+| **OpenPipeline** | `OpenPipelineKit` | A logs pipeline, its route, and a check | Settings 2.0 |
+| **Inventory and clean-up** | inventory + `CleanupPanel` | — | per type |
 
 **The dashboards** (`features/dashboard/blueprints.ts`): Environment health and SLOs (the platform's SLO tiles for
 the SLOs the Builder created), Operations and reliability, Infrastructure and cloud, Digital experience and business,
 Runtime security, Logs and data quality (record reads sampled 1:100 and labelled), Kubernetes and containers,
 Databases and dependencies, and, since 3.8.5, the AIOps command center (the pulse of problems, what is open now,
-behaviour, noise and impact — one record per problem, duplicates out, over the dashboard's own window) and Capacity and
-efficiency (what to reclaim, what is at risk, the trend, Kubernetes; metrics only). Each tile reads a catalog entry or a query of `VALIDATED_DQL`, each with its validation
+behaviour, noise and impact — one record per problem, duplicates out, over the dashboard's own window) and, since 3.8.6,
+Cloud — integrations and health (whatever of AWS, Azure and Google Cloud is connected, its managed services and their
+health signals, read one by one so a cloud or service not connected drops out; metrics and entities only), in place of
+Capacity and efficiency (a PoC that created it keeps it in the register, the launchpad and the clean-up —
+`RETIRED_SPECIALTY_IDS`). Each tile reads a catalog entry or a query of `VALIDATED_DQL`, each with its validation
 record; the section banners use Strato colour tokens, or, since 3.8.1, the customer's brand colour chosen in Settings
 (which offers navy and green too).
 

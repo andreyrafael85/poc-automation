@@ -115,6 +115,7 @@ import { v381Strings } from '../i18n/v381';
 import { v382Strings } from '../i18n/v382';
 import { v383Strings } from '../i18n/v383';
 import { v385Strings } from '../i18n/v385';
+import { v386Strings } from '../i18n/v386';
 
 /**
  * A half-translated screen in front of a customer is worse than an English one,
@@ -388,6 +389,7 @@ describe('dictionary fragments', () => {
       v382Strings,
       v383Strings,
       v385Strings,
+      v386Strings,
     };
     const owner = new Map<string, string>();
     const collisions: string[] = [];

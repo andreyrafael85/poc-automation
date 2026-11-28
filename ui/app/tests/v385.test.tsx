@@ -190,8 +190,9 @@ describe('F-03, F-04, F-05, F-11, F-12', () => {
 describe('ten dashboards', () => {
   it('adds the AIOps command center and capacity & efficiency', () => {
     expect(SPECIALTY_IDS).toHaveLength(10);
-    expect(SPECIALTY_IDS.slice(-2)).toEqual(['aiops', 'capacity']);
-    expect([...SPECIALTY_DASHBOARD_IDS]).toEqual([...SPECIALTY_IDS]);
+    // 3.8.6: Cloud took the card of "Capacity and efficiency", which a PoC that created it still keeps (register, clean-up).
+    expect(SPECIALTY_IDS.slice(-2)).toEqual(['aiops', 'cloud']);
+    expect([...SPECIALTY_DASHBOARD_IDS].sort()).toEqual([...SPECIALTY_IDS, 'capacity'].sort());
     expect(SPECIALTY_BLUEPRINTS.aiops.sections).toEqual(['pulse', 'now', 'behaviour', 'noise', 'impact']);
     expect(SPECIALTY_BLUEPRINTS.capacity.sections).toEqual(['pulse', 'reclaim', 'risk', 'trend', 'kubernetes']);
   });
@@ -229,21 +230,23 @@ describe('v7 (Settings and the PoC Builder)', () => {
   it('replaces the tabs with a preparation rail and objectives', () => {
     expect(source('ui/app/pages/Settings.tsx')).not.toMatch(/<Tabs\b/);
     expect(source('ui/app/pages/PocBuilder.tsx')).not.toMatch(/<Tabs\b/);
-    expect(source('ui/app/pages/PocBuilder.tsx')).toContain("const MISSIONS: readonly Mission[] = ['show', 'measure', 'detect', 'test', 'organize', 'inventory'];");
+    // 3.8.6 (v8.7): the objectives gave way to the Dynatrace features, in a side menu.
+    expect(source('ui/app/pages/PocBuilder.tsx')).toContain("export const FEATURES: readonly Feature[] = ['dashboards', 'documents', 'slos', 'workflows', 'synthetic', 'anomaly', 'guardian', 'openpipeline', 'inventory'];");
     expect(source('ui/app/features/setup/readiness.ts')).toContain("path: '/settings?tab=automation'");
   });
 
   it('creates the starter pack only after one confirmation, and only what is missing', () => {
     const builder = source('ui/app/pages/PocBuilder.tsx');
-    expect(builder).toContain("export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'aiops', 'capacity'];");
+    expect(builder).toContain("export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'aiops', 'cloud'];");
     expect(builder).toContain("STARTER_PACK.filter((id) => pocPlan.specialtyDashboards?.[id] === undefined)");
     expect(builder).toContain("show={phase === 'confirm'}");
   });
 });
 
 describe("What's new", () => {
-  it('opens on 3.8.5 and keeps ten', () => {
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i127', published: '2026-11-28' });
+  it('keeps 3.8.5 among the ten', () => {
+    // 3.8.6: i128 comes first.
+    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i127', published: '2026-11-28' });
     expect(WHATS_NEW).toHaveLength(10);
     expect(textFor('help.whatsNew.i127', 'es')).toMatch(/^3\.8\.5 — Español/);
   });

@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.8.5-1496ff)
+![Version](https://img.shields.io/badge/version-3.8.6-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.18-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,22 +27,20 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview — stage 1 of 7 (fictitious company, synthetic data).</em></p>
 
-> **What's new in 3.8.5** — **Spanish** as a third language (neutral Latin-American Spanish), across the app, its
-> exports, the workflow actions and everything the PoC Builder writes on the tenant. **Settings** becomes a
-> preparation path — five steps and three tools, a preview of what the customer sees and a save bar always in view —
-> and the **PoC Builder** is organised by objective (Smart Dashboards, Measure and assure, Detect and notify, Test the
-> experience, Organise the data, What the PoC created), each kit a card that opens its form in a side panel, with a
-> recommended path, a **starter pack** of dashboards, a first-visit guide and the inventory as a timeline. Two more
-> Smart Dashboards: **AIOps command center** and **Capacity and efficiency**. The app watches **its own reads**: what it
-> read on the tenant (the platform's own record of its queries, in GiB), the heaviest queries, an **economy mode** in
-> which the heavier reads wait for "Read now", and an optional read budget for the PoC (in GiB); log counts come from
-> metrics first, and six problem panels share one read. **Coverage** shows OneAgent versions, coverage by host group
-> and cloud, single-point-of-failure candidates, and the SLOs, alerting profiles and problem notifications;
-> **Platform adoption** shows what the customer built (dashboards, notebooks, launchpads). The header keeps two
-> actions, and the AI chip reads "Intelligence".
+> **What's new in 3.8.6** — the fix of 3.8.5, from its validation. The **PoC Builder** and **Settings** share one
+> layout: a side menu with the nine Dynatrace features and their Strato icons (Dashboards, Notebooks and launchpad,
+> SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability Guardian, OpenPipeline, Inventory and clean-up),
+> each feature's kits in low cards two to a row that open their form in a side panel; in Settings the same menu holds
+> the five preparation steps, each step in a panel of a fixed size with "Save and go to the next step". The PoC
+> timeline becomes **the road of the PoC**: at most ten milestones — the kick-off first, the planned end last, today
+> just before it — chosen by weight from what the PoC really had, with six more held in reserve. A **Cloud**
+> dashboard ("Cloud — integrations and health": it finds whatever of AWS, Azure and Google Cloud is connected and
+> shows the managed services' health signals) takes the place of "Capacity and efficiency". The app-consumption view
+> in Licensing was reorganised, and the credit line in Settings is shorter. No new scope, no new dependency, 138
+> catalogued queries.
 >
-> **In 3.8.4** the anomaly detectors read one-minute samples, the infrastructure guardian reads the mean over every
-> host, and "Update" rewrites the guardians already created.
+> **In 3.8.5** Spanish became a third language, Settings a preparation path, the app began to watch its own reads
+> (economy mode, an optional read budget), and Coverage and Platform adoption gained new views.
 >
 > Earlier releases: see the git history of this repository.
 
@@ -73,7 +71,7 @@ respects what the current audience may see.
 | # | Stage | Pages |
 | --- | --- | --- |
 | 1 | **Context** | Overview — the environment and the PoC on one screen: from the user to the cloud, change since Day 0, problem arrivals |
-| 2 | **PoC objectives** | PoC timeline — the days of the PoC, daily signals and the success criteria |
+| 2 | **PoC objectives** | PoC timeline — the road of the PoC (up to ten milestones it really had, from the kick-off to the planned end), daily signals and the success criteria |
 | 3 | **Coverage achieved** | Coverage (index, the **Autonomous Value Cycle**, what is mapped — OneAgent versions, host groups and clouds, single-point-of-failure candidates —, SRE and platform — SLOs, alerting profiles, problem notifications —, findings and an agreed action plan) · Platform adoption (with what the customer built) |
 | 4 | **Evidence** | Dynatrace Intelligence · AIOps & RCA (propagation, investigation, affected entities) · Services & tracing · Infrastructure · Kubernetes · Cloud · Topology · Technologies · Logs & data quality · Digital experience · Business events · Automation · **AI Observability** (GenAI tokens, models, services and calls) · Security · Competitor overlap |
 | 5 | **Demonstrated value** | Executive summary (Day 0 against today, MTTR) · Value & ROI · SE Report (report, first-day message, Tech Wrapup deck, real proofs) |
@@ -88,27 +86,34 @@ propose, act) shows the rungs demonstrated and the target agreed with the custom
 A setup guide walks the SE through eight readiness steps (customer, logo, scope, dates, success criteria, a
 dashboard, the service user that runs the anomaly detectors, the team's working figures). While the PoC is being
 prepared the menu stays hidden; the whole app opens at six of the eight steps. Settings is laid out as that
-preparation path: a rail of five steps (customer, plan, automation, value and commercial, partner and access) and
-three tools (assumptions, the read budget, move or start a PoC), beside the step in cards, with a strip showing what
-the customer sees and a save bar always in view.
+preparation path, in the same side menu as the PoC Builder: five numbered steps (customer, plan, automation, value
+and commercial, partner and access) and three tools (assumptions, the read budget, move or start a PoC); the step
+opens in a panel of a fixed size beside the menu, with a strip showing what the customer sees and "Save and go to
+the next step".
 
 ### The PoC Builder — build on the tenant, one click at a time
 
-The Builder is organised by **objective**. Each kit is a card — the result, the Dynatrace product behind it, what has
-to be ready and what it reads — and opens its own form in a side panel. A **recommended path** of six steps shows
-what to build next, a **starter pack** creates the four dashboards most PoCs open with (only those missing, after one
-confirmation), and a short guide greets the first visit. Everything the Builder creates is listed in an **inventory**
-with its link, as a timeline, and the **end-of-PoC clean-up** removes what the SE ticks. Every text it writes on the
+The Builder has a **side menu with the Dynatrace features** it builds on, each with its Strato icon — Dashboards,
+Notebooks and launchpad, SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability Guardian, OpenPipeline, and
+Inventory and clean-up. Beside it, the feature's kits are low cards, two to a row — the result, the Dynatrace product
+behind it, what has to be ready and what it reads — and each opens its own form in a side panel. A **recommended
+path** of six steps shows what to build next, a **starter pack** creates the four dashboards most PoCs open with
+(only those missing, after one confirmation), and a short guide greets the first visit. Everything the Builder
+creates is listed in an **inventory** with its link, as a timeline, and the **end-of-PoC clean-up** removes what the
+SE ticks. Every text it writes on the
 tenant follows the language of the screen (English, Brazilian Portuguese or Spanish).
 
-| Objective | What it builds |
+| Feature | What it builds |
 | --- | --- |
-| **Smart Dashboards** | Ten dashboards — Environment health and SLOs · Operations and reliability · Infrastructure and cloud · Digital experience and business · Runtime security · Logs and data quality · Kubernetes and containers · Databases and dependencies · **AIOps command center** (the pulse of problems, what is open now, behaviour over time, noise and impact) · **Capacity and efficiency** (what to reclaim, what is at risk, the trend, Kubernetes) — each with section banners in the customer's brand colour and the customer's logo in the corner; an investigation notebook on the golden signals (it opens with its charts already drawn) and a PoC launchpad |
-| **Measure and assure** | Availability and performance SLOs of the busiest services, and fleet SLOs (host CPU, host memory, Kubernetes workloads without restarts); five **Site Reliability Guardians** — the PoC's SLOs, infrastructure performance (the mean over every host), services, applications, security (vulnerabilities) — with "Update" for the ones already created, and a daily validation workflow handed to the Workflows app |
-| **Detect and notify** | **Anomaly detectors** on the golden signals (failure rate, response time p90, traffic drop), read at one-minute samples — one per signal over the services ticked, or one per signal and per service — with a request floor so quiet services do not alert, created by the app and run by the **service user** set in Settings (the top five offered by name, with the least policy it needs; the Builder checks it again and shows "Ready"), or opened in the Anomaly Detection app with the event already filled in. A **problem-triage** workflow and a **weekly PoC summary**, handed to the Workflows app ready to save — both run the app's own workflow actions, add a Dynatrace Assist reading and send a formal Markdown e-mail; the weekly run also writes a notebook with the week's charts. **Predictive capacity**: four daily Dynatrace Intelligence forecasts (host disk, host memory, host CPU, Kubernetes memory against its limit) that e-mail and raise a predictive event only when the forecast reaches its line. **Token security agent**: a daily audit of the access tokens and the credential vault (metadata only) with what to disable or rotate and Dynatrace Assist's reading |
-| **Test the experience** | **Browser monitors** (a real browser: load times, Core Web Vitals, a screenshot on failure) and **HTTP monitors** of the customer's addresses |
-| **Organise the data** | An OpenPipeline logs pipeline that gives a level to records written without one, the route that sends the sources the SE ticks to it, and a check of what went through |
-| **What the PoC created** | The inventory, with links, as a timeline, and the clean-up |
+| **Dashboards** | Ten dashboards — Environment health and SLOs · Operations and reliability · Infrastructure and cloud · Digital experience and business · Runtime security · Logs and data quality · Kubernetes and containers · Databases and dependencies · **AIOps command center** (the pulse of problems, what is open now, behaviour over time, noise and impact) · **Cloud — integrations and health** (whatever of AWS, Azure and Google Cloud is connected, its managed services and their health signals) — each with section banners in the customer's brand colour and the customer's logo in the corner |
+| **Notebooks and launchpad** | An investigation notebook on the golden signals (it opens with its charts already drawn) and a PoC launchpad |
+| **SLOs** | Availability and performance SLOs of the busiest services, and fleet SLOs (host CPU, host memory, Kubernetes workloads without restarts) |
+| **Site Reliability Guardian** | Five **Site Reliability Guardians** — the PoC's SLOs, infrastructure performance (the mean over every host), services, applications, security (vulnerabilities) — with "Update" for the ones already created, and a daily validation workflow handed to the Workflows app |
+| **Anomaly detection** | **Anomaly detectors** on the golden signals (failure rate, response time p90, traffic drop), read at one-minute samples — one per signal over the services ticked, or one per signal and per service — with a request floor so quiet services do not alert, created by the app and run by the **service user** set in Settings (the top five offered by name, with the least policy it needs; the Builder checks it again and shows "Ready"), or opened in the Anomaly Detection app with the event already filled in. |
+| **Workflows** | A **problem-triage** workflow and a **weekly PoC summary**, handed to the Workflows app ready to save — both run the app's own workflow actions, add a Dynatrace Assist reading and send a formal Markdown e-mail; the weekly run also writes a notebook with the week's charts. **Predictive capacity**: four daily Dynatrace Intelligence forecasts (host disk, host memory, host CPU, Kubernetes memory against its limit) that e-mail and raise a predictive event only when the forecast reaches its line. **Token security agent**: a daily audit of the access tokens and the credential vault (metadata only) with what to disable or rotate and Dynatrace Assist's reading |
+| **Synthetic** | **Browser monitors** (a real browser: load times, Core Web Vitals, a screenshot on failure) and **HTTP monitors** of the customer's addresses |
+| **OpenPipeline** | An OpenPipeline logs pipeline that gives a level to records written without one, the route that sends the sources the SE ticks to it, and a check of what went through |
+| **Inventory and clean-up** | The inventory, with links, as a timeline, and the clean-up |
 
 ### Workflow actions
 
@@ -266,12 +271,12 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.8.5 |
+| Gate | Command | Result for 3.8.6 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,122 passed**, 0 skipped, 150 test files |
-| Query catalog | `npm run docs:catalog` | 138 queries, regenerated |
+| Unit and component tests | `npm test` | **2,169 passed**, 0 skipped, 152 test files |
+| Query catalog | `npm run docs:catalog` | 138 queries, unchanged |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |
 
@@ -327,14 +332,15 @@ O **PoC Automation 3.0** é um app do Dynatrace AppEngine para SEs e parceiros c
 primeiro dia ao deck de encerramento — "All in One". Ele lê o próprio ambiente Dynatrace do cliente e conta a
 história da PoC em **sete etapas** (Contexto, Objetivos da PoC, Cobertura alcançada — com o **Ciclo de Valor
 Autônomo** —, Evidências — com a Observabilidade de IA —, Valor demonstrado — com o Resumo executivo —,
-Recomendações — com o **Plano de ação 30-60-90**, Consumo e eventos e o Licenciamento — e Configurações & Construção). O **PoC Builder**, organizado por objetivos (cada kit um cartão que abre seu formulário num painel lateral, com caminho recomendado, pacote inicial de dashboards e o inventário como linha do tempo), cria no tenant, com um clique e uma confirmação cada: dez Smart Dashboards — entre eles **AIOps — central de comando** e **Capacidade e eficiência** — (os banners de seção na cor da marca do cliente), o
+Recomendações — com o **Plano de ação 30-60-90**, Consumo e eventos e o Licenciamento — e Configurações & Construção). O **PoC Builder**, com um menu lateral dos recursos Dynatrace e seus ícones (cada kit um cartão baixo que abre seu formulário num painel lateral, com caminho recomendado, pacote inicial de dashboards e o inventário como linha do tempo), cria no tenant, com um clique e uma confirmação cada: dez Smart Dashboards — entre eles **AIOps — central de comando** e **Cloud — integrações e saúde** — (os banners de seção na cor da marca do cliente), o
 notebook de investigação e o launchpad, SLOs, os workflows de triagem e de resumo semanal (com as ações próprias do
 app e a leitura do Dynatrace Assist), os quatro workflows de capacidade preditiva (previsões diárias da Dynatrace Intelligence de disco, memória, CPU e memória do Kubernetes), o agente de segurança de tokens (uma auditoria diária dos tokens de acesso e do cofre de credenciais), cinco Site Reliability Guardians com o workflow diário de validação, monitores Browser e HTTP, o pipeline e a rota do OpenPipeline e os detectores
 de anomalia (rodados pelo usuário de serviço definido em Configurações → Plano da PoC, um passo da preparação); tudo fica no Registro e sai na limpeza do fim da PoC. O app exporta o
 Relatório do SE, o PDF de Cobertura, o guia de pré-requisitos, o deck Tech Wrapup e as Provas reais. Cada número
 vem de uma consulta DQL catalogada, com a classe de evidência, a consulta e o momento da leitura; o Licenciamento
-fica só com o SE e o parceiro. Configurações é uma trilha de preparação (cinco passos e três ferramentas, com a prévia do
-que o cliente vê). O app acompanha as próprias leituras no ambiente (em GiB), com modo econômico e um orçamento
+fica só com o SE e o parceiro. Configurações usa o mesmo menu lateral do PoC Builder (cinco passos e três ferramentas; o passo num painel de tamanho
+fixo, com a prévia do que o cliente vê e "Salvar e ir para o próximo passo"). A linha do tempo da PoC é a **estrada da
+PoC**: até dez marcos que a PoC realmente teve, do kick-off ao fim planejado. O app acompanha as próprias leituras no ambiente (em GiB), com modo econômico e um orçamento
 opcional de leitura da PoC; a Cobertura mostra versões do OneAgent, grupos de hosts, candidatos a ponto único de falha,
 SLOs, perfis de alerta e notificações, e a Adoção da plataforma, o que o cliente construiu. A interface está em
 inglês, português do Brasil e espanhol.

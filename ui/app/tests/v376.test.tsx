@@ -153,9 +153,9 @@ describe('the banner and Licensing', () => {
 });
 
 describe('What’s new', () => {
-  it('keeps 3.7.6 among the ten releases', () => {
-    // 3.7.7: newer releases come first.
-    expect(WHATS_NEW).toContainEqual({ key: 'help.whatsNew.i118', published: '2026-11-23' });
+  it('keeps 3.7.6 in the dictionary once it leaves the ten releases', () => {
+    // 3.8.6: i118 left the ten shown; its text stays.
+    expect(WHATS_NEW).not.toContainEqual({ key: 'help.whatsNew.i118', published: '2026-11-23' });
     expect(WHATS_NEW.length).toBe(10);
     expect(entryFor('help.whatsNew.i118').en.startsWith('3.7.6 — ')).toBe(true);
   });

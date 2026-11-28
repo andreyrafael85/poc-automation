@@ -16,6 +16,8 @@ over any document.
    `scripts/release-gates.sh <label>` runs them in one go.
 3. **Deploy with a new version number every time**, always passing `--environment-url` and
    `--optimize --enable-code-splitting` (`docs/DEPLOYMENT.md`). The manifest's `environmentUrl` stays a placeholder.
+   A fix of a released version takes the next patch number (x.y.z only: a pre-release such as x.y.z-1 sorts below
+   its release, and the platform refuses to install it over that release).
 4. **Scopes**: a new or removed scope is a manifest change with a comment, a line in `docs/PERMISSIONS.md` and a
    deploy. `ui/app/tests/catalog.test.ts` checks that every catalog scope is declared and every storage scope used.
 5. **Commercial figures only in Licensing.** Licensing figures appear only in Licensing and as `projection` figures

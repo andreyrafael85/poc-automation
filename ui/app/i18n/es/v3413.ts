@@ -15,8 +15,6 @@ export const es_v3413: Readonly<Record<string, string>> = {
   "lic.appcost.logsIncluded": "Ninguna consulta de log se facturó en este período: los logs pueden estar retenidos con “Retain with included queries”, que los lee sin costo — entonces el costo queda en el valor menor o por debajo de él.",
   "lic.appcost.logsUnknown": "Aún no fue posible leer en este período si los logs se cobran por consulta.",
   "lic.appcost.disclaimer": "Una expectativa al precio público de lista ({price} por GiB leído por consultas de Log, Events y Traces), no una cotización. En DPS sale del compromiso anual del cliente, no de una factura aparte. La visita es la medida en el tenant de laboratorio, con su parte de logs escalada por los logs por hora de este tenant; el uso del equipo está en el registro de supuestos.",
-  "lic.consumption.toCost": "Cuánto se espera que cuesten estas lecturas al precio público de lista — por visita, por día y para toda la PoC — está en la proyección de costo.",
-  "lic.consumption.toCostButton": "Ver el costo esperado",
   "assumption.consumption.poc.people": "PoC: personas que usan la app",
   "assumption.consumption.poc.people.basis": "El SE y el socio.",
   "assumption.consumption.poc.visitsPerDay": "PoC: visitas completas por día por persona",

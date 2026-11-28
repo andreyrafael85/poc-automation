@@ -18,9 +18,15 @@ import { DQL, type DashboardBlueprint, type DashboardTilePlan } from './pocDashb
 // a criação dos SLOs?"): the environment overview with the PoC's SLOs comes first.
 // 3.8.5 (the owner: "mais 2 novos dashboards … AIOps - Command Center focado na parte de alertas … preciso que pense para criar o 10
 // identificando como trazer valor ao cliente"): the AIOps command center and capacity & efficiency — ten in all.
-export type SpecialtyId = 'overview' | 'sre' | 'infra' | 'experience' | 'security' | 'logs' | 'kubernetes' | 'database' | 'aiops' | 'capacity';
+export type SpecialtyId = 'overview' | 'sre' | 'infra' | 'experience' | 'security' | 'logs' | 'kubernetes' | 'database' | 'aiops' | 'cloud' | 'capacity';
 
-export const SPECIALTY_IDS: readonly SpecialtyId[] = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'capacity'];
+export const SPECIALTY_IDS: readonly SpecialtyId[] = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'cloud'];
+/**
+ * 3.8.6 (the owner's validation of 3.8.5: "Capacidade e eficiência … muito parecido com o de infraestrutura"): the Cloud
+ * dashboard took its card. "Capacity and efficiency" is no longer offered, but a PoC that created it keeps it in the
+ * register, the launchpad and the clean-up.
+ */
+export const RETIRED_SPECIALTY_IDS: readonly SpecialtyId[] = ['capacity'];
 
 /** How a dashboard query was validated on the lab tenant before a tile could use it. */
 export interface DashboardValidation {
@@ -596,6 +602,80 @@ export const VALIDATED_DQL = {
     validation: { validatedOn: '2026-11-28', window: '7 d', records: 1, scannedBytes: 263124567, notes: 'MTTR of the problems closed, by day of their start, in minutes.' },
   },
 
+  // 3.8.6 — the Cloud dashboard (the owner: "focado na integração com a cloud e métricas de saúde do que tiver conectado
+  // seja aws, gcp ou azure … inteligente em descobrir"): what each connected cloud sends, read from the metric catalog, and
+  // the health signals of the services found — each cloud read on its own (`append`), so a cloud or a service that is not
+  // connected simply drops out. Metrics and entities only (0 B), validated on the lab on 2026-11-28 over 24 h.
+  cloudPulse: {
+    dql: [
+      'metrics',
+      '| filter startsWith(metric.key, "cloud.aws.") or startsWith(metric.key, "cloud.azure.") or startsWith(metric.key, "cloud.gcp.")',
+      '| fieldsAdd part = splitString(metric.key, ".")',
+      '| fieldsAdd provider = arrayElement(part, 1), service = concat(arrayElement(part, 1), ".", arrayElement(part, 2))',
+      '| summarize clouds = countDistinct(provider), services = countDistinct(service), metrics = countDistinct(metric.key), series = count()',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '24 h', records: 1, scannedBytes: 0, notes: 'On the lab: 3 clouds, 33 services, 342 metrics, 74,338 series.' },
+  },
+  cloudCatalog: {
+    dql: [
+      'metrics',
+      '| filter startsWith(metric.key, "cloud.aws.") or startsWith(metric.key, "cloud.azure.") or startsWith(metric.key, "cloud.gcp.")',
+      '| fieldsAdd part = splitString(metric.key, ".")',
+      '| fieldsAdd provider = arrayElement(part, 1), service = arrayElement(part, 2)',
+      '| summarize series = count(), metrics = countDistinct(metric.key), by: {provider, service}',
+      '| fieldsAdd cloud = if(provider == "aws", "AWS", else: if(provider == "azure", "Azure", else: "Google Cloud"))',
+      '| fields cloud, service, metrics, series',
+      '| sort series desc',
+      '| limit 40',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '24 h', records: 33, scannedBytes: 0, notes: 'Every cloud service sending metrics (a list): AKS 22,219 series, EBS 14,768, GKE 9,648, EC2 7,815…' },
+  },
+  cloudCompute: {
+    dql: [
+      'timeseries cpu = avg(cloud.aws.ec2.cpuUtilizationByAccountIdInstanceIdRegion), interval: 1h',
+      '| fieldsAdd cloud = "AWS · EC2"',
+      '| append [ timeseries cpu = avg(cloud.azure.microsoft_compute.virtualmachines.PercentageCPU), interval: 1h | fieldsAdd cloud = "Azure · virtual machines" ]',
+      '| append [ timeseries cpu = avg(cloud.azure.microsoft_compute.virtualmachinescalesets.PercentageCPU), interval: 1h | fieldsAdd cloud = "Azure · scale sets" ]',
+      '| append [ timeseries cpu = avg(cloud.gcp.compute_googleapis_com.instance.cpu.utilization), interval: 1h | fieldsAdd cloud = "Google Cloud · Compute Engine" ]',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '24 h', records: 4, scannedBytes: 0, notes: 'The mean CPU each cloud reports for its virtual machines, hourly (on the lab: EC2 10.1 %, Azure VMs 13.4 %).' },
+  },
+  cloudOneAgent: {
+    dql: [
+      'timeseries { cpu = avg(dt.host.cpu.usage), mem = avg(dt.host.memory.usage) }, by: {dt.entity.host}, interval: 1h',
+      '| lookup [ fetch dt.entity.host | filter isNotNull(cloudType) | fields id, cloudType ], sourceField: dt.entity.host, lookupField: id, fields: {cloudType}',
+      '| filter isNotNull(cloudType)',
+      '| fieldsAdd meanCpu = arrayAvg(cpu), peakCpu = arrayMax(cpu), meanMem = arrayAvg(mem)',
+      '| summarize hosts = count(), meanCpu = round(avg(meanCpu), decimals: 1), peakCpu = round(max(peakCpu), decimals: 1), meanMemory = round(avg(meanMem), decimals: 1), by: {cloudType}',
+      '| sort hosts desc',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '24 h', records: 3, scannedBytes: 0, notes: 'The hosts with OneAgent in each cloud: EC2 14 (mean CPU 13.8 %), Azure 2, Google Cloud 3.' },
+  },
+  cloudManaged: {
+    dql: [
+      'timeseries v = sum(cloud.aws.lambda.Invocations.By.FunctionName), interval: 1h | fields cloud = "AWS", service = "Lambda", signal = "Invocations", value = arraySum(v)',
+      '| append [ timeseries v = sum(cloud.aws.lambda.Errors.By.FunctionName), interval: 1h | fields cloud = "AWS", service = "Lambda", signal = "Errors", value = arraySum(v) ]',
+      '| append [ timeseries v = sum(cloud.aws.applicationelb.RequestCount.By.LoadBalancer), interval: 1h | fields cloud = "AWS", service = "Application Load Balancer", signal = "Requests", value = arraySum(v) ]',
+      // eslint-disable-next-line noSecrets/no-secrets -- a CloudWatch metric key, not a secret
+      '| append [ timeseries v = sum(cloud.aws.applicationelb.HTTPCode_ELB_5XX_Count.By.LoadBalancer), interval: 1h | fields cloud = "AWS", service = "Application Load Balancer", signal = "5xx answers", value = arraySum(v) ]',
+      '| append [ timeseries v = max(cloud.aws.sqs.ApproximateNumberOfMessagesVisible.By.QueueName), interval: 1h | fields cloud = "AWS", service = "SQS", signal = "Messages waiting (peak)", value = arrayMax(v) ]',
+      '| append [ timeseries v = max(cloud.aws.rds.CPUUtilization.By.DBInstanceIdentifier), interval: 1h | fields cloud = "AWS", service = "RDS", signal = "CPU % (peak)", value = round(arrayMax(v), decimals: 1) ]',
+      '| append [ timeseries v = max(cloud.azure.microsoft_containerservice.managedclusters.node_cpu_usage_percentage), interval: 1h | fields cloud = "Azure", service = "AKS", signal = "Node CPU % (peak)", value = round(arrayMax(v), decimals: 1) ]',
+      '| append [ timeseries v = max(cloud.azure.microsoft_web.serverfarms.CpuPercentage), interval: 1h | fields cloud = "Azure", service = "App Service plans", signal = "CPU % (peak)", value = round(arrayMax(v), decimals: 1) ]',
+      '| append [ timeseries v = sum(cloud.azure.microsoft_eventhub.namespaces.UserErrors), interval: 1h | fields cloud = "Azure", service = "Event Hubs", signal = "User errors", value = arraySum(v) ]',
+      '| append [ timeseries v = max(cloud.gcp.kubernetes_io.node.cpu.allocatable_utilization), interval: 1h | fields cloud = "Google Cloud", service = "GKE", signal = "Node CPU % (peak)", value = round(arrayMax(v) * 100, decimals: 1) ]',
+      '| append [ timeseries v = sum(cloud.gcp.loadbalancing_googleapis_com.https.request_count), interval: 1h | fields cloud = "Google Cloud", service = "HTTPS Load Balancing", signal = "Requests", value = arraySum(v) ]',
+      '| append [ timeseries v = max(cloud.gcp.pubsub_googleapis_com.subscription.num_undelivered_messages), interval: 1h | fields cloud = "Google Cloud", service = "Pub/Sub", signal = "Undelivered (peak)", value = arrayMax(v) ]',
+    ].join('\n'),
+    validation: {
+      validatedOn: '2026-11-28',
+      window: '24 h',
+      records: 12,
+      scannedBytes: 0,
+      notes: 'The health signals of the managed services found, one read per service (a missing one drops out): Lambda 1,525 invocations and 72 errors, ALB 338 5xx of 5,399, AKS nodes at 98 % CPU at peak…',
+    },
+  },
+
   // 3.8.5 — capacity and efficiency: where the estate has room to give back and where it will run out. Metrics only (0 B).
   capReclaim: {
     dql: [
@@ -712,6 +792,8 @@ const BANNER = {
   // 3.8.5: calm tones again (no status colour on a banner).
   aiops: Colors.Charts.CategoricalThemed.BlueSteel.Color01.Default,
   capacity: Colors.Charts.CategoricalThemed.Tide.Color02.Default,
+  // 3.8.6: the Cloud dashboard.
+  cloud: Colors.Charts.CategoricalThemed.Tide.Color02.Default,
 } as const;
 
 const LOG_WINDOW = { from: 'now()-2h', to: 'now()' } as const;
@@ -982,6 +1064,22 @@ const CAPACITY_TILES: readonly DashboardTilePlan[] = [
   { key: 'cap.k8sIdle', section: 'kubernetes', dql: V.capK8sIdle.dql, visualization: 'table', w: 24, h: 6 },
 ];
 
+/** 3.8.6 — "Cloud": what each connected cloud sends and how its services are doing — whatever is connected. */
+const CLOUD_TILES: readonly DashboardTilePlan[] = [
+  { key: 'cloud.clouds', section: 'pulse', dql: V.cloudPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'clouds', better: 'none' } },
+  { key: 'cloud.services', section: 'pulse', dql: V.cloudPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'services', better: 'none' } },
+  { key: 'cloud.metrics', section: 'pulse', dql: V.cloudPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'metrics', better: 'none' } },
+  { key: 'cloud.series', section: 'pulse', dql: V.cloudPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'series', better: 'none' } },
+  { key: 'cloud.oneAgentHosts', section: 'pulse', queryId: 'cloud.hosts', tail: ['| summarize hosts = sum(hosts)'], visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'hosts', better: 'none' } },
+  { key: 'cloud.resources', section: 'pulse', queryId: 'cloud.services', tail: ['| summarize resources = sum(resources)'], visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'resources', better: 'none' } },
+  { key: 'cloud.catalog', section: 'discovery', dql: V.cloudCatalog.dql, visualization: 'table', w: 12, h: 7 },
+  { key: 'cloud.hostsByCloud', section: 'discovery', queryId: 'cloud.hosts', tail: ['| fields cloudType, hosts'], visualization: 'donutChart', w: 12, h: 7 },
+  { key: 'cloud.compute', section: 'compute', dql: V.cloudCompute.dql, visualization: 'lineChart', w: 12, h: 5 },
+  { key: 'cloud.oneAgent', section: 'compute', dql: V.cloudOneAgent.dql, visualization: 'table', w: 12, h: 5, settings: usageColours('peakCpu', 80, 90) },
+  { key: 'cloud.managed', section: 'managed', dql: V.cloudManaged.dql, visualization: 'table', w: 24, h: 7 },
+  { key: 'cloud.mapped', section: 'mapped', queryId: 'cloud.services', visualization: 'table', w: 24, h: 6 },
+];
+
 export const SPECIALTY_BLUEPRINTS: Readonly<Record<SpecialtyId, DashboardBlueprint>> = {
   overview: {
     id: 'overview',
@@ -1072,6 +1170,16 @@ export const SPECIALTY_BLUEPRINTS: Readonly<Record<SpecialtyId, DashboardBluepri
     goals: false,
     banner: BANNER.aiops,
     icons: { pulse: 'HeartIcon', now: 'WarningIcon', behaviour: 'StopwatchIcon', noise: 'FilterIcon', impact: 'AiIcon' },
+  },
+  // 3.8.6: Cloud took the card of "Capacity and efficiency" (kept below for the PoCs that created it).
+  cloud: {
+    id: 'cloud',
+    sections: ['pulse', 'discovery', 'compute', 'managed', 'mapped'],
+    tiles: CLOUD_TILES,
+    sectionEvidence: {},
+    goals: false,
+    banner: BANNER.cloud,
+    icons: { pulse: 'HeartIcon', discovery: 'ServicesIcon', compute: 'HostsIcon', managed: 'FlowIcon', mapped: 'BarChartGroupedIcon' },
   },
   capacity: {
     id: 'capacity',

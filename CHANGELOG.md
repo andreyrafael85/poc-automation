@@ -1,5 +1,41 @@
 # Changelog
 
+## 3.8.6 — the fix of 3.8.5: one side menu for the PoC Builder and Settings, the road of the PoC, a Cloud dashboard
+
+**The PoC Builder and Settings**
+
+- The PoC Builder has a side menu of nine Dynatrace features, each with its Strato icon and its count — Dashboards,
+  Notebooks and launchpad, SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability Guardian, OpenPipeline,
+  Inventory and clean-up. Beside it the feature's kits are low cards, two to a row, each opening its form in a side
+  panel; a top line counts what was created on the environment and names the next step; the starter pack sits under
+  Dashboards. The 3.8.5 objectives and recommended path left.
+- Settings uses the same menu for its five preparation steps (numbered, with their state) and three tools; the step
+  opens in a panel of a fixed size with the previous step, discard, save and "Save and go to the next step". Every
+  field and save rule is unchanged.
+
+**The road of the PoC**
+
+- The PoC timeline is a road from the kick-off to the planned end: at most ten milestones — the kick-off first, the
+  planned end last, today just before it — chosen by weight from what the PoC really had (the first root cause, the
+  first automation, what the PoC Builder created, the first real users, problems resolved, the fastest resolution, the
+  peak, logs arriving, the quietest day), with six more held in reserve for a milestone that was not measured; at most
+  two per day. Every milestone has a measured day, from reads the page already does or the PoC Builder's inventory —
+  nothing estimated, no new query. Measured pins above the road, created ones below, the problems per day as bars
+  beneath, the cards equal and in order.
+
+**Dashboards**
+
+- "Cloud — integrations and health" in place of "Capacity and efficiency" (also in the starter pack): it finds
+  whatever of AWS, Azure and Google Cloud is connected, the cloud services sending metrics, the compute of each cloud,
+  the hosts with OneAgent per cloud and the managed services' health signals — read one by one, so a cloud or a
+  service not connected drops out; metrics and entities only. A PoC that created "Capacity and efficiency" keeps it in
+  the register, the launchpad and the clean-up.
+
+**Also**
+
+- The app-consumption view in Licensing was reorganised; the credit line in Settings is shorter.
+- No new scope (26), no new dependency, no new App State key; the query catalog stays at 138.
+
 ## 3.8.5 — Spanish, Settings and the PoC Builder by objective, the app's own reads
 
 **Spanish**

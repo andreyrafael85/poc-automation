@@ -115,8 +115,9 @@ describe('the PoC Builder', () => {
     // 3.7.4: the anomaly detectors and the OpenPipeline pipeline join them.
     // 3.8.5 (v7): every kit whose creation the plan keeps — ten dashboards, the notebook, the launchpad, the SLOs, the
     // guardians, the detectors, the browser and HTTP monitors and the pipeline.
-    expect(screen.getByText('0 of 18 kits on the environment')).toBeTruthy();
-    expect(screen.getByTestId('builder-kit-sre').textContent).toContain('7 sections');
+    expect(screen.getByText('Created on the environment: 0 of 18')).toBeTruthy();
+    // 3.8.6 (v8.7): the compact card says who the dashboard is for; its sections are in the side panel.
+    expect(screen.getByTestId('builder-kit-sre').textContent).toContain('Operations and reliability');
     // Nothing is created until a card is opened and its own button pressed (rule 10).
     expect(screen.queryByTestId('dash3-create-sre')).toBeNull();
     // 3.8.5 (v7): a card opens its form in a side panel, one at a time.
@@ -134,7 +135,7 @@ describe('the PoC Builder', () => {
     mount();
     expect(screen.getByTestId('builder-logo').textContent).toContain('Settings → Customer & engagement');
     // 3.8.5 (v7): the register is the inventory objective.
-    await user.click(screen.getByTestId('builder-mission-inventory'));
+    await user.click(screen.getByTestId('builder-feature-inventory'));
     expect(screen.getByText('Nothing created yet: the dashboards you create on the first tab appear here.')).toBeTruthy();
   }, 15_000);
 });

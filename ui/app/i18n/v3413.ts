@@ -47,12 +47,6 @@ export const v3413Strings = {
     en: 'An expectation at the public list price ({price} per GiB read by Log, Events and Traces queries), not a quote. In DPS it comes out of the customer’s annual commitment, not a separate bill. The visit is the one measured on the lab tenant, its log part scaled by this tenant’s logs per hour; the team’s use is in the assumptions register.',
     'pt-BR': 'Uma expectativa ao preço público de lista ({price} por GiB lido por consultas de Log, Events e Traces), não uma cotação. Em DPS, sai do compromisso anual do cliente, não de uma fatura à parte. A visita é a medida no tenant de laboratório, com a parte de logs ajustada aos logs por hora deste tenant; o uso do time está no registro de premissas.',
   },
-  'lic.consumption.toCost': {
-    en: 'What these reads are expected to cost at the public list price — per visit, per day and for the whole PoC — is in the cost projection.',
-    'pt-BR': 'Quanto essas leituras devem custar ao preço público de lista — por visita, por dia e na PoC inteira — está na projeção de custo.',
-  },
-  'lic.consumption.toCostButton': { en: 'See the expected cost', 'pt-BR': 'Ver a expectativa de custo' },
-
   'assumption.consumption.poc.people': { en: 'PoC: people using the app', 'pt-BR': 'PoC: pessoas usando o app' },
   'assumption.consumption.poc.people.basis': { en: 'The SE and the partner.', 'pt-BR': 'O SE e o parceiro.' },
   'assumption.consumption.poc.visitsPerDay': { en: 'PoC: full visits a day per person', 'pt-BR': 'PoC: visitas completas por dia por pessoa' },

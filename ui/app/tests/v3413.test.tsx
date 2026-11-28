@@ -63,18 +63,17 @@ describe('the expected cost of using the app', () => {
 });
 
 describe('where it lives', () => {
-  it('is a Licensing tab in GiB, priced only in the cost projection, and no longer a Settings tab', () => {
+  it('is a Licensing tab in GiB, priced behind the rate card, and no longer a Settings tab', () => {
     const licensing = read('ui/app/pages/Licensing.tsx');
     expect(licensing).toContain("<Tab title={t('settings.tab.consumption')}>");
     expect(licensing).toContain('<ConsumptionPanel />');
     expect(licensing).toContain('data-testid="lic-appcost"');
-    // The priced panel sits inside the cost projection tab, behind the rate card (rule 6).
-    const projection = licensing.indexOf("<Tab title={t('p.lic.tab.projection')}>");
+    // 3.8.6 (the owner's validation of 3.8.5): the priced panel moved into the App consumption tab, still behind the rate
+    // card (rule 6).
     const consumptionTab = licensing.indexOf("<Tab title={t('settings.tab.consumption')}>");
     const priced = licensing.indexOf('data-testid="lic-appcost"');
-    expect(priced).toBeGreaterThan(projection);
-    expect(priced).toBeLessThan(consumptionTab);
-    expect(licensing.slice(projection, priced)).toContain('{!enabled ? (');
+    expect(priced).toBeGreaterThan(consumptionTab);
+    expect(licensing.slice(consumptionTab, priced)).toContain('{!enabled ? (');
     expect(read('ui/app/pages/Settings.tsx')).not.toContain('ConsumptionPanel');
     // 3.7.6 (the owner asked for the app's consumption in money on this tab): money only inside Licensing, only through the
     // rate card (localValue answers null with the rate card off) — the panel is rendered by Licensing alone (rule 6).

@@ -774,7 +774,7 @@ export const v2Strings = {
     'pt-BR': 'Somente preço de lista público, convertido pela taxa que você informar — uma estimativa, não uma cotação. Preços negociados e de parceiro diferem.',
   },
   'settings.creator.title': { en: 'App creator', 'pt-BR': 'Criador do app' },
-  'settings.creator.body': { en: 'Built by {name}, {role} at Dynatrace. Feedback and improvement ideas are welcome.', 'pt-BR': 'Desenvolvido por {name}, {role} na Dynatrace. Sugestões e ideias de melhoria são bem-vindas.' },
+  'settings.creator.body': { en: 'Feedback and improvement ideas are welcome.', 'pt-BR': 'Sugestões e ideias de melhoria são bem-vindas.' },
   'settings.creator.contact': { en: 'Contact', 'pt-BR': 'Contato' },
   'settings.creator.version': { en: 'App version v{version}', 'pt-BR': 'Versão do app v{version}' },
   'tw.generatedAt': { en: 'Generated as of {at}', 'pt-BR': 'Gerado com dados de {at}' },
