@@ -12,13 +12,13 @@ scope is declared but never used.
 
 | Scope | Why the app needs it |
 | --- | --- |
-| `storage:entities:read` | The inventory of hosts, services, applications, processes, Kubernetes and synthetic monitors. Entity-model reads scan 0 bytes. |
+| `storage:entities:read` | The inventory of hosts, services, applications, processes, Kubernetes and synthetic monitors; since 3.8.5 also the OneAgent versions, coverage by host group and cloud and the single-point-of-failure candidates on Coverage. Entity-model reads scan 0 bytes. |
 | `storage:smartscape:read` | Smartscape on Grail (`smartscapeNodes` / `smartscapeEdges`): cloud service families and Kubernetes pods. Without it those queries are refused. |
-| `storage:events:read` | Problems (`dt.davis.problems`), Kubernetes operational events and synthetic events. |
-| `storage:system:read` | `dt.system.events`: usage, workflow and query execution events, platform adoption, and the usage of the app's own queries (Licensing → App consumption). |
+| `storage:events:read` | Problems (`dt.davis.problems`), Kubernetes operational events and synthetic events. Since 3.8.5 six problem panels share one read of the problems (`prob.digest`). |
+| `storage:system:read` | `dt.system.events`: usage, workflow and query execution events, platform adoption, and the usage of the app's own queries (Licensing → App consumption; since 3.8.5 also what the app read day by day and its heaviest queries, by the app's id). |
 | `storage:buckets:read` | `dt.system.buckets`: retention, volume and access per bucket. |
-| `storage:logs:read` | Log volume, levels and data quality. Every log read is scan-limited and sampled or kept to a short window. |
-| `storage:metrics:read` | Timeseries for hosts, services, Kubernetes and real users, the SLO indicators and the GenAI metrics of AI Observability. |
+| `storage:logs:read` | Log volume, levels and data quality. Every log read is scan-limited and sampled or kept to a short window; since 3.8.5 the share of logs with service context reads a 1:10 sample, and the heavier log reads can wait for a click in economy mode. |
+| `storage:metrics:read` | Timeseries for hosts, services, Kubernetes and real users, the SLO indicators and the GenAI metrics of AI Observability; since 3.8.5 the log counts by level and entity (`dt.log.status_per_entity_count`), read first, before the logs themselves. |
 | `storage:bizevents:read` | Business observability. |
 | `storage:security.events:read` | Vulnerabilities and runtime risk. Without it the Security page shows an explicit no-permission state. |
 | `storage:user.sessions:read` | Real user sessions. Without access the app shows an explicit gap. |
@@ -38,7 +38,7 @@ scope is declared but never used.
 
 | Scope | Why the app needs it |
 | --- | --- |
-| `document:documents:read` | Read the version of a document the app created, so "Update" replaces the same document instead of creating a copy; read back the SE's private real-proofs set. |
+| `document:documents:read` | Read the version of a document the app created, so "Update" replaces the same document instead of creating a copy; read back the SE's private real-proofs set; since 3.8.5 list the environment's dashboards, notebooks and launchpads for Platform adoption's "what the customer built" (owners counted, never named; the PoC's own documents apart; only what the signed-in person may read). |
 | `document:documents:write` | Create and update the Builder's dashboards, investigation notebook and launchpad — only when the SE clicks and confirms; keep the SE's private real-proofs set (a JSON and a ZIP of screenshots); and, with the workflow actor's permissions, the weekly report notebook. |
 | `document:documents:delete` | The end-of-PoC clean-up: remove the documents in the PoC's Register, only after the SE ticks them and confirms. |
 
@@ -46,13 +46,18 @@ scope is declared but never used.
 
 | Scope | Why the app needs it |
 | --- | --- |
-| `slo:slos:read` | Read an SLO's current version before removing it (the platform's optimistic lock). |
+| `slo:slos:read` | Read an SLO's current version before removing it (the platform's optimistic lock); since 3.8.5 list the environment's SLOs for Coverage → SRE and platform, read only. |
 | `slo:slos:write` | Create the availability, performance and fleet SLOs the SE picks, and remove them in the clean-up. |
 | `environment-api:synthetic:read` | List the environment's public synthetic locations, so the SE picks where the monitors run. |
 | `environment-api:synthetic-monitors:write` | Create the Browser and HTTP monitors the SE confirms, and remove them in the clean-up. |
 | `settings:objects:write` | Create and remove the PoC's anomaly detectors (`builtin:davis.anomaly-detectors`, run by the service user set in Settings → PoC plan; a `validateOnly` call asks the platform whether it accepts that actor before it is saved, and the PoC Builder can ask again) the OpenPipeline logs pipeline (`builtin:openpipeline.logs.pipelines`) and, since 3.8.3, the PoC's Site Reliability Guardians (`app:dynatrace.site.reliability.guardian:guardians`) — updated in place by "Update" since 3.8.4, and write the logs routing back with the PoC's route. |
-| `settings:objects:read` | Read the OpenPipeline logs routing (`builtin:openpipeline.logs.routing`) — one settings object whose routes every pipeline shares — so only the PoC's route is added or removed; and the existing anomaly detectors, to offer the service users already running them. |
+| `settings:objects:read` | Read the OpenPipeline logs routing (`builtin:openpipeline.logs.routing`) — one settings object whose routes every pipeline shares — so only the PoC's route is added or removed; the existing anomaly detectors, to offer the service users already running them; and, since 3.8.5, the alerting profiles (`builtin:alerting.profile`) and problem notifications (`builtin:problem.notifications`) for Coverage → SRE and platform — names, counts and whether each is enabled, read only. |
 | `iam:service-users:use` | Write the anomaly detectors with the service user set in Settings → PoC plan as their actor (`executionSettings.actor`); without it the settings service answers "User has no permission to use service users". Since 3.8.2. Since 3.8.3 it also lists, by name, the service users the signed-in person may use (`GET /platform/iam/v1/organizational-levels/environment/{environment}/service-users`), for Settings → PoC plan. |
+
+Release 3.8.5 adds **no scope**: its new reads (ten more catalog queries, 138 in all, the customer's documents, the
+SLOs, the alerting profiles and problem notifications) all use the scopes above. The optional read budget of a PoC is
+stored inside the existing PoC plan; Spanish and the new Settings and PoC Builder layouts are text and presentation
+only.
 
 ## What the app does not request
 
@@ -64,6 +69,8 @@ scope is declared but never used.
   the app only uses its id, with `iam:service-users:use` (since 3.8.2).
 - **No scope for the token security agent.** Its workflow reads the access tokens and the credential vault (metadata
   only) with the permissions of whoever saves it in Workflows; the app itself reads no token (since 3.8.3).
+- **No scope to read workflows.** Coverage → SRE and platform does not count the workflows that react to problems:
+  the app declares no `automation:*` scope, so the panel says so instead of guessing.
 - **No API token and no client secret.** Authentication is handled by AppEngine at runtime and by the `dt-app`
   session at deploy time.
 

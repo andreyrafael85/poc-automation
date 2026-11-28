@@ -28,8 +28,11 @@ grep -E "exports\] (ok|FAIL)" ".visual-qa/$LABEL-ex.log"
 node scripts/visual/capture.mjs --mode build --seed --out ".visual-qa/$LABEL-en-routes" >".visual-qa/$LABEL-enr.log" 2>&1; echo "EN=$?"
 PT="/?locale=pt-BR,/timeline?locale=pt-BR,/executive?locale=pt-BR,/report?locale=pt-BR,/wrapup?locale=pt-BR,/wrapup/prints?locale=pt-BR,/settings?locale=pt-BR,/settings?tab=dashboards&locale=pt-BR,/rca?locale=pt-BR,/problems?locale=pt-BR,/infrastructure?locale=pt-BR,/services?locale=pt-BR,/kubernetes?locale=pt-BR,/competitor?locale=pt-BR,/value?locale=pt-BR,/coverage?locale=pt-BR,/logs?locale=pt-BR,/security?locale=pt-BR,/experience?locale=pt-BR,/technologies?locale=pt-BR,/cloud?locale=pt-BR,/business?locale=pt-BR,/consumption?locale=pt-BR,/automation?locale=pt-BR,/opportunities?locale=pt-BR,/opportunities?tab=plan&locale=pt-BR,/licensing?locale=pt-BR,/assessment?locale=pt-BR,/adoption?locale=pt-BR,/ai-observability?locale=pt-BR,/builder?locale=pt-BR"
 node scripts/visual/capture.mjs --mode build --seed --out ".visual-qa/$LABEL-ptbr-routes" --routes "$PT" >".visual-qa/$LABEL-ptr.log" 2>&1; echo "PT=$?"
-for r in "$LABEL-en-routes" "$LABEL-ptbr-routes"; do
+# 3.8.5: Spanish, the same routes.
+ES="${PT//locale=pt-BR/locale=es}"
+node scripts/visual/capture.mjs --mode build --seed --out ".visual-qa/$LABEL-es-routes" --routes "$ES" >".visual-qa/$LABEL-esr.log" 2>&1; echo "ES=$?"
+for r in "$LABEL-en-routes" "$LABEL-ptbr-routes" "$LABEL-es-routes"; do
   node -e "const r=require('./.visual-qa/'+process.argv[1]+'/report.json');console.log(process.argv[1], Object.entries(r.summary).map(([k,v])=>k+' '+v.pass+'/'+v.warn+'/'+v.fail).join('; '))" "$r"
 done
-grep -E "FAIL: " ".visual-qa/$LABEL-enr.log" ".visual-qa/$LABEL-ptr.log" | head -20
+grep -E "FAIL: " ".visual-qa/$LABEL-enr.log" ".visual-qa/$LABEL-ptr.log" ".visual-qa/$LABEL-esr.log" | head -20
 echo "== gates done"

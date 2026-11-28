@@ -5,7 +5,7 @@ import {
   LOCALES,
   LOCALE_LABELS,
   LOCALE_TAG,
-  entryFor,
+  entryFor, textFor,
   pluralKey,
   translate,
   type StringKey,
@@ -114,6 +114,7 @@ import { v380Strings } from '../i18n/v380';
 import { v381Strings } from '../i18n/v381';
 import { v382Strings } from '../i18n/v382';
 import { v383Strings } from '../i18n/v383';
+import { v385Strings } from '../i18n/v385';
 
 /**
  * A half-translated screen in front of a customer is worse than an English one,
@@ -123,10 +124,9 @@ import { v383Strings } from '../i18n/v383';
 describe('dictionary completeness', () => {
   it('has a non-empty translation for every key in every locale', () => {
     for (const key of ALL_KEYS) {
-      const entry = entryFor(key);
       for (const locale of LOCALES) {
-        expect(entry[locale], `${key} / ${locale}`).toBeTruthy();
-        expect(entry[locale].trim().length, `${key} / ${locale}`).toBeGreaterThan(0);
+        expect(textFor(key, locale), `${key} / ${locale}`).toBeTruthy();
+        expect(textFor(key, locale).trim().length, `${key} / ${locale}`).toBeGreaterThan(0);
       }
     }
   });
@@ -137,7 +137,9 @@ describe('dictionary completeness', () => {
     // identical is almost certainly an untranslated placeholder.
     // 3.4.13: a product name (Real User Monitoring) and the title of a Dynatrace screen, which the product shows in English.
     // 3.7.0: two formats of the triage action's e-mail, placeholders and punctuation only.
-    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'builder.ledger.guardian', 'grd.name', 'grd.obj.lcp']);
+    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'builder.ledger.guardian', 'grd.name', 'grd.obj.lcp',
+      // 3.8.5: product names (Site Reliability Guardian, Synthetic Browser and HTTP monitors), as the platform writes them.
+      'v7.product.guardians', 'v7.product.browser', 'v7.product.http']);
     const suspicious = ALL_KEYS.filter((key) => {
       if (allowedIdentical.has(key)) return false;
       const entry = entryFor(key);
@@ -157,7 +159,7 @@ describe('dictionary completeness', () => {
   it('labels and formats every supported locale', () => {
     for (const locale of LOCALES) {
       expect(LOCALE_LABELS[locale]).toBeTruthy();
-      expect(LOCALE_TAG[locale]).toMatch(/^[a-z]{2}-[A-Z]{2}$/);
+      expect(LOCALE_TAG[locale]).toMatch(/^[a-z]{2}-([A-Z]{2}|\d{3})$/);
     }
   });
 });
@@ -248,7 +250,7 @@ describe('singular forms', () => {
       const base = key.slice(0, -'.one'.length) as StringKey;
       expect(ALL_KEYS, `${key} has no base ${base}`).toContain(base);
       for (const locale of LOCALES) {
-        expect(placeholders(entryFor(key)[locale]), `${key} / ${locale}`).toEqual(placeholders(entryFor(base)[locale]));
+        expect(placeholders(textFor(key, locale)), `${key} / ${locale}`).toEqual(placeholders(textFor(base, locale)));
       }
     }
   });
@@ -262,7 +264,7 @@ describe('singular forms', () => {
 
 describe('inline plurals', () => {
   const GROUP = /\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g;
-  const withGroups = ALL_KEYS.filter((key) => LOCALES.some((locale) => /\{\w+\|[^|{}]*\|[^|{}]*\}/.test(entryFor(key)[locale])));
+  const withGroups = ALL_KEYS.filter((key) => LOCALES.some((locale) => /\{\w+\|[^|{}]*\|[^|{}]*\}/.test(textFor(key, locale))));
 
   it('picks the first form for exactly 1 and the second otherwise', () => {
     const key = 'tw.sec.assist.critical' as StringKey;
@@ -385,6 +387,7 @@ describe('dictionary fragments', () => {
       v381Strings,
       v382Strings,
       v383Strings,
+      v385Strings,
     };
     const owner = new Map<string, string>();
     const collisions: string[] = [];

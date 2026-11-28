@@ -117,6 +117,11 @@ export interface CatalogEntry {
   timeframe: TimeframePolicy;
   guards?: RequestGuards;
   validation: ValidationRecord;
+  /**
+   * 3.8.5 (the app's consumption, layer 2): in economy mode — or once the PoC's budget is spent — this read waits for a
+   * click ("Read now") instead of running on its own. Only the heavier, billable log, business-event and session reads.
+   */
+  economy?: 'on-demand';
 }
 
 export type Catalog = Readonly<Record<string, CatalogEntry>>;

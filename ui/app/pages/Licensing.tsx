@@ -40,6 +40,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { useAssessment } from '../features/assessment/useAssessment';
 import { gapExpansions } from '../features/licensing/gapExpansion';
 import { appCostExpectation, sessionCeilingUsd } from '../features/consumption/appCost';
+import { AppCostProjection } from '../features/consumption/ConsumptionLayers';
 import { ConsumptionPanel } from '../features/consumption/ConsumptionPanel';
 import { preflight } from '../features/consumption/preflight';
 import { useSessionMeter } from '../features/consumption/sessionMeter';
@@ -579,6 +580,8 @@ export const Licensing = () => {
                               missingLabel=""
                             />
                           </Grid>
+                          {/* 3.8.5: layer 5 — the app's own measured reads, carried forward and priced. */}
+                          <AppCostProjection money={fine} />
                           <Text className="pvs-caption">
                             {t(appCost.logsPayPerQuery === true ? 'lic.appcost.logsBilled' : appCost.logsPayPerQuery === false ? 'lic.appcost.logsIncluded' : 'lic.appcost.logsUnknown')}
                           </Text>

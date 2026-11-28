@@ -10,6 +10,8 @@ import type { PocWindows } from '../models/pocPlan';
 import type { EvidenceRef, Provenance } from '../models/provenance';
 import type { GrailRecord } from '../utils/records';
 import { recordRead } from '../features/consumption/sessionMeter';
+import { releaseQuery, useReleasedQueries } from '../features/consumption/economy';
+import { DIGEST_IDS, DIGEST_SOURCE, fromDigest } from '../queries/digest';
 import { resolveRelative, type ResolvedTimeframe } from '../utils/time';
 
 /**
@@ -41,7 +43,9 @@ export type QueryOutcome =
   | 'scan-limit'
   | 'error'
   /** TD-08: a parameter or the caller's window failed validation, so no query was sent. */
-  | 'refused';
+  | 'refused'
+  /** 3.8.5: economy mode (or a spent budget) — this read waits for a click (`release`). */
+  | 'deferred';
 
 export interface CatalogQueryResult {
   entry: CatalogEntry;
@@ -70,6 +74,10 @@ export interface CatalogQueryResult {
   dql?: string | null;
   /** TD-08: why the query was refused; null when it was not. */
   refusal?: ParamRefusal | null;
+  /** 3.8.5: runs a read that waits in economy mode (no-op otherwise). */
+  release?: () => void;
+  /** 3.8.5: the records came from the shared problem digest (`prob.digest`), not from this query's own read. */
+  fromDigest?: boolean;
 }
 
 interface ErrorLike {
@@ -146,6 +154,8 @@ export interface UseCatalogQueryOptions {
   window?: CallerWindow | null;
   /** Overrides the cache lifetime derived from the recorded cost (the evidence reads keep 15 min). */
   staleTimeMs?: number;
+  /** 3.8.5: economy mode (from `useQueryScope`): the reads marked on-demand wait for a click. */
+  economy?: boolean;
 }
 
 /** Placeholder window for an entry that cannot run (no global window given): never sent. */
@@ -162,7 +172,7 @@ function callerTimeframe(window: CallerWindow | null | undefined, maxMs: number,
 
 export function useCatalogQuery(
   id: CatalogId,
-  { globalWindow, pocWindows = null, refreshToken, enabled = true, params: values = null, window: callerWindow = null, staleTimeMs }: UseCatalogQueryOptions,
+  { globalWindow, pocWindows = null, refreshToken, enabled = true, params: values = null, window: callerWindow = null, staleTimeMs, economy = false }: UseCatalogQueryOptions,
 ): CatalogQueryResult {
   const entry = getQuery(id);
   const policy = entry.timeframe;
@@ -190,7 +200,9 @@ export function useCatalogQuery(
       ? { param: 'window', reason: 'window' }
       : null;
   const refusal = enabled ? blocked : null;
-  const runnable = enabled && anchoredWindow !== null && blocked === null;
+  // 3.8.5: economy mode — a read marked on-demand waits until the SE releases it.
+  const releasedIds = useReleasedQueries();
+  const deferred = enabled && economy && entry.economy === 'on-demand' && !releasedIds.has(entry.id);
 
   const timeframe = useMemo<ResolvedTimeframe>(() => {
     const base = globalWindow ?? NO_WINDOW;
@@ -232,6 +244,31 @@ export function useCatalogQuery(
   // Stable cache keys are the actual fix; this is defence in depth, so that even
   // if something does refetch unexpectedly, the expensive queries are the ones
   // most likely to be served from cache.
+  // 3.8.5: "metrics first" phase 2 — the problem panels the digest answers read it, one shared read, instead of their own.
+  const digestable = DIGEST_IDS.has(entry.id);
+  const digestEntry = getQuery(DIGEST_SOURCE);
+  const digestTimeframe = useMemo(() => resolveRelative('now-7d', 'timeframe.pinned.7d'), [refreshToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  const digestParams = useMemo<DqlQueryParams>(
+    () => ({
+      query: digestEntry.dql,
+      defaultTimeframeStart: digestTimeframe.startIso,
+      defaultTimeframeEnd: digestTimeframe.endIso,
+      ...(digestEntry.guards?.scanLimitGbytes !== undefined ? { defaultScanLimitGbytes: digestEntry.guards.scanLimitGbytes } : {}),
+      ...(digestEntry.guards?.maxResultRecords !== undefined ? { maxResultRecords: digestEntry.guards.maxResultRecords } : {}),
+    }),
+    [digestEntry, digestTimeframe],
+  );
+  // For a query the digest does not answer, the same request object as its own read (disabled): no second cache key.
+  const digest = useDql(digestable ? digestParams : params, { enabled: enabled && digestable && blocked === null, staleTime: 15 * 60 * 1000 });
+  const digestQuality = useMemo(() => readQuality(digest.data?.metadata), [digest.data]);
+  useEffect(() => {
+    if (digest.data !== undefined && digest.data !== null) recordRead(digest.data, DIGEST_SOURCE, digestQuality.scannedBytes);
+  }, [digest.data, digestQuality.scannedBytes]);
+  // The digest answers when it came back whole; stopped at its limit or failed, the query reads on its own as before.
+  const digestUsable = digestable && digest.data !== undefined && digest.data !== null && !digest.error && !digestQuality.scanLimited && !digestQuality.truncated;
+  const digestPending = digestable && digest.isLoading;
+  const runnable = enabled && anchoredWindow !== null && blocked === null && !deferred && !digestUsable && !digestPending;
+
   const staleTime = useMemo(() => {
     if (staleTimeMs !== undefined) return staleTimeMs;
     const recorded = entry.validation.scannedBytesOnDemand;
@@ -248,11 +285,19 @@ export function useCatalogQuery(
   });
 
   const refused = refusal !== null;
-  const records = useMemo(() => (refused ? [] : ((result.data?.records ?? []) as GrailRecord[])), [refused, result.data]);
+  const derived = useMemo(
+    () => (digestUsable ? fromDigest(entry.id, (digest.data?.records ?? []) as GrailRecord[]) : null),
+    [digestUsable, digest.data, entry.id],
+  );
+  const records = useMemo(
+    () => (refused || deferred ? [] : derived !== null ? derived : ((result.data?.records ?? []) as GrailRecord[])),
+    [refused, deferred, derived, result.data],
+  );
   const missingScopes = useMemo(() => readMissingScopes(result.error), [result.error]);
   // A read that stopped at its ceiling, or whose rows the platform cut, is a partial result —
   // not an absence of data — and must be labelled "at least" (see queries/grailMetadata.ts).
   const quality = useMemo(() => readQuality(result.data?.metadata), [result.data]);
+  const shownQuality = derived !== null ? digestQuality : quality;
   // 3.4.11 (F-16): the session meter counts the bytes of every new answer once; it reads nothing itself.
   useEffect(() => {
     if (result.data !== undefined && result.data !== null) recordRead(result.data, entry.id, quality.scannedBytes);
@@ -261,11 +306,15 @@ export function useCatalogQuery(
   let outcome: QueryOutcome;
   if (refusal !== null) {
     outcome = 'refused';
-  } else if (result.isLoading) {
+  } else if (deferred) {
+    outcome = 'deferred';
+  } else if (derived !== null) {
+    outcome = derived.length === 0 ? 'empty' : 'ok';
+  } else if (digestPending || result.isLoading) {
     outcome = 'loading';
   } else if (result.error) {
     outcome = isPermissionDenied(result.error, missingScopes) ? 'no-permission' : 'error';
-  } else if (quality.scanLimited || quality.truncated) {
+  } else if (shownQuality.scanLimited || shownQuality.truncated) {
     outcome = 'scan-limit';
   } else if (records.length === 0) {
     outcome = 'empty';
@@ -280,7 +329,7 @@ export function useCatalogQuery(
       ? 'failed'
       : outcome === 'no-permission'
       ? 'no-permission'
-      : outcome === 'loading'
+      : outcome === 'loading' || outcome === 'deferred'
         ? 'loading'
         : outcome === 'error'
           ? 'failed'
@@ -288,13 +337,13 @@ export function useCatalogQuery(
             ? 'no-telemetry'
             : outcome === 'scan-limit'
               ? 'partial'
-              : quality.sampled
+              : shownQuality.sampled
                 ? 'platform-estimate'
                 : 'observed';
 
   // Stable per (query, window, result): recreating this each render would churn every
   // provenance badge in the tree for no reason. `collectedAt` is absent until there is a result.
-  const collectedAt = readAt(result.data);
+  const collectedAt = readAt(derived !== null ? digest.data : result.data);
   const evidence = useMemo<EvidenceRef>(
     () => ({
       queryId: entry.id,
@@ -324,12 +373,15 @@ export function useCatalogQuery(
     evidence,
     timeframe,
     missingScopes: effectiveMissingScopes,
-    quality,
+    quality: shownQuality,
     errorMessage: result.error?.message ?? null,
-    isLoading: refusal === null && result.isLoading,
+    isLoading: refusal === null && !deferred && (derived === null ? result.isLoading || digestPending : false),
     refetch: () => {
-      if (runnable) void result.refetch();
+      if (derived !== null) void digest.refetch();
+      else if (runnable) void result.refetch();
     },
+    release: () => releaseQuery(entry.id),
+    fromDigest: derived !== null,
     dql: rendered.ok ? rendered.dql : null,
     refusal,
   };

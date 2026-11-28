@@ -44,6 +44,24 @@ export const QueryStateBoundary = ({
   // translated sentence.
   const window = t(`timeframe.${timeframe.expression}` as StringKey);
 
+  // 3.8.5: economy mode — the read waits for the SE's click, with what it is expected to read.
+  if (outcome === 'deferred') {
+    const gib = entry.validation.scannedBytesOnDemand === null ? null : entry.validation.scannedBytesOnDemand / 1024 ** 3;
+    return (
+      <MessageContainer variant="neutral" data-testid={`deferred-${entry.id}`}>
+        <MessageContainer.Title>{t('econ.deferred.title')}</MessageContainer.Title>
+        <MessageContainer.Description>
+          <Paragraph>{gib === null ? t('econ.deferred.bodyUnknown') : t('econ.deferred.body', { gib: gib.toFixed(gib >= 10 ? 1 : 2) })}</Paragraph>
+        </MessageContainer.Description>
+        <MessageContainer.Actions>
+          <Button onClick={() => result.release?.()} variant="emphasized" data-testid={`deferred-read-${entry.id}`}>
+            {t('econ.deferred.read')}
+          </Button>
+        </MessageContainer.Actions>
+      </MessageContainer>
+    );
+  }
+
   if (outcome === 'loading') {
     return (
       <Flex flexDirection="column" alignItems="center" gap={8} padding={24} role="status">

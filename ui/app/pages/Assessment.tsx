@@ -27,6 +27,7 @@ import { ActionPlanTable, type PlanActionRow } from '../features/assessment/Acti
 import { AdoptionList } from '../features/assessment/AdoptionList';
 import { DepthMap } from '../features/assessment/DepthMap';
 import { CoverageInventory } from '../features/assessment/CoverageInventory';
+import { OperationsPanel } from '../features/assessment/CoverageExtras';
 import { CAPABILITY_LABEL } from '../features/assessment/adoption';
 import { ValueCycle } from '../features/assessment/ValueCycle';
 import type { AutonomyRung } from '../features/assessment/valueCycle';
@@ -776,6 +777,8 @@ export const Assessment = () => {
                 </Stack>
               </Panel>
             )}
+            {/* 3.8.5 (F-12): SLOs, alerting profiles and notifications — where the problems go. */}
+            {!executiveMode && <OperationsPanel />}
 
             </Stack>
           </Tab>

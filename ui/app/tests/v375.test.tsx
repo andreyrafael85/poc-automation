@@ -131,7 +131,8 @@ describe('the heat map and the flat pieces', () => {
 
 describe('What’s new', () => {
   it('keeps 3.7.5 among the ten releases', () => {
-    expect(WHATS_NEW).toContainEqual({ key: 'help.whatsNew.i117', published: '2026-11-23' });
+    // 3.8.5: 3.7.5 left the ten releases What's new shows.
+    expect(WHATS_NEW).not.toContainEqual({ key: 'help.whatsNew.i117', published: '2026-11-23' });
     expect(WHATS_NEW.length).toBe(10);
     expect(entryFor('help.whatsNew.i117').en.startsWith('3.7.5 — ')).toBe(true);
   });

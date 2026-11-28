@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 
+import { Button } from '@dynatrace/strato-components/buttons';
+import { Menu } from '@dynatrace/strato-components/navigation';
+
 import { Chip, InformationOverlay } from '@dynatrace/strato-components/content';
 import { Select, Switch } from '@dynatrace/strato-components/forms';
 import { AppHeader, Flex, HelpMenu } from '@dynatrace/strato-components/layouts';
 import { Paragraph, Text } from '@dynatrace/strato-components/typography';
-import { LockIcon, RefreshIcon, AccountIcon, PlayIcon, WarningIcon, WhatsNewIcon } from '@dynatrace/strato-icons';
+import { LockIcon, RefreshIcon, AccountIcon, PlayIcon, WarningIcon } from '@dynatrace/strato-icons';
 
 import { useAccess } from '../config/AccessContext';
 import { useStudio } from '../config/StudioContext';
@@ -92,10 +95,9 @@ export const StudioHeader = () => {
   const access = useAccess();
   const [panel, setPanel] = useState<HelpPanelId | null>(null);
 
-  // "What's new" also sits in the header until the viewer has opened it for this version: in the
-  // help menu alone, the 3.2.1 owner did not find it. Per-viewer convenience, so browser storage;
-  // when storage is unavailable the button simply stays.
-  const [seenVersion, setSeenVersion] = useState<string | null>(() => {
+  // 3.8.5 (G-D2, approved by the owner): "What's new" lives in the Help menu only — the header keeps two actions. The
+  // version last opened is still kept (per-viewer, browser storage) for the panel's own use.
+  const [, setSeenVersion] = useState<string | null>(() => {
     try {
       return window.localStorage.getItem(WHATS_NEW_SEEN_KEY);
     } catch {
@@ -153,22 +155,41 @@ export const StudioHeader = () => {
             </Chip>
           )}
 
-          {/* Who is looking: a viewer in the read-only view can ask to sign in; a partner can leave. */}
+          {/* Who is looking: a viewer in the read-only view can ask to sign in; a partner can leave.
+              3.8.5 (G-D2): the state is a chip with its menu — the header keeps two actions (Present, Refresh). */}
           {access.level === 'customer' && (
-            <Chip className="pvs-hdr__customer" color="neutral" variant="accent" size="condensed">
-              <Chip.Prefix>
-                <LockIcon aria-hidden="true" />
-              </Chip.Prefix>
-              {t('access.chip.customer')}
-            </Chip>
+            <Menu>
+              <Menu.Trigger>
+                <Button size="condensed" variant="default" className="pvs-hdr__customer pvs-hdr__state" data-testid="access-state">
+                  <Button.Prefix>
+                    <LockIcon aria-hidden="true" />
+                  </Button.Prefix>
+                  {t('access.chip.customer')}
+                </Button>
+              </Menu.Trigger>
+              <Menu.Content>
+                <Menu.Item onSelect={access.leaveRestrictedView} data-testid="access-sign-in">
+                  {t('access.signIn')}
+                </Menu.Item>
+              </Menu.Content>
+            </Menu>
           )}
           {access.level === 'partner' && (
-            <Chip className="pvs-hdr__customer" color="neutral" variant="accent" size="condensed">
-              <Chip.Prefix>
-                <AccountIcon aria-hidden="true" />
-              </Chip.Prefix>
-              {t('access.chip.partner')}
-            </Chip>
+            <Menu>
+              <Menu.Trigger>
+                <Button size="condensed" variant="default" className="pvs-hdr__customer pvs-hdr__state" data-testid="access-state">
+                  <Button.Prefix>
+                    <AccountIcon aria-hidden="true" />
+                  </Button.Prefix>
+                  {t('access.chip.partner')}
+                </Button>
+              </Menu.Trigger>
+              <Menu.Content>
+                <Menu.Item onSelect={() => void access.lock()} data-testid="access-sign-out">
+                  {t('access.signOut')}
+                </Menu.Item>
+              </Menu.Content>
+            </Menu>
           )}
 
           {/* 3.2.6: commercial data is part of the SE's and partner's working view; the chip says so,
@@ -274,23 +295,7 @@ export const StudioHeader = () => {
             }}
           />
 
-          {access.level === 'customer' && (
-            <AppHeader.ActionButton prefixIcon={<LockIcon />} onClick={access.leaveRestrictedView}>
-              {t('access.signIn')}
-            </AppHeader.ActionButton>
-          )}
-          {access.level === 'partner' && (
-            <AppHeader.ActionButton prefixIcon={<LockIcon />} onClick={() => void access.lock()}>
-              {t('access.signOut')}
-            </AppHeader.ActionButton>
-          )}
-
-          {seenVersion !== version && (
-            <AppHeader.ActionButton prefixIcon={<WhatsNewIcon />} onClick={openWhatsNew}>
-              {t('help.whatsNew', { version })}
-            </AppHeader.ActionButton>
-          )}
-
+          {/* 3.8.5 (G-D2): "What's new" lives in the Help menu; signing in or out in the access chip's menu. */}
           {/* 3.6.4: the discreet presentation mode — the page stays the page, the panel under discussion stands out. */}
           {!presentation.presenting && (
             <AppHeader.ActionButton prefixIcon={<PlayIcon />} onClick={presentation.start} data-testid="present-start">

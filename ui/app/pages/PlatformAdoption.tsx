@@ -1,4 +1,5 @@
 import React from 'react';
+import { PlatformBuildPanel } from '../features/platformBuild/PlatformBuildPanel';
 
 import { Heading, Paragraph, Text } from '@dynatrace/strato-components/typography';
 
@@ -355,6 +356,9 @@ export const PlatformAdoption = () => {
       </ChartFrame>
 
       {/* Dynatrace Intelligence: the AI in daily use. */}
+      {/* 3.8.5 (F-11): what the customer built on the platform — dashboards, notebooks and launchpads. */}
+      <PlatformBuildPanel />
+
       <Panel as="section" pad="roomy" data-testid="adopt-ai">
         <Stack gap="group">
           <Heading level={3} as="h2">

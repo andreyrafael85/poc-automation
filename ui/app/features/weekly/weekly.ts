@@ -1,4 +1,5 @@
 import { v374Strings } from '../../i18n/v374';
+import { es_v374 } from '../../i18n/es/v374';
 import { CAUSE_NOT_NAMED, getQuery, type CatalogId } from '../../queries/catalog';
 import { num, str, type GrailRecord } from '../../utils/records';
 import { queryServiceRunner, withResults, type NotebookContent, type NotebookRunner } from '../builder/pocDocuments';
@@ -66,11 +67,11 @@ const DAY_MS = 24 * 3600 * 1000;
 type WeeklyKey = keyof typeof v374Strings;
 
 export function weeklyText(key: WeeklyKey, language: TriageLanguage, params: Record<string, string | number> = {}): string {
-  const template = v374Strings[key][language];
+  const template = language === 'es' ? (es_v374[key] ?? v374Strings[key].en) : v374Strings[key][language];
   return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
 }
 
-const language = (value: string | undefined): TriageLanguage => (value === 'pt-BR' ? 'pt-BR' : 'en');
+const language = (value: string | undefined): TriageLanguage => (value === 'pt-BR' || value === 'es' ? value : 'en');
 
 async function read(deps: WeeklyDeps, id: CatalogId, window: QueryWindow, log: (line: string) => void): Promise<GrailRecord[] | null> {
   try {

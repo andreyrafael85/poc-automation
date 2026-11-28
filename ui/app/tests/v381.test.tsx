@@ -42,7 +42,7 @@ describe('the service user (3.8.1)', () => {
     const saved = { customerName: 'Acme', customerLogoDataUrl: null, pocDescription: '', scopeDescription: '', startDate: null, endDate: null, criteria: 0, dashboards: 0, ratePerHour: null };
     const se = readinessSteps({ ...saved, serviceUser: ACTOR }, { canManageAccess: true, commercialVisible: true });
     expect(se).toHaveLength(8);
-    expect(se.find((step) => step.key === 'serviceUser')).toEqual({ key: 'serviceUser', done: true, path: '/settings?tab=plan' });
+    expect(se.find((step) => step.key === 'serviceUser')).toEqual({ key: 'serviceUser', done: true, path: '/settings?tab=automation' }); // 3.8.5: the rail's Automation step
     expect(requiredSteps(8)).toBe(6);
     expect(readinessSteps(saved, { canManageAccess: false, commercialVisible: false }).some((step) => step.key === 'serviceUser')).toBe(false);
     const settings = read('pages/Settings.tsx');
@@ -122,7 +122,7 @@ describe('the menu in seven stages (3.8.1)', () => {
 
 describe('What’s new (3.8.1)', () => {
   it('opens on 3.8.1 and keeps ten', () => {
-    expect(WHATS_NEW[3]).toEqual({ key: 'help.whatsNew.i123', published: '2026-11-27' }); // 3.8.4, 3.8.3 and 3.8.2 open it now
+    expect(WHATS_NEW[4]).toEqual({ key: 'help.whatsNew.i123', published: '2026-11-27' }); // 3.8.5, 3.8.4, 3.8.3 and 3.8.2 open it now
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i123').en.startsWith('3.8.1 — ')).toBe(true);
     expect(entryFor('help.whatsNew.i123')['pt-BR'].startsWith('3.8.1 — ')).toBe(true);

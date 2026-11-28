@@ -28,6 +28,7 @@ import { SectionIntro } from "../components/SectionIntro";
 import { QueryStateBoundary } from "../components/QueryStateBoundary";
 import { useQueryScope } from "../config/StudioContext";
 import { useCatalogQuery } from "../hooks/useCatalogQuery";
+import { useLogQuality } from "../hooks/useMetricFirst";
 import { getQuery } from "../queries/catalog";
 import {
   bool,
@@ -207,7 +208,7 @@ const toSfmRows = (records: GrailRecord[]): SfmRow[] =>
 export const LogsAndDataQuality = () => {
   const { t, tWindow, formatNumber, formatCount, formatRatio } = useTranslation();
   const scope = useQueryScope();
-  const quality = useCatalogQuery("log.quality", scope);
+  const quality = useLogQuality(scope);
   const logBuckets = useCatalogQuery("log.buckets", scope);
   const ingest = useCatalogQuery("log.ingest", scope);
   const factFrom = useSummaryFact();

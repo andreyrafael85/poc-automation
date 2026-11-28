@@ -4,9 +4,7 @@ import { Button } from '@dynatrace/strato-components/buttons';
 import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
 import { Checkbox, NumberInputV2, TextArea, TextInput } from '@dynatrace/strato-components/forms';
 import { Divider } from '@dynatrace/strato-components/layouts';
-import { Tab, Tabs } from '@dynatrace/strato-components/navigation';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
-import { CheckmarkIcon } from '@dynatrace/strato-icons';
 
 import { AccessSettings } from '../components/AccessSettings';
 import { NewPocPanel, PersistenceNotice } from '../components/PersistenceNotice';
@@ -33,10 +31,13 @@ import type { PillarId } from '../models/pillars';
 import type { PocPlan } from '../models/pocPlan';
 import { PrerequisitesGuide } from '../features/prerequisites/PrerequisitesGuide';
 import { PocPlanEditor } from '../features/pocPlan/PocPlanEditor';
+import { BudgetSettings } from '../features/consumption/ConsumptionLayers';
 import { normaliseRateCard } from '../models/licensing';
-import { ReadinessList, type ReadinessItem } from '../engine/chart/ReadinessList';
+import { type ReadinessItem } from '../engine/chart/ReadinessList';
 import { STEP_LABEL, useReadiness, type ReadinessKey } from '../features/setup/readiness';
-import { RingRankPanel } from '../engine/chart/RingRankPanel';
+import { CustomerPreview, SettingsRail, type RailStep } from '../features/v7/SettingsRail';
+import { PartnerTour } from '../features/v7/PartnerTour';
+import '../features/v7/v7.css';
 import { ALLOWED_LOGO_TYPES, MAX_LOGO_BYTES, isSafeImageDataUrl, validateLogo } from '../utils/logo';
 
 /**
@@ -98,7 +99,29 @@ function logoRejection(file: File, fallbackReason: string, t: Translation['t']):
  * for the PoC builder; the old address `?tab=dashboards` is sent there by the router (`App.tsx`).
  */
 // 3.7.7: the wizard opens the tab where each readiness step is done.
-const SETTINGS_TAB_INDEX: Readonly<Record<string, number>> = { customer: 0, plan: 1, cost: 2 };
+// 3.8.5 (v7-A): the preparation rail's steps and tools; the old tab names still open their step.
+type SettingsStep = RailStep;
+const SETTINGS_STEP_OF: Readonly<Record<string, SettingsStep>> = {
+  customer: 'customer',
+  plan: 'plan',
+  automation: 'automation',
+  cost: 'value',
+  rate: 'value',
+  value: 'value',
+  partner: 'partner',
+  prerequisites: 'partner',
+  access: 'partner',
+  assumptions: 'assumptions',
+  budget: 'budget',
+  move: 'move',
+};
+
+/** 3.8.5 (v7-A): a step of the rail — kept mounted, as the tabs were, so every draft survives a step change. */
+const RailSection = ({ id, step, children }: { id: RailStep; step: RailStep; children: React.ReactNode }) => (
+  <div hidden={id !== step} data-step={id}>
+    {children}
+  </div>
+);
 
 const SettingsForm = ({ imported, onImported }: { imported: string | null; onImported: (customer: string) => void }) => {
   const { parameters, setParameters, costModel, setCostModel, rateCard, setRateCard, selectedPillars, togglePillar, pocPlan, setPocPlan } =
@@ -106,9 +129,9 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const { t } = useTranslation();
   // Read once, on mount, from the address: no router needed (the page also renders outside one).
   const access = useAccess();
-  const [initialTab] = useState(() => {
+  const [step, setStep] = useState<SettingsStep>(() => {
     const tab = new URLSearchParams(window.location.search).get('tab') ?? '';
-    return SETTINGS_TAB_INDEX[tab] ?? 0;
+    return SETTINGS_STEP_OF[tab] ?? 'customer';
   });
   const appVersion = installedVersion();
 
@@ -121,6 +144,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const [pocDescription, setPocDescription] = useState(parameters.pocDescription);
   const [logo, setLogo] = useState<string | null>(parameters.customerLogoDataUrl);
   const [logoError, setLogoError] = useState<string | null>(null);
+  const [dropOver, setDropOver] = useState(false);
   const [brandTone, setBrandTone] = useState<BrandTone>(parameters.brandTone);
   const [partnerName, setPartnerName] = useState(parameters.partnerName);
   const [partnerLogo, setPartnerLogo] = useState<string | null>(parameters.partnerLogoDataUrl);
@@ -182,8 +206,8 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
 
   const planDirty =
     // 3.8.1: the service user and the account are saved by their own panel, never by Apply.
-    JSON.stringify({ ...planDraft, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined }) !==
-      JSON.stringify({ ...pocPlan, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined });
+    JSON.stringify({ ...planDraft, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined, consumption: undefined }) !==
+      JSON.stringify({ ...pocPlan, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined, consumption: undefined });
   // A manual criterion is nothing but its words, and a PoC cannot end before it starts.
   const planValid =
     (planDraft.startDate === null || planDraft.endDate === null || planDraft.endDate >= planDraft.startDate) &&
@@ -254,7 +278,8 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
       ...selectedPillars.filter((id) => !pillarDraft.includes(id)),
     ]);
     changed.forEach((id) => togglePillar(id));
-    setPocPlan({ ...planDraft, dashboard: pocPlan.dashboard, detectorActor: pocPlan.detectorActor, detectorActorName: pocPlan.detectorActorName, accountUuid: pocPlan.accountUuid });
+    // 3.8.5: the consumption budget and the economy mode are saved by their own buttons; Apply keeps them as saved.
+    setPocPlan({ ...planDraft, dashboard: pocPlan.dashboard, detectorActor: pocPlan.detectorActor, detectorActorName: pocPlan.detectorActorName, accountUuid: pocPlan.accountUuid, consumption: pocPlan.consumption });
   };
 
   /**
@@ -263,7 +288,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
    * data URL really is a raster image before it is ever placed in an `img` src.
    */
   const pickLogo = (
-    event: React.ChangeEvent<HTMLInputElement>,
+    event: React.ChangeEvent<HTMLInputElement> | { target: { files: FileList | File[] | null } },
     input: React.RefObject<HTMLInputElement>,
     setImage: (value: string) => void,
     setError: (value: string | null) => void,
@@ -311,8 +336,6 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
     rate: 'settings.tab.cost',
   };
   const readiness: ReadinessItem[] = prepared.steps.map((step) => ({ key: step.key, label: t(STEP_LABEL[step.key]), where: t(STEP_WHERE[step.key]), done: step.done }));
-  const readyDone = readiness.filter((item) => item.done).length;
-  const readyPct = Math.round((readyDone / readiness.length) * 100);
 
   return (
     <Stack gap="section">
@@ -322,57 +345,41 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
         takeawayKey="settings.takeaway"
       />
 
-      {/* App creator — a quiet credit at the top of the page. */}
-      <Panel pad="compact">
-        <Cluster>
-          <Text>{t('settings.creator.body', { name: APP_CREATOR.name, role: APP_CREATOR.role })}</Text>
-          <Link href={`mailto:${APP_CREATOR.email}`}>{APP_CREATOR.email}</Link>
-          <Chip color="neutral" variant="accent" size="condensed">
-            {t('settings.creator.version', { version: appVersion })}
-          </Chip>
-        </Cluster>
-      </Panel>
+      {/* 3.8.5 (v7-A): one status line in place of the three panels that came before the first field. */}
+      <div className="pvs-v7-row" data-testid="settings-status">
+        <PersistenceNotice />
+        <Text className="pvs-caption">
+          {t('settings.creator.body', { name: APP_CREATOR.name, role: APP_CREATOR.role })} <Link href={`mailto:${APP_CREATOR.email}`}>{APP_CREATOR.email}</Link> ·{' '}
+          {t('settings.creator.version', { version: appVersion })}
+        </Text>
+      </div>
 
-      <Callout kind="note" title={t('settings.session.title')}>
-        <Stack gap="tight">
-          <Paragraph>{t('settings.session.body')}</Paragraph>
-          <Paragraph>{t('settings.session.why')}</Paragraph>
-        </Stack>
-      </Callout>
-
-      <PersistenceNotice />
-
-      <RingRankPanel
-        data-testid="settings-ready"
-        title={t('settings.ready.title')}
-        caption={t('settings.ready.caption')}
-        ring={{
-          family: 'turquoise',
-          value: readyPct,
-          valueDisplay: `${readyPct}%`,
-          label: t('settings.ready.ring'),
-          caption: t('settings.ready.ringCaption', { done: String(readyDone), total: String(readiness.length) }),
-          ariaLabel: t('settings.ready.aria'),
-          missingLabel: t('tl.notMeasured'),
-        }}
-      >
-        <ReadinessList
-          items={readiness}
-          ariaLabel={t('settings.ready.title')}
-          doneLabel={t('settings.ready.done')}
-          openLabel={t('settings.ready.open')}
-        />
-      </RingRankPanel>
+      <PartnerTour page="settings" />
 
       {/* 3.2.6: `/settings?tab=plan` opens the PoC plan (the Timeline's "open Settings" lands there). */}
-      <Tabs defaultIndex={initialTab}>
+      <div className="pvs-v7-set">
+        <SettingsRail step={step} onStep={setStep} readiness={readiness} />
+        <div className="pvs-v7-set__main">
+        {(step === 'customer' || step === 'plan') && (
+          <CustomerPreview
+            name={customerName}
+            engagement={engagementName}
+            scope={scopeDescription}
+            logo={logo}
+            brandTone={brandTone}
+            startDate={planDraft.startDate}
+            endDate={planDraft.endDate}
+            criteria={planDraft.criteria.length}
+          />
+        )}
         {/* ------------------------------------------------ customer identity */}
-        <Tab title={t('settings.tab.customer')} keepMounted>
+        <RailSection id="customer" step={step}>
           <Panel pad="roomy">
-            <Stack gap="group" className="pvs-d-form">
+            <Stack gap="group" className="pvs-d-form pvs-v7-form">
               <Heading level={4} as="h2">
                 {t('settings.customer.heading')}
               </Heading>
+              <div className="pvs-v7-fields">
 
               <Field id="customer-name-label" label={t('settings.customer.name')}>
                 <TextInput
@@ -383,6 +390,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 />
               </Field>
 
+              <div className="pvs-v7-cell">
               <Field id="customer-url-label" label={t('settings.customer.url')}>
                 <TextInput
                   value={customerUrl}
@@ -398,6 +406,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                   {t('settings.customer.urlUse')}
                 </Text>
               )}
+              </div>
 
               <Field id="engagement-name-label" label={t('settings.engagement.name')}>
                 <TextInput
@@ -428,6 +437,13 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 />
               </Field>
 
+              </div>
+            </Stack>
+          </Panel>
+          {/* 3.8.5 (v7-A): the brand colour and the logo as two tiles side by side. */}
+          <div className="pvs-v7-tiles">
+          <Panel pad="roomy">
+            <Stack gap="group" className="pvs-v7-form">
               {/* ----------------------------------------------- brand accent */}
               <Stack gap="tight">
                 <Heading level={5} as="h3">
@@ -435,33 +451,28 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 </Heading>
                 <Paragraph>{t('settings.brand.body')}</Paragraph>
                 <Cluster>
-                  {BRAND_TONES.map((tone) => {
-                    const selected = brandTone === tone;
-                    const label = t(`settings.brand.${tone}` as StringKey);
-                    return (
-                      <Button
-                        key={tone}
-                        variant={selected ? 'emphasized' : 'default'}
-                        onClick={() => setBrandTone(tone)}
-                        aria-pressed={selected}
-                        aria-label={label}
-                      >
-                        {selected && (
-                          <Button.Prefix>
-                            <CheckmarkIcon aria-hidden="true" />
-                          </Button.Prefix>
-                        )}
-                        <span className="pvs-d-choice">
-                          <span
-                            className="pvs-d-swatch"
-                            aria-hidden="true"
-                            style={{ backgroundColor: BRAND_COLOR[tone] }}
-                          />
-                          {label}
-                        </span>
-                      </Button>
-                    );
-                  })}
+                  {/* 3.8.5 (v7-A): the tones as swatches; the name shows on hover and to assistive technology. */}
+                  <div className="pvs-v7-swatches" role="group" aria-label={t('settings.brand.preview')}>
+                    {BRAND_TONES.map((tone) => {
+                      const selected = brandTone === tone;
+                      const label = t(`settings.brand.${tone}` as StringKey);
+                      return (
+                        <button
+                          key={tone}
+                          type="button"
+                          className="pvs-v7-swatch"
+                          aria-checked={selected}
+                          role="radio"
+                          aria-label={label}
+                          title={label}
+                          onClick={() => setBrandTone(tone)}
+                          style={{ backgroundColor: BRAND_COLOR[tone] }}
+                          data-testid={`settings-brand-${tone}`}
+                        />
+                      );
+                    })}
+                  </div>
+                  <Text>{t(`settings.brand.${brandTone}` as StringKey)}</Text>
                 </Cluster>
                 <Cluster>
                   <Text>{t('settings.brand.preview')}</Text>
@@ -479,19 +490,41 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 </Cluster>
               </Stack>
 
+              </Stack>
+          </Panel>
+          <Panel pad="roomy">
+            <Stack gap="group" className="pvs-v7-form">
               {/* ------------------------------------------------------ logo */}
               <Stack gap="tight">
                 <Text id="logo-label">{t('settings.logo.label')}</Text>
                 <Paragraph>{t('settings.logo.help', { max: MAX_LOGO_BYTES / 1024 })}</Paragraph>
 
-                <input
-                  ref={fileInput}
-                  type="file"
-                  className="pvs-file-input"
-                  accept={ALLOWED_LOGO_TYPES.join(',')}
-                  onChange={(event) => pickLogo(event, fileInput, setLogo, setLogoError)}
-                  aria-labelledby="logo-label"
-                />
+                {/* 3.8.5 (v7-A): a drop zone around the same file input — drag a logo in, or click to choose one. */}
+                <label
+                  className="pvs-v7-drop"
+                  data-over={dropOver ? 'true' : 'false'}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDropOver(true);
+                  }}
+                  onDragLeave={() => setDropOver(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDropOver(false);
+                    pickLogo({ target: { files: event.dataTransfer.files } }, fileInput, setLogo, setLogoError);
+                  }}
+                  data-testid="settings-logo-drop"
+                >
+                  <Text className="pvs-v7-drop__text">{t('v7.set.drop')}</Text>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    className="pvs-file-input"
+                    accept={ALLOWED_LOGO_TYPES.join(',')}
+                    onChange={(event) => pickLogo(event, fileInput, setLogo, setLogoError)}
+                    aria-labelledby="logo-label"
+                  />
+                </label>
 
                 {logoError !== null && (
                   <MessageContainer variant="critical">
@@ -528,22 +561,33 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Stack>
             </Stack>
           </Panel>
-        </Tab>
+          </div>
+        </RailSection>
         {/* ------------------------------------------------ PoC plan (3.2.5) */}
-        <Tab title={t('settings.tab.plan')} keepMounted>
+        <RailSection id="plan" step={step}>
           <Stack gap="section">
             <PocPlanEditor draft={planDraft} onChange={setPlanDraft} pillars={pillarDraft} onPillarsChange={setPillarDraft} />
-            {/* 3.8.1: the service user that runs the PoC's anomaly detectors (a readiness step for the SE). */}
-            {access.canWork && <ServiceUserPicker onSaved={(patch) => setPlanDraft((draft) => ({ ...draft, ...patch }))} />}
           </Stack>
-        </Tab>
+        </RailSection>
 
+        {/* 3.8.5 (v7-A): the service user that runs the PoC's anomaly detectors, a step of its own ("Automation"). */}
+        <RailSection id="automation" step={step}>
+          {access.canWork ? (
+            <ServiceUserPicker onSaved={(patch) => setPlanDraft((draft) => ({ ...draft, ...patch }))} />
+          ) : (
+            <Text className="pvs-caption">{t('builder.seOnly')}</Text>
+          )}
+        </RailSection>
+        {/* 3.8.5: the optional budget of the app's consumption (layer 4), saved by its own button — a tool of the rail. */}
+        <RailSection id="budget" step={step}>
+          <BudgetSettings />
+        </RailSection>
         {/* 3.6.6: the dashboards moved to the PoC builder (/builder), the page of what the PoC creates on the tenant. */}
 
         {/* --------------------------------------------------- cost model */}
         {/* Rates and the price table are commercial: hidden unless "Commercial data" is on. */}
         {access.commercialVisible && (
-        <Tab title={t('settings.tab.cost')} keepMounted>
+<RailSection id="value" step={step}>
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">
               <Heading level={4} as="h2">
@@ -726,11 +770,11 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Callout>
             </Stack>
           </Panel>
-        </Tab>
-        )}
+        </RailSection>
+)}
 
         {/* -------------------------------------------------------- partner */}
-        <Tab title={t('settings.tab.partner')} keepMounted>
+        <RailSection id="partner" step={step}>
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">
               <Stack gap="tight">
@@ -799,11 +843,11 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Stack>
             </Stack>
           </Panel>
-        </Tab>
+        </RailSection>
 
         {/* ------------------------------------------------------ rate card */}
         {access.commercialVisible && (
-        <Tab title={t('settings.tab.rate')} keepMounted>
+<RailSection id="value" step={step}>
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">
               <Stack gap="tight">
@@ -847,50 +891,32 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Callout>
             </Stack>
           </Panel>
-        </Tab>
-        )}
+        </RailSection>
+)}
         {/* 3.4.13 (owner's order of 2026-11-19): the app's consumption moved to Licensing; in its place, what a PoC
             needs before day one — the SE's and the partner's guide, from Dynatrace's documentation. */}
         {access.canWork && (
-          <Tab title={t('settings.tab.prerequisites')} keepMounted>
+<RailSection id="partner" step={step}>
             <PrerequisitesGuide />
-          </Tab>
-        )}
-        <Tab title={t('help.assumptions')}>
+          </RailSection>
+)}
+        <RailSection id="assumptions" step={step}>
           <AssumptionsList />
-        </Tab>
+        </RailSection>
         {access.canManageAccess && (
-          <Tab title={t('access.tab')} keepMounted>
+<RailSection id="partner" step={step}>
             <AccessSettings />
-          </Tab>
-        )}
-      </Tabs>
+          </RailSection>
+)}
+        </div>
+      </div>
 
-      {/* One Apply/Discard for the whole page, on every tab. */}
-      <Panel pad="compact">
-        <Stack gap="group">
-          <Stack gap="tight">
-            {/* Rates are commercial: with "Commercial data" off this line says nothing priced,
-                so a shared screen on any tab never shows them (3.2.1). */}
-            {access.commercialVisible ? (
-              <Text>
-                {t('settings.willSave', {
-                  rate:
-                    parsedRate === null
-                      ? t('settings.willSave.none')
-                      : formatMoney(parsedRate, currencyLabel),
-                  downtime:
-                    parsedDowntime === null
-                      ? t('settings.willSave.none')
-                      : formatMoney(parsedDowntime, currencyLabel),
-                })}
-              </Text>
-            ) : (
-              <Text>{t('settings.willSave.neutral')}</Text>
-            )}
-            <Text className="pvs-caption">{t('settings.independent')}</Text>
-          </Stack>
-
+      {/* One Apply/Discard for the whole page, on every step. 3.8.5 (v7-A): a bar that stays in view while something changed. */}
+      <div className="pvs-v7-savebar" data-dirty={anyDirty ? 'true' : 'false'} data-testid="settings-savebar" style={anyDirty ? undefined : { position: 'static' }}>
+        <Text>
+          <strong>{anyDirty ? t('v7.set.unsaved') : t('settings.willSave.neutral')}</strong>
+        </Text>
+        <span className="pvs-v7-savebar__sp" />
           <Cluster>
             {/* 3.7.4 (the owner: in dark mode the buttons were hard to see): a filled primary button to save, a filled neutral one to discard. */}
             <Button
@@ -916,13 +942,40 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               {t('settings.discard')}
             </Button>
           </Cluster>
+        <div className="pvs-v7-savebar__note">
+            {access.commercialVisible ? (
+              <Text>
+                {t('settings.willSave', {
+                  rate:
+                    parsedRate === null
+                      ? t('settings.willSave.none')
+                      : formatMoney(parsedRate, currencyLabel),
+                  downtime:
+                    parsedDowntime === null
+                      ? t('settings.willSave.none')
+                      : formatMoney(parsedDowntime, currencyLabel),
+                })}
+              </Text>
+            ) : (
+              <Text>{t('settings.willSave.neutral')}</Text>
+            )}
+            <Text className="pvs-caption">{t('settings.independent')}</Text>
+        </div>
+      </div>
+
+      {/* 3.3.6: export the PoC to a file, or import one (the app's new id starts empty). SE only. 3.8.5: a tool of the rail. */}
+      <RailSection id="move" step={step}>
+        <Stack gap="section">
+          <Callout kind="note" title={t('settings.session.title')}>
+            <Stack gap="tight">
+              <Paragraph>{t('settings.session.body')}</Paragraph>
+              <Paragraph>{t('settings.session.why')}</Paragraph>
+            </Stack>
+          </Callout>
+          {access.canManageAccess && <PocTransferPanel imported={imported} onImported={onImported} />}
+          <NewPocPanel />
         </Stack>
-      </Panel>
-
-      {/* 3.3.6: export the PoC to a file, or import one (the app's new id starts empty). SE only. */}
-      {access.canManageAccess && <PocTransferPanel imported={imported} onImported={onImported} />}
-
-      <NewPocPanel />
+      </RailSection>
     </Stack>
   );
 };

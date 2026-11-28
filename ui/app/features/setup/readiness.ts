@@ -50,7 +50,7 @@ export function readinessSteps(
   // The dashboard is the SE's (only they create it); the hourly cost is commercial — listed only where it is visible.
   if (who.canManageAccess) steps.push({ key: 'dashboard', done: saved.dashboards > 0, path: '/builder' });
   // 3.8.1 (the owner: "incluir a criação do usuário de serviço nos passos de configurações … ser um dos pontos de 8/8").
-  if (who.canManageAccess) steps.push({ key: 'serviceUser', done: filled(saved.serviceUser), path: '/settings?tab=plan' });
+  if (who.canManageAccess) steps.push({ key: 'serviceUser', done: filled(saved.serviceUser), path: '/settings?tab=automation' });
   if (who.commercialVisible) steps.push({ key: 'rate', done: saved.ratePerHour !== null, path: '/settings?tab=cost' });
   return steps;
 }

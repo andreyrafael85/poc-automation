@@ -104,7 +104,7 @@ describe('the PoC Builder', () => {
     );
 
   it('shows the four dashboards as compact cards and opens one card’s details at a time', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 }); // 3.8.5: the side panel fades out after closing
     mount();
     expect(screen.getByRole('heading', { level: 1, name: 'PoC Builder' })).toBeTruthy();
     // 3.6.7: six dashboards (security and logs joined), and the count covers the notebook and the launchpad too.
@@ -113,21 +113,28 @@ describe('the PoC Builder', () => {
     // 3.6.9: the SLOs are one kit more (the workflow is saved by the Workflows app).
     // 3.7.3: eight dashboards (Kubernetes and Databases joined), the notebook, the launchpad, the SLOs and the HTTP monitors.
     // 3.7.4: the anomaly detectors and the OpenPipeline pipeline join them.
-    expect(screen.getByText('0 of 15 kits on the environment')).toBeTruthy();
+    // 3.8.5 (v7): every kit whose creation the plan keeps — ten dashboards, the notebook, the launchpad, the SLOs, the
+    // guardians, the detectors, the browser and HTTP monitors and the pipeline.
+    expect(screen.getByText('0 of 18 kits on the environment')).toBeTruthy();
     expect(screen.getByTestId('builder-kit-sre').textContent).toContain('7 sections');
     // Nothing is created until a card is opened and its own button pressed (rule 10).
     expect(screen.queryByTestId('dash3-create-sre')).toBeNull();
+    // 3.8.5 (v7): a card opens its form in a side panel, one at a time.
     await user.click(screen.getByTestId('builder-details-sre'));
     expect(screen.getByTestId('dash3-create-sre')).toBeTruthy();
     expect(screen.queryByTestId('dash3-create-infra')).toBeNull();
+    await user.click(screen.getByTestId('builder-sheet-close'));
     await user.click(screen.getByTestId('builder-details-infra'));
     expect(screen.getByTestId('dash3-create-infra')).toBeTruthy();
     expect(screen.queryByTestId('dash3-create-sre')).toBeNull();
   });
 
-  it('says where to upload the logo when the PoC has none, and keeps a register of what it created', () => {
+  it('says where to upload the logo when the PoC has none, and keeps a register of what it created', async () => {
+    const user = userEvent.setup();
     mount();
     expect(screen.getByTestId('builder-logo').textContent).toContain('Settings → Customer & engagement');
+    // 3.8.5 (v7): the register is the inventory objective.
+    await user.click(screen.getByTestId('builder-mission-inventory'));
     expect(screen.getByText('Nothing created yet: the dashboards you create on the first tab appear here.')).toBeTruthy();
   }, 15_000);
 });

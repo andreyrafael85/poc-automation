@@ -186,7 +186,8 @@ describe('the OpenPipeline pipeline', () => {
 describe('the PoC Builder, one subject per tab', () => {
   it('has a tab for SLOs, Workflows, Synthetic, OpenPipeline and Anomaly detection, and the plan keeps what they create', () => {
     const builder = read('pages/PocBuilder.tsx');
-    for (const key of ['slos', 'workflows', 'synthetic', 'openpipeline', 'anomaly']) expect(builder).toContain(`builder.tab.${key}`);
+    // 3.8.5 (v7): the subjects are objectives now — each kit on its card, its form in the side panel.
+    for (const kit of ['<SloKit />', '<WorkflowKit />', '<WeeklyKit />', '<MonitorKit type="BROWSER" />', '<MonitorKit />', '<OpenPipelineKit />', '<AnomalyKit />']) expect(builder).toContain(kit);
     expect(read('features/builder/PocAutomationKits.tsx')).toContain("t('builder.mon.fromSettings'");
     // Both ends say where the main address comes from and where it goes.
     expect(read('pages/Settings.tsx')).toContain("t('settings.customer.urlUse')");
@@ -230,7 +231,9 @@ describe('an SE or partner working in English', () => {
 
   it('builds the Builder’s generated words from the screen’s language, never a fixed one', () => {
     const kits = read('features/builder/PocAutomationKits.tsx');
-    expect(kits.match(/locale === 'pt-BR' \? 'pt-BR' : 'en'/g)?.length).toBe(2);
+    // 3.8.5: the screen's language goes as it is — English, Portuguese or Spanish.
+    expect(kits.match(/locale === 'pt-BR' \? 'pt-BR' : 'en'/g)).toBeNull();
+    expect(kits.match(/^ {6}locale,$/gm)?.length).toBe(2);
   });
 });
 

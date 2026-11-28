@@ -66,7 +66,7 @@ export const DOMAIN_WEIGHT: Readonly<Record<DomainId, number>> = {
 };
 
 /** The outcome of one catalog read, as far as a domain needs to know it. */
-export type ReadOutcome = 'loading' | 'ok' | 'empty' | 'no-permission' | 'scan-limit' | 'error' | 'refused';
+export type ReadOutcome = 'loading' | 'ok' | 'empty' | 'no-permission' | 'scan-limit' | 'error' | 'refused' | 'deferred';
 
 /** The first read that keeps a domain from being measured, in the order that explains it best. */
 function gapOf(outcomes: readonly ReadOutcome[]): DomainGap | null {

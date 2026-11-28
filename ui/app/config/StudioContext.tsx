@@ -10,6 +10,7 @@ import type { BrandTone } from '../design/palette';
 import { EMPTY_COST_MODEL, type CostModel } from '../models/cost';
 import { EMPTY_RATE_CARD, normaliseRateCard, type RateCardModel } from '../models/licensing';
 import { LOCALES, LOCALE_TAG, type Locale } from '../i18n/strings';
+import { useBudgetState } from '../features/consumption/economy';
 import { setActiveLocaleTag } from '../utils/activeLocale';
 import type { PillarId } from '../models/pillars';
 import { EMPTY_POC_PLAN, parsePocPlan, pocWindows, type PocPlan, type PocWindows } from '../models/pocPlan';
@@ -440,6 +441,9 @@ export function useStudio(): StudioContextValue {
  * Spread this into `useCatalogQuery`: `useCatalogQuery('id', { ...scope })`.
  */
 export function useQueryScope() {
-  const { resolvedTimeframe, refreshToken, pocWindows: windows } = useStudio();
-  return { globalWindow: resolvedTimeframe, pocWindows: windows, refreshToken };
+  const { resolvedTimeframe, refreshToken, pocWindows: windows, pocPlan } = useStudio();
+  // 3.8.5: economy mode — chosen for the PoC, or forced once the PoC's consumption budget is spent.
+  const budget = useBudgetState();
+  const economy = pocPlan.consumption?.economy === true || budget.level === 'spent';
+  return { globalWindow: resolvedTimeframe, pocWindows: windows, refreshToken, economy };
 }

@@ -1,4 +1,5 @@
 import { v370Strings } from '../../i18n/v370';
+import { es_v370 } from '../../i18n/es/v370';
 import { getQuery, renderQuery } from '../../queries/catalog';
 import { renderOrNull } from '../../queries/params';
 import type { CatalogId } from '../../queries/catalog';
@@ -23,7 +24,7 @@ import type { GrailRecord } from '../../utils/records';
  * estimated (rule 8). This module is pure: the action wires the platform's query client into `runTriage`.
  */
 
-export type TriageLanguage = 'en' | 'pt-BR';
+export type TriageLanguage = 'en' | 'pt-BR' | 'es';
 
 export interface TriageInput {
   problemId?: string;
@@ -76,14 +77,14 @@ export const TRIAGE_SHOWN = 5;
 const DAY_MS = 24 * 3600 * 1000;
 
 export function triageLanguage(value: string | undefined): TriageLanguage {
-  return value === 'pt-BR' ? 'pt-BR' : 'en';
+  return value === 'pt-BR' || value === 'es' ? value : 'en';
 }
 
 type TriageKey = keyof typeof v370Strings;
 
 /** One of the action's own texts, its `{placeholders}` filled. */
 export function triageText(key: TriageKey, language: TriageLanguage, params: Record<string, string | number> = {}): string {
-  const template = v370Strings[key][language];
+  const template = language === 'es' ? (es_v370[key] ?? v370Strings[key].en) : v370Strings[key][language];
   return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
 }
 

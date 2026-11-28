@@ -241,9 +241,10 @@ describe('one draft across every tab', () => {
 describe('the Dashboards tab (3.3.5; moved to the PoC builder in 3.6.6)', () => {
   it('no longer carries the dashboards: Settings opens on the customer and the PoC plan', () => {
     setup();
-    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent ?? '');
-    expect(tabs.slice(0, 2)).toEqual(['Customer & engagement', 'PoC plan']);
-    expect(tabs).not.toContain('Dashboards');
+    // 3.8.5 (v7-A): the preparation rail in place of the tabs — the customer first, then the PoC plan.
+    const steps = [...document.querySelectorAll('[data-testid^="settings-step-"]')].map((step) => step.getAttribute('data-testid'));
+    expect(steps.slice(0, 2)).toEqual(['settings-step-customer', 'settings-step-plan']);
+    expect(steps).not.toContain('settings-step-dashboards');
     expect(screen.queryByTestId('dash3-create-sre')).toBeNull();
   });
 });

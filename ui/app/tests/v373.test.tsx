@@ -39,7 +39,8 @@ const words = (extra: Partial<DashboardWords> = {}): DashboardWords => ({
 
 describe('the dashboards keep their own names', () => {
   it('opens each card with its own key, and gives a borrowed name back', () => {
-    expect(read('pages/PocBuilder.tsx')).toMatch(/<SpecialtyCard key=\{open\} id=\{open\}/);
+    // 3.8.5 (v7): each dashboard's card renders its own form, keyed by its id.
+    expect(read('pages/PocBuilder.tsx')).toMatch(/<SpecialtyCard key=\{id\} id=\{id\}/);
     expect(read('features/dashboard/SpecialtyDashboards.tsx')).toMatch(/const borrowed =\s+formerName \|\| \(existing !== null && SPECIALTY_IDS\.some/);
   });
 });
