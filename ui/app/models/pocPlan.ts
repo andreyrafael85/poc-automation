@@ -152,7 +152,7 @@ export const MAX_POC_SLOS = 20;
 export const EMPTY_POC_PLAN: PocPlan = { startDate: null, endDate: null, criteria: [], dashboard: null };
 
 /** The specialty dashboards a plan can reference (`features/dashboard/blueprints.ts`). */
-export const SPECIALTY_DASHBOARD_IDS = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'capacity'] as const;
+export const SPECIALTY_DASHBOARD_IDS = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'capacity', 'cloud'] as const;
 
 /** A PoC has a handful of objectives; past a dozen it is a backlog, not success criteria. */
 export const MAX_CRITERIA = 12;

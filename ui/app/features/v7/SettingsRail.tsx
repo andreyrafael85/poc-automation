@@ -32,25 +32,36 @@ const STEP_ITEMS: Readonly<Record<string, readonly string[]>> = {
   partner: [],
 };
 
+/** The steps the viewer has, in order (3.8.6: shared by the menu and the step panel's header and footer). */
+export function railSteps(access: { canWork: boolean; commercialVisible: boolean }): RailStep[] {
+  return ['customer', 'plan', ...(access.canWork ? (['automation'] as const) : []), ...(access.commercialVisible ? (['value'] as const) : []), 'partner'];
+}
+
+/** Whether a step is ready, still missing items, or optional — from the same readiness the first-run wizard counts. */
+export function stepState(id: RailStep, readiness: readonly ReadinessLike[]): { state: 'done' | 'todo' | 'optional'; open: number } {
+  const keys = STEP_ITEMS[id] ?? [];
+  const items = readiness.filter((item) => keys.includes(item.key));
+  if (items.length === 0) return { state: 'optional', open: 0 };
+  const open = items.filter((item) => !item.done).length;
+  return { state: open === 0 ? 'done' : 'todo', open };
+}
+
+/**
+ * 3.8.6 — v8.7 (the owner approved it): the menu of the PoC Builder, here for the preparation — the five steps numbered with
+ * their state, then the tools. The step opens beside it, in a panel of a fixed size.
+ */
 export const SettingsRail = ({ step, onStep, readiness }: { step: RailStep; onStep: (step: RailStep) => void; readiness: readonly ReadinessLike[] }) => {
   const { t, formatNumber } = useTranslation();
   const access = useAccess();
   const done = readiness.filter((item) => item.done).length;
   const pct = readiness.length === 0 ? 0 : Math.round((done / readiness.length) * 100);
-  const steps: RailStep[] = ['customer', 'plan', ...(access.canWork ? (['automation'] as const) : []), ...(access.commercialVisible ? (['value'] as const) : []), 'partner'];
+  const steps = railSteps(access);
   const tools: RailStep[] = ['assumptions', ...(access.canWork ? (['budget'] as const) : []), 'move'];
-  const stateOf = (id: RailStep): { state: 'done' | 'todo' | 'optional'; open: number } => {
-    const keys = STEP_ITEMS[id] ?? [];
-    const items = readiness.filter((item) => keys.includes(item.key));
-    if (items.length === 0) return { state: 'optional', open: 0 };
-    const open = items.filter((item) => !item.done).length;
-    return { state: open === 0 ? 'done' : 'todo', open };
-  };
   const dashboard = readiness.find((item) => item.key === 'dashboard');
 
   return (
-    <nav className="pvs-v7-rail" aria-label={t('v7.set.title')} data-testid="settings-ready">
-      <div className="pvs-v7-rail__head">
+    <nav className="pvs-v8-nav" aria-label={t('v7.set.title')} data-testid="settings-ready">
+      <div className="pvs-v8-nav__head">
         <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
           <circle cx="22" cy="22" r="18" fill="none" stroke="var(--dt-colors-border-neutral-default)" strokeWidth="5" />
           <circle
@@ -68,40 +79,45 @@ export const SettingsRail = ({ step, onStep, readiness }: { step: RailStep; onSt
           <Text>
             <strong data-testid="settings-ready-count">{t('settings.ready.ringCaption', { done: formatNumber(done), total: formatNumber(readiness.length) })}</strong>
           </Text>
-          <span className="pvs-v7-rail__sub">{t('v7.set.ready', { n: formatNumber(requiredSteps(readiness.length)) })}</span>
+          <Text className="pvs-caption">{t('v7.set.ready', { n: formatNumber(requiredSteps(readiness.length)) })}</Text>
         </span>
       </div>
       {steps.map((id, index) => {
-        const { state, open } = stateOf(id);
+        const { state, open } = stepState(id, readiness);
         return (
-          <button key={id} type="button" aria-current={step === id ? 'step' : undefined} data-state={state} onClick={() => onStep(id)} data-testid={`settings-step-${id}`}>
-            <span className="pvs-v7-rail__n" aria-hidden="true">
+          <button
+            key={id}
+            type="button"
+            className="pvs-v8-nav__item"
+            aria-current={step === id ? 'step' : undefined}
+            data-state={state}
+            onClick={() => onStep(id)}
+            data-testid={`settings-step-${id}`}
+          >
+            <span className="pvs-v8-step" data-state={state === 'done' ? 'done' : state === 'todo' ? 'todo' : undefined} aria-hidden="true">
               {state === 'done' ? '✓' : String(index + 1)}
             </span>
-            <span>
-              {t(`v7.set.step.${id}` as StringKey)}
-              <span className="pvs-v7-rail__sub">{t(`v7.set.step.${id}.sub` as StringKey)}</span>
-            </span>
-            <span className="pvs-v7-chip" data-tone={state === 'done' ? 'ok' : state === 'todo' ? 'warn' : undefined}>
+            <span className="pvs-v8-nav__label">{t(`v7.set.step.${id}` as StringKey)}</span>
+            <span className="pvs-v8-nav__n" data-tone={state === 'done' ? 'ok' : state === 'todo' ? 'warn' : undefined}>
               {state === 'done' ? t('v7.set.state.ready') : state === 'todo' ? t('v7.set.state.todo', { n: formatNumber(open) }) : t('v7.set.state.optional')}
             </span>
           </button>
         );
       })}
       {dashboard !== undefined && (
-        <Text className="pvs-v7-rail__sub" style={{ padding: '4px 8px' }}>
+        <Text className="pvs-caption" style={{ padding: '4px 10px' }}>
           {/* Settings also renders outside a router (tests), so the PoC Builder is named, not linked. */}
           {dashboard.done ? '✓ ' : ''}
           {t('settings.ready.builderDashboards')}
         </Text>
       )}
-      <div className="pvs-v7-rail__sep">{t('v7.set.tools')}</div>
+      <span className="pvs-v8-nav__group">{t('v7.set.tools')}</span>
       {tools.map((id) => (
-        <button key={id} type="button" aria-current={step === id ? 'step' : undefined} onClick={() => onStep(id)} data-testid={`settings-step-${id}`}>
-          <span className="pvs-v7-rail__n" aria-hidden="true">
+        <button key={id} type="button" className="pvs-v8-nav__item" aria-current={step === id ? 'step' : undefined} onClick={() => onStep(id)} data-testid={`settings-step-${id}`}>
+          <span className="pvs-v8-step" data-state="tool" aria-hidden="true">
             {id === 'assumptions' ? '≡' : id === 'budget' ? '◔' : '⇄'}
           </span>
-          <span>{t(`v7.set.tool.${id === 'assumptions' ? 'assumptions' : id === 'budget' ? 'budget' : 'move'}` as StringKey)}</span>
+          <span className="pvs-v8-nav__label">{t(`v7.set.tool.${id === 'assumptions' ? 'assumptions' : id === 'budget' ? 'budget' : 'move'}` as StringKey)}</span>
           <span />
         </button>
       ))}

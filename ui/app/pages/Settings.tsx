@@ -35,7 +35,8 @@ import { BudgetSettings } from '../features/consumption/ConsumptionLayers';
 import { normaliseRateCard } from '../models/licensing';
 import { type ReadinessItem } from '../engine/chart/ReadinessList';
 import { STEP_LABEL, useReadiness, type ReadinessKey } from '../features/setup/readiness';
-import { CustomerPreview, SettingsRail, type RailStep } from '../features/v7/SettingsRail';
+import { CustomerPreview, railSteps, SettingsRail, stepState, type RailStep } from '../features/v7/SettingsRail';
+import '../features/v8/v8.css';
 import { PartnerTour } from '../features/v7/PartnerTour';
 import '../features/v7/v7.css';
 import { ALLOWED_LOGO_TYPES, MAX_LOGO_BYTES, isSafeImageDataUrl, validateLogo } from '../utils/logo';
@@ -126,7 +127,7 @@ const RailSection = ({ id, step, children }: { id: RailStep; step: RailStep; chi
 const SettingsForm = ({ imported, onImported }: { imported: string | null; onImported: (customer: string) => void }) => {
   const { parameters, setParameters, costModel, setCostModel, rateCard, setRateCard, selectedPillars, togglePillar, pocPlan, setPocPlan } =
     useStudio();
-  const { t } = useTranslation();
+  const { t, formatNumber } = useTranslation();
   // Read once, on mount, from the address: no router needed (the page also renders outside one).
   const access = useAccess();
   const [step, setStep] = useState<SettingsStep>(() => {
@@ -336,6 +337,14 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
     rate: 'settings.tab.cost',
   };
   const readiness: ReadinessItem[] = prepared.steps.map((step) => ({ key: step.key, label: t(STEP_LABEL[step.key]), where: t(STEP_WHERE[step.key]), done: step.done }));
+  // 3.8.6 (v8.7): the step panel's header and footer follow the menu's order.
+  const steps = railSteps(access);
+  const stepIndex = steps.indexOf(step);
+  const nextStep = stepIndex >= 0 && stepIndex < steps.length - 1 ? steps[stepIndex + 1] : null;
+  const current = stepIndex >= 0 ? stepState(step, readiness) : { state: 'optional' as const, open: 0 };
+  const stepTitleKey: StringKey =
+    stepIndex >= 0 ? (`v7.set.step.${step}` as StringKey) : (`v7.set.tool.${step === 'assumptions' ? 'assumptions' : step === 'budget' ? 'budget' : 'move'}` as StringKey);
+  const canSave = rateIsValid && downtimeIsValid && planValid;
 
   return (
     <Stack gap="section">
@@ -349,7 +358,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
       <div className="pvs-v7-row" data-testid="settings-status">
         <PersistenceNotice />
         <Text className="pvs-caption">
-          {t('settings.creator.body', { name: APP_CREATOR.name, role: APP_CREATOR.role })} <Link href={`mailto:${APP_CREATOR.email}`}>{APP_CREATOR.email}</Link> ·{' '}
+          {t('settings.creator.body')} <Link href={`mailto:${APP_CREATOR.email}`}>{APP_CREATOR.email}</Link> ·{' '}
           {t('settings.creator.version', { version: appVersion })}
         </Text>
       </div>
@@ -357,9 +366,23 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
       <PartnerTour page="settings" />
 
       {/* 3.2.6: `/settings?tab=plan` opens the PoC plan (the Timeline's "open Settings" lands there). */}
-      <div className="pvs-v7-set">
+      <div className="pvs-v8-bld">
         <SettingsRail step={step} onStep={setStep} readiness={readiness} />
-        <div className="pvs-v7-set__main">
+        <div className="pvs-v8-panel" data-testid="settings-panel" data-step={step}>
+        <div className="pvs-v8-panel__head">
+          <div>
+            <Text className="pvs-caption">{stepIndex >= 0 ? t('v8.set.stepOf', { n: formatNumber(stepIndex + 1), total: formatNumber(steps.length) }) : t('v8.set.tool')}</Text>
+            <Heading level={3} as="h2">
+              {t(stepTitleKey)}
+            </Heading>
+          </div>
+          {stepIndex >= 0 && (
+            <span className="pvs-v8-nav__n" data-tone={current.state === 'done' ? 'ok' : current.state === 'todo' ? 'warn' : undefined}>
+              {current.state === 'done' ? t('v7.set.state.ready') : current.state === 'todo' ? t('v7.set.state.todo', { n: formatNumber(current.open) }) : t('v7.set.state.optional')}
+            </span>
+          )}
+        </div>
+        <div className="pvs-v8-panel__body pvs-v7-set__main">
         {(step === 'customer' || step === 'plan') && (
           <CustomerPreview
             name={customerName}
@@ -908,74 +931,71 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
             <AccessSettings />
           </RailSection>
 )}
+        {/* 3.3.6: export the PoC to a file, or import one (the app's new id starts empty). SE only. 3.8.5: a tool of the rail. */}
+        <RailSection id="move" step={step}>
+          <Stack gap="section">
+            <Callout kind="note" title={t('settings.session.title')}>
+              <Stack gap="tight">
+                <Paragraph>{t('settings.session.body')}</Paragraph>
+                <Paragraph>{t('settings.session.why')}</Paragraph>
+              </Stack>
+            </Callout>
+            {access.canManageAccess && <PocTransferPanel imported={imported} onImported={onImported} />}
+            <NewPocPanel />
+          </Stack>
+        </RailSection>
         </div>
-      </div>
-
-      {/* One Apply/Discard for the whole page, on every step. 3.8.5 (v7-A): a bar that stays in view while something changed. */}
-      <div className="pvs-v7-savebar" data-dirty={anyDirty ? 'true' : 'false'} data-testid="settings-savebar" style={anyDirty ? undefined : { position: 'static' }}>
-        <Text>
-          <strong>{anyDirty ? t('v7.set.unsaved') : t('settings.willSave.neutral')}</strong>
-        </Text>
-        <span className="pvs-v7-savebar__sp" />
-          <Cluster>
-            {/* 3.7.4 (the owner: in dark mode the buttons were hard to see): a filled primary button to save, a filled neutral one to discard. */}
+        {/* One Apply/Discard for the whole page, on every step. 3.8.6 (v8.7): the panel's footer — the previous step, save,
+            discard, and save and go to the next step. */}
+        <div className="pvs-v8-panel__foot pvs-v7-savebar" data-dirty={anyDirty ? 'true' : 'false'} data-testid="settings-savebar">
+          <Button variant="default" disabled={stepIndex <= 0} onClick={() => stepIndex > 0 && setStep(steps[stepIndex - 1] as SettingsStep)} data-testid="settings-prev">
+            {t('v8.set.prev')}
+          </Button>
+          <Text className="pvs-caption pvs-v8-grow" title={t('settings.independent')}>
+            {anyDirty ? t('v7.set.unsaved') : t('settings.willSave.neutral')}
+            {anyDirty && access.commercialVisible && (parsedRate !== null || parsedDowntime !== null)
+              ? ` · ${t('settings.willSave', {
+                  rate: parsedRate === null ? t('settings.willSave.none') : formatMoney(parsedRate, currencyLabel),
+                  downtime: parsedDowntime === null ? t('settings.willSave.none') : formatMoney(parsedDowntime, currencyLabel),
+                })}`
+              : ''}
+          </Text>
+          <Button
+            variant="emphasized"
+            color="neutral"
+            disabled={!anyDirty}
+            data-testid="settings-discard"
+            onClick={() => {
+              resetDetails();
+              resetCost();
+              resetRateCardAndPillars();
+            }}
+          >
+            {t('settings.discard')}
+          </Button>
+          {/* 3.7.4 (the owner: in dark mode the buttons were hard to see): a filled primary button to save. */}
+          <Button variant={nextStep === null ? 'accent' : 'emphasized'} color="primary" disabled={!anyDirty || !canSave} onClick={applyAll} data-testid="settings-apply-all">
+            {t('settings.applyAll')}
+          </Button>
+          {nextStep !== null && (
             <Button
               variant="accent"
               color="primary"
-              disabled={!anyDirty || !rateIsValid || !downtimeIsValid || !planValid}
-              onClick={applyAll}
-              data-testid="settings-apply-all"
-            >
-              {t('settings.applyAll')}
-            </Button>
-            <Button
-              variant="emphasized"
-              color="neutral"
-              disabled={!anyDirty}
-              data-testid="settings-discard"
+              disabled={anyDirty && !canSave}
               onClick={() => {
-                resetDetails();
-                resetCost();
-                resetRateCardAndPillars();
+                if (anyDirty) applyAll();
+                setStep(nextStep as SettingsStep);
               }}
+              data-testid="settings-next"
             >
-              {t('settings.discard')}
+              {anyDirty ? t('v8.set.saveNext', { n: formatNumber(stepIndex + 2) }) : t('v8.set.next', { n: formatNumber(stepIndex + 2) })}
             </Button>
-          </Cluster>
-        <div className="pvs-v7-savebar__note">
-            {access.commercialVisible ? (
-              <Text>
-                {t('settings.willSave', {
-                  rate:
-                    parsedRate === null
-                      ? t('settings.willSave.none')
-                      : formatMoney(parsedRate, currencyLabel),
-                  downtime:
-                    parsedDowntime === null
-                      ? t('settings.willSave.none')
-                      : formatMoney(parsedDowntime, currencyLabel),
-                })}
-              </Text>
-            ) : (
-              <Text>{t('settings.willSave.neutral')}</Text>
-            )}
-            <Text className="pvs-caption">{t('settings.independent')}</Text>
+          )}
         </div>
       </div>
 
-      {/* 3.3.6: export the PoC to a file, or import one (the app's new id starts empty). SE only. 3.8.5: a tool of the rail. */}
-      <RailSection id="move" step={step}>
-        <Stack gap="section">
-          <Callout kind="note" title={t('settings.session.title')}>
-            <Stack gap="tight">
-              <Paragraph>{t('settings.session.body')}</Paragraph>
-              <Paragraph>{t('settings.session.why')}</Paragraph>
-            </Stack>
-          </Callout>
-          {access.canManageAccess && <PocTransferPanel imported={imported} onImported={onImported} />}
-          <NewPocPanel />
-        </Stack>
-      </RailSection>
+      </div>
+
     </Stack>
   );
 };

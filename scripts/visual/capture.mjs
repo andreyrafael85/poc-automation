@@ -117,14 +117,29 @@ Runtime
   --report NAME        report file name without extension      (default report / report-states / report-i18n)
 `;
 
-/** 3.8.5 (v7): the PoC Builder's kits open by objective, in a side panel. */
-async function openKit(page, mission, key) {
-  // Wait for the page to settle (the path is drawn once the plan is read) before the first click.
-  await page.getByTestId('builder-path').waitFor({ timeout: 15000 });
+/** 3.8.6 (v8.7): each kit lives under its Dynatrace feature in the side menu. */
+const KIT_FEATURE = {
+  notebook: 'documents',
+  launchpad: 'documents',
+  slos: 'slos',
+  guardians: 'guardian',
+  detectors: 'anomaly',
+  triage: 'workflows',
+  weekly: 'workflows',
+  capacity: 'workflows',
+  tokens: 'workflows',
+  browser: 'synthetic',
+  http: 'synthetic',
+  pipeline: 'openpipeline',
+};
+/** 3.8.5 (v7): the PoC Builder's kits open in a side panel; since 3.8.6 from the feature menu (the first argument is kept for the callers). */
+async function openKit(page, _mission, key) {
+  // Wait for the page to settle (the menu is drawn once the plan is read) before the first click.
+  await page.getByTestId('builder-menu').waitFor({ timeout: 15000 });
   await page.waitForTimeout(500);
   // Under the load of a full run the page may still be settling; the buttons are plain onClick buttons, so the click is
   // dispatched to them directly (the same handler a pointer click reaches).
-  await page.getByTestId(`builder-mission-${mission}`).dispatchEvent('click', undefined, { timeout: 15000 });
+  await page.getByTestId(`builder-feature-${KIT_FEATURE[key] ?? 'dashboards'}`).dispatchEvent('click', undefined, { timeout: 15000 });
   await page.getByTestId(`builder-open-${key}`).dispatchEvent('click', undefined, { timeout: 15000 });
   await page.getByTestId('builder-sheet-close').waitFor({ timeout: 8000 });
 }
@@ -990,7 +1005,7 @@ async function runStates({ browser, base }) {
         await meter.waitFor({ timeout: 15000 });
         const total = await page.getByTestId('consumption-meter-total').innerText();
         const preflightShown = await page.getByTestId('consumption-preflight').isVisible();
-        await page.getByTestId('lic-consumption-tocost').click({ timeout: 8000 });
+        // 3.8.6: the expected cost sits in the same tab (rate card on).
         const cost = page.getByTestId('lic-appcost');
         const priced = await cost.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
         const costText = priced ? await cost.innerText() : '';
@@ -1131,6 +1146,21 @@ async function runStates({ browser, base }) {
         return { ok, note: `rail entries: ${steps}; preview: ${preview}; swatches: ${swatches}; automation step: ${su}; budget: ${budget}; save bar dirty after a change: ${dirty}; discarded` };
       },
     },
+    // ---- 3.8.6 (v8.7): the road of the PoC — at most ten milestones, the kick-off first ----
+    {
+      name: 'timeline-road',
+      route: '/timeline',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        const road = page.getByTestId('poc-road');
+        const shown = await road.waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+        const cards = shown ? await road.locator('[data-testid^="poc-road-card-"]').count() : 0;
+        const first = shown ? ((await road.locator('[data-testid^="poc-road-card-"]').first().getAttribute('data-kind')) ?? '') : '';
+        const day = shown ? ((await page.getByTestId('poc-road-day').textContent()) ?? '') : '';
+        if (shown) await road.scrollIntoViewIfNeeded();
+        return { ok: shown && cards >= 1 && cards <= 10 && first === 'kickoff' && /\d/.test(day), note: `cards: ${cards}; first: ${first}; "${day}"` };
+      },
+    },
     // ---- 3.8.5 (v7-B): the PoC Builder's starter pack — the dashboards not created yet, one confirmation (nothing created) ----
     {
       name: 'builder-v7-pack',
@@ -1143,7 +1173,7 @@ async function runStates({ browser, base }) {
         const confirm = await page.getByTestId('builder-pack-go').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         const items = await page.getByTestId('builder-pack-confirm').locator('li').count();
         await page.getByTestId('builder-pack-confirm').getByRole('button', { name: 'Cancel' }).click({ timeout: 8000 }).catch(() => undefined);
-        await page.getByTestId('builder-mission-inventory').click({ timeout: 8000 });
+        await page.getByTestId('builder-feature-inventory').click({ timeout: 8000 });
         // The seeded PoC has created nothing yet: the inventory says so (a created item would draw the timeline).
         const timeline = (await page.getByTestId('builder-ledger').count()) + (await page.getByText('Nothing created yet', { exact: false }).count());
         return { ok: /\d/.test(label) && confirm && items >= 1 && timeline === 1, note: `pack: "${label}"; confirmation items: ${items}; inventory timeline: ${timeline}; nothing created` };
@@ -1186,12 +1216,12 @@ async function runStates({ browser, base }) {
       route: '/builder?locale=es',
       url: { state: 'seeded' },
       run: async (page) => {
-        await page.getByTestId('builder-mission-show').waitFor({ timeout: 15000 });
-        const mission = (await page.getByTestId('builder-mission-show').textContent()) ?? '';
+        await page.getByTestId('builder-feature-dashboards').waitFor({ timeout: 15000 });
+        const mission = (await page.getByTestId('builder-feature-anomaly').textContent()) ?? '';
         // On a phone the menu is folded, so the link is counted in the DOM, not by its visibility.
         const nav = (await page.locator('body').innerText()).includes('Configuración') ? 'Configuración' : '';
-        const detect = (await page.getByTestId('builder-mission-detect').textContent()) ?? '';
-        return { ok: /^Smart Dashboards$/.test(mission.trim()) && /Detectar y avisar/.test(detect) && /Configuración/.test(nav), note: `objectives: "${mission}", "${detect}"; menu says "Configuración": ${/Configuración/.test(nav)}` };
+        const detect = (await page.getByTestId('builder-feature-inventory').textContent()) ?? '';
+        return { ok: /Detección de anomalías/.test(mission) && /Inventario y limpieza/.test(detect) && /Configuración/.test(nav), note: `features: "${mission}", "${detect}"; menu says "Configuración": ${/Configuración/.test(nav)}` };
       },
     },
     // ---- 3.6.6: the PoC builder — the four dashboards as cards; one card's details open below the grid (nothing created) ----
@@ -1201,15 +1231,15 @@ async function runStates({ browser, base }) {
       url: { state: 'seeded' },
       run: async (page) => {
         const kits = await page.locator('[data-testid^="builder-kit-"]').count();
-        // 3.8.5 (v7): the path, the starter pack and the objectives.
-        const path = await page.locator('[data-testid^="builder-path-"]').count();
+        // 3.8.6 (v8.7): the next step in the top line, the starter pack and the feature menu.
+        const path = await page.getByTestId('builder-next').count() + (await page.locator('[data-testid^="builder-feature-"]').count());
         const pack = await page.getByTestId('builder-pack').count();
         await page.getByTestId('builder-details-infra').click({ timeout: 8000 });
         const create = await page.getByTestId('dash3-create-infra').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         const logo = await page.getByTestId('builder-logo').locator('img').count();
         await page.getByTestId('dash3-create-infra').scrollIntoViewIfNeeded().catch(() => undefined);
-        // 3.8.5: ten dashboard cards (AIOps and Capacity joined) plus the notebook and the launchpad, on the first objective.
-        return { ok: kits === 12 && create && logo === 1 && path === 6 && pack === 1, note: `kits on "Show the environment": ${kits}; path steps: ${path}; starter pack: ${pack}; details open: ${create}; logo preview: ${logo}` };
+        // 3.8.6: ten dashboard cards (Cloud in place of Capacity) under Dashboards; the next step and nine features.
+        return { ok: kits === 10 && create && logo === 1 && path === 10 && pack === 1, note: `kits under Dashboards: ${kits}; next step + features: ${path}; starter pack: ${pack}; details open: ${create}; logo preview: ${logo}` };
       },
     },
     // ---- 3.6.9: the PoC Builder's SLO and workflow kits — their tabs, the services offered, the confirmations ----

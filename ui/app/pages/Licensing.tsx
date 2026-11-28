@@ -536,63 +536,6 @@ export const Licensing = () => {
                     </Panel>
                   )}
 
-                  {/* 3.4.13: what using this app is expected to cost, at the public query price (owner's order). */}
-                  <Panel pad="compact" evidence="projection" data-testid="lic-appcost">
-                    <Stack gap="group">
-                      <Stack gap="tight">
-                        <Heading level={5} as="h3">
-                          {t('lic.appcost.title')}
-                        </Heading>
-                        <Text className="pvs-caption">{t('lic.appcost.caption')}</Text>
-                      </Stack>
-                      {appCost === null ? (
-                        <Text>{logs.isLoading ? t('p.asm.gap.loading') : t('lic.appcost.unread')}</Text>
-                      ) : (
-                        <>
-                          {/* Two a row: a range ("USD 0.0045 – 0.012") reads on one line. */}
-                          <Grid min={320}>
-                            <Estimate
-                              title={t('lic.appcost.visit')}
-                              value={fineRange(appCost.visitBillableUsd, appCost.visitCeilingUsd)}
-                              caption={t('lic.appcost.visitCalc', { gib: decimal(appCost.visitGiB, 2), billable: decimal(appCost.visitBillableGiB, 2) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                            <Estimate
-                              title={t('lic.appcost.day')}
-                              value={fineRange(appCost.dayBillableUsd, appCost.dayCeilingUsd)}
-                              caption={t('lic.appcost.dayCalc', { people: formatNumber(appCost.usage.people), visits: formatNumber(appCost.usage.visitsPerDay) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                            <Estimate
-                              title={t('lic.appcost.poc', { days: formatNumber(appCost.usage.days) })}
-                              value={fineRange(appCost.pocBillableUsd, appCost.pocCeilingUsd)}
-                              caption={t('lic.appcost.pocCalc', { visits: formatNumber(appCost.pocVisits), gib: formatNumber(Math.round(appCost.pocGiB)) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                            <Estimate
-                              title={t('lic.appcost.session')}
-                              value={fine(sessionCeilingUsd(sessionBytes))}
-                              caption={t('lic.appcost.sessionCalc', { gib: decimal(sessionBytes / 1024 ** 3, 2), reads: formatNumber(sessionReads.length) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                          </Grid>
-                          {/* 3.8.5: layer 5 — the app's own measured reads, carried forward and priced. */}
-                          <AppCostProjection money={fine} />
-                          <Text className="pvs-caption">
-                            {t(appCost.logsPayPerQuery === true ? 'lic.appcost.logsBilled' : appCost.logsPayPerQuery === false ? 'lic.appcost.logsIncluded' : 'lic.appcost.logsUnknown')}
-                          </Text>
-                        </>
-                      )}
-                      <Callout kind="estimate" title={t('callout.estimate')}>
-                        {t('lic.appcost.disclaimer', { price: `${PUBLIC_QUERY_USD_PER_GIB} USD` })}
-                      </Callout>
-                    </Stack>
-                  </Panel>
-
                   {/* The billed consumption, projected and priced. */}
                   <Stack gap="group">
                   <Stack gap="tight">
@@ -652,16 +595,69 @@ export const Licensing = () => {
         <Tab title={t('settings.tab.consumption')}>
           <Stack gap="section" data-testid="lic-consumption">
             <ConsumptionPanel />
-            <Callout kind="note" title={t('lic.appcost.title')}>
-              <Stack gap="tight">
-                <Text>{t('lic.consumption.toCost')}</Text>
-                <div>
-                  <Button onClick={() => setTabIndex(PROJECTION_TAB)} data-testid="lic-consumption-tocost">
-                    {t('lic.consumption.toCostButton')}
-                  </Button>
-                </div>
+            {/* 3.8.6 (owner's validation of 3.8.5): the expected cost of using the app lives here, beside the GiB it
+                prices — still behind the rate card (rule 6). */}
+            {!enabled ? (
+              <Callout kind="pending" title={t('p.lic.gate.title')}>
+                {t('p.lic.gate.body')}
+              </Callout>
+            ) : (
+            <Panel pad="compact" evidence="projection" data-testid="lic-appcost">
+              <Stack gap="group">
+                <Stack gap="tight">
+                  <Heading level={5} as="h3">
+                    {t('lic.appcost.title')}
+                  </Heading>
+                  <Text className="pvs-caption">{t('lic.appcost.caption')}</Text>
+                </Stack>
+                {appCost === null ? (
+                  <Text>{logs.isLoading ? t('p.asm.gap.loading') : t('lic.appcost.unread')}</Text>
+                ) : (
+                  <>
+                    {/* Two a row: a range ("USD 0.0045 – 0.012") reads on one line. */}
+                    <Grid min={320}>
+                      <Estimate
+                        title={t('lic.appcost.visit')}
+                        value={fineRange(appCost.visitBillableUsd, appCost.visitCeilingUsd)}
+                        caption={t('lic.appcost.visitCalc', { gib: decimal(appCost.visitGiB, 2), billable: decimal(appCost.visitBillableGiB, 2) })}
+                        missing={false}
+                        missingLabel=""
+                      />
+                      <Estimate
+                        title={t('lic.appcost.day')}
+                        value={fineRange(appCost.dayBillableUsd, appCost.dayCeilingUsd)}
+                        caption={t('lic.appcost.dayCalc', { people: formatNumber(appCost.usage.people), visits: formatNumber(appCost.usage.visitsPerDay) })}
+                        missing={false}
+                        missingLabel=""
+                      />
+                      <Estimate
+                        title={t('lic.appcost.poc', { days: formatNumber(appCost.usage.days) })}
+                        value={fineRange(appCost.pocBillableUsd, appCost.pocCeilingUsd)}
+                        caption={t('lic.appcost.pocCalc', { visits: formatNumber(appCost.pocVisits), gib: formatNumber(Math.round(appCost.pocGiB)) })}
+                        missing={false}
+                        missingLabel=""
+                      />
+                      <Estimate
+                        title={t('lic.appcost.session')}
+                        value={fine(sessionCeilingUsd(sessionBytes))}
+                        caption={t('lic.appcost.sessionCalc', { gib: decimal(sessionBytes / 1024 ** 3, 2), reads: formatNumber(sessionReads.length) })}
+                        missing={false}
+                        missingLabel=""
+                      />
+                    </Grid>
+                    {/* 3.8.5: layer 5 — the app's own measured reads, carried forward and priced. */}
+                    <AppCostProjection money={fine} />
+                    <Text className="pvs-caption">
+                      {t(appCost.logsPayPerQuery === true ? 'lic.appcost.logsBilled' : appCost.logsPayPerQuery === false ? 'lic.appcost.logsIncluded' : 'lic.appcost.logsUnknown')}
+                    </Text>
+                  </>
+                )}
+                <Callout kind="estimate" title={t('callout.estimate')}>
+                  {t('lic.appcost.disclaimer', { price: `${PUBLIC_QUERY_USD_PER_GIB} USD` })}
+                </Callout>
               </Stack>
-            </Callout>
+            </Panel>
+            )}
           </Stack>
         </Tab>
       </Tabs>

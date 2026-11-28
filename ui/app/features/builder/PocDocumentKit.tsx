@@ -14,7 +14,7 @@ import { Cluster, Panel, Stack } from '../../engine';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { PocDashboardRef } from '../../models/pocPlan';
-import { SPECIALTY_IDS } from '../dashboard/blueprints';
+import { RETIRED_SPECIALTY_IDS, SPECIALTY_IDS } from '../dashboard/blueprints';
 import { useDashboardLogo } from '../dashboard/dashboardLogo';
 import { classifyDashboardError, type DashboardFailure } from '../dashboard/pocDashboard';
 import {
@@ -95,7 +95,7 @@ export const PocDocumentKit = ({ type }: { type: PocDocumentType }) => {
   const dashboardItems = (): LaunchpadItem[] => {
     const refs: { ref: PocDashboardRef | null | undefined; audience: string }[] = [
       { ref: pocPlan.dashboard, audience: t('builder.poc.audience') },
-      ...SPECIALTY_IDS.map((id) => ({ ref: pocPlan.specialtyDashboards?.[id], audience: t(`dash3.${id}.audience` as StringKey) })),
+      ...[...SPECIALTY_IDS, ...RETIRED_SPECIALTY_IDS].map((id) => ({ ref: pocPlan.specialtyDashboards?.[id], audience: t(`dash3.${id}.audience` as StringKey) })),
     ];
     return refs.flatMap(({ ref, audience }) => (ref === null || ref === undefined ? [] : [{ title: ref.name, description: audience, documentId: ref.id, category: 'dashboards' as const }]));
   };

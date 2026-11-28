@@ -477,7 +477,7 @@ export const es_v2: Readonly<Record<string, string>> = {
   "settings.rate.fxPlaceholder": "p. ej.: 5.13",
   "settings.rate.disclaimer": "Solo precio de lista público, convertido al tipo de cambio que usted ingrese — una estimación, no una cotización. Los precios negociados y de socios difieren.",
   "settings.creator.title": "Creador de la app",
-  "settings.creator.body": "Desarrollada por {name}, {role} en Dynatrace. Los comentarios y las ideas de mejora son bienvenidos.",
+  "settings.creator.body": "Los comentarios y las ideas de mejora son bienvenidos.",
   "settings.creator.contact": "Contacto",
   "settings.creator.version": "Versión de la app v{version}",
   "tw.generatedAt": "Generado con datos de {at}",

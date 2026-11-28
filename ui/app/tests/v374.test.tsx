@@ -34,7 +34,8 @@ const SERVICE = `SERVICE-${'A'.repeat(16)}`;
 describe('Settings', () => {
   it('gives the two buttons a filled background and counts a dashboard of the PoC Builder, not the retired one', () => {
     const settings = read('pages/Settings.tsx');
-    expect(settings).toMatch(/variant="accent"\s+color="primary"[\s\S]{0,200}data-testid="settings-apply-all"/);
+    // 3.8.6 (v8.7): save is a primary button in the step panel's footer, solid when no "save and go to the next step" sits beside it.
+    expect(settings).toMatch(/color="primary" disabled=\{!anyDirty \|\| !canSave\} onClick=\{applyAll\} data-testid="settings-apply-all"/);
     expect(settings).toMatch(/variant="emphasized"\s+color="neutral"[\s\S]{0,200}data-testid="settings-discard"/);
     // 3.7.7: the readiness moved to features/setup/readiness.ts (shared with the first-run wizard).
     const readiness = read('features/setup/readiness.ts');
