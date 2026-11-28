@@ -10,7 +10,7 @@ import { patchTemplate, renderSlides } from '../features/wrapup/pptxTemplate';
 import type { CoverInput, DeckProfile, DeckSpec } from '../features/wrapup/spec';
 import { buildPrintDeckSpec, printDeckCoverTitle, printDeckLabels, type PrintDeckShot } from '../features/wrapup/prints/deck/buildPrintDeckSpec';
 import type { AnalysisContent, EvidenceWindow, MethodologyContent, Sourced, StoryContent } from '../features/wrapup/prints/types';
-import { ALL_KEYS, LOCALES, entryFor, translate, type Locale, type StringKey } from '../i18n/strings';
+import { ALL_KEYS, LOCALES, textFor, translate, type Locale, type StringKey } from '../i18n/strings';
 
 /**
  * Privacy and money guards of the real-prints deck (3.2.7, spec §2.9 and §7.3).
@@ -83,7 +83,7 @@ describe('the real-prints feature cannot reach money', () => {
     const offenders: string[] = [];
     for (const key of ALL_KEYS.filter((item) => DECK_KEY.test(item))) {
       for (const locale of LOCALES) {
-        const text = entryFor(key)[locale];
+        const text = textFor(key, locale);
         if (MONEY.test(text)) offenders.push(`${key} [${locale}]: ${text}`);
       }
     }

@@ -35,6 +35,8 @@ const OUTCOME: Readonly<Record<QueryOutcome, EvidenceOutcome>> = {
   error: 'error',
   // A value or window the catalog refused never ran: the slot could not be read.
   refused: 'error',
+  // 3.8.5: an economy-mode read that waits for a click is not an answer yet.
+  deferred: 'loading',
 };
 
 export function useEvidenceQuery(request: CatalogEvidenceRequest | null): EvidenceQueryResult {

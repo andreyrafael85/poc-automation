@@ -111,11 +111,11 @@ function seed(scope, key) {
       },
     });
   if (mode() === 'priced' && scope === 'user' && key === 'pvs.private.v1')
-    return JSON.stringify({ ...SEEDED_PRIVATE, locale: globalThis.__PVS__?.locale === 'pt-BR' ? 'pt-BR' : 'en', rateCard: { enabled: true, currencyLabel: '', usdToLocalRate: null } });
+    return JSON.stringify({ ...SEEDED_PRIVATE, locale: ['pt-BR', 'es'].includes(globalThis.__PVS__?.locale) ? globalThis.__PVS__.locale : 'en', rateCard: { enabled: true, currencyLabel: '', usdToLocalRate: null } });
   if (scope === 'app' && key === 'pvs.assessment.plan.v1') return JSON.stringify(SEEDED_PLAN);
   if (scope === 'app' && key === 'pvs.shared.v1') return JSON.stringify(SEEDED_SHARED);
   // 3.7.7: the seeded user saved the language the run asks for (a pt-BR run reads the seeded PoC in Portuguese).
-  if (scope === 'user' && key === 'pvs.private.v1') return JSON.stringify({ ...SEEDED_PRIVATE, locale: globalThis.__PVS__?.locale === 'pt-BR' ? 'pt-BR' : 'en' });
+  if (scope === 'user' && key === 'pvs.private.v1') return JSON.stringify({ ...SEEDED_PRIVATE, locale: ['pt-BR', 'es'].includes(globalThis.__PVS__?.locale) ? globalThis.__PVS__.locale : 'en' });
   return undefined;
 }
 

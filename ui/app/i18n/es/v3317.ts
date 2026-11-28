@@ -1,0 +1,21 @@
+/** Spanish (es) for the keys of `i18n/v3317.ts` (3.8.5; translated from en and pt-BR, reviewed by tests). */
+export const es_v3317: Readonly<Record<string, string>> = {
+  "deck.exec.title": "La PoC en una página",
+  "deck.exec.subtitle": "Tres preguntas que la PoC respondió, con cifras leídas de su entorno",
+  "deck.exec.notMeasured": "No medido en este período: el slide lo dice en lugar de suponer.",
+  "deck.exec.q1": "¿Vemos todo el entorno?",
+  "deck.exec.q2": "¿Se encuentran y se resuelven los problemas?",
+  "deck.exec.q3": "¿Se atiende bien a los servicios y a los usuarios?",
+  "deck.exec.a1": "{entities} entidades monitoreadas y {coverage} de las categorías con telemetría, descubiertas por OneAgent, ninguna declarada a mano.",
+  "deck.exec.a2": "{problems} problemas detectados en 7 días y {closed} de ellos ya cerrados; el tiempo medio de resolución es {mttr}.",
+  "deck.exec.a2NoMttr": "{problems} problemas detectados en 7 días y {closed} de ellos ya cerrados.",
+  "deck.exec.a3": "{health} de los {services} servicios con tráfico se mantienen bajo 1% de fallas, y la tasa de error de front end es {rate}.",
+  "deck.exec.a3NoRum": "{health} de los {services} servicios con tráfico se mantienen bajo 1% de fallas.",
+  "deck.verdict.healthy": "los problemas se resuelven rápido y pocos siguen abiertos, ambos medidos en este período.",
+  "deck.verdict.stable": "los tiempos de resolución son razonables y el pendiente abierto está contenido; los próximos pasos indican dónde queda el esfuerzo restante.",
+  "deck.verdict.attention": "unas pocas entidades concentran la mayoría de los problemas abiertos o lentos, así que unas pocas correcciones dirigidas moverían las cifras.",
+  "deck.verdict.partial": "el comportamiento de los problemas está medido; el tamaño del entorno se leerá cuando el modelo de entidades responda.",
+  "deck.verdict.blocked": "los datos de problemas requieren un permiso de lectura antes de poder evaluar este entorno.",
+  "deck.verdict.unknown": "este período contiene aún muy poca señal medida para una conclusión.",
+  "help.whatsNew.i68": "3.3.17 — El Tech Wrapup abre con \"La PoC en una página\": tres preguntas que hace un cliente (¿vemos todo el entorno?, ¿se encuentran y resuelven los problemas?, ¿se atiende bien a servicios y usuarios?), cada una respondida con su anillo y una frase medida, junto a los próximos pasos; la sección de negocio más adelante en el deck ahora es \"Impacto en el negocio\". En el Informe del SE, \"Cómo se comportan los problemas\" imprime sus ocho cifras de a cuatro por fila.",
+};

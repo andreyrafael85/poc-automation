@@ -156,7 +156,7 @@ export function parseRecipients(value: string): { valid: string[]; invalid: stri
 }
 
 /** The problem-triage workflow: a problem trigger and one e-mail task. Pure. */
-export function buildTriageWorkflow(words: TriageWords, recipients: readonly string[], active: boolean, shared: boolean, language: 'en' | 'pt-BR' = 'en'): WorkflowBody<EventTrigger> {
+export function buildTriageWorkflow(words: TriageWords, recipients: readonly string[], active: boolean, shared: boolean, language: 'en' | 'pt-BR' | 'es' = 'en'): WorkflowBody<EventTrigger> {
   return {
     title: words.title.slice(0, 200),
     description: words.description.slice(0, 500),
@@ -255,7 +255,7 @@ export function buildWeeklyWorkflow(
   recipients: readonly string[],
   active: boolean,
   shared: boolean,
-  language: 'en' | 'pt-BR',
+  language: 'en' | 'pt-BR' | 'es',
   customer: string,
   timezone: string,
   dashboardId: string | null = null,

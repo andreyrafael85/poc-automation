@@ -31,6 +31,7 @@ const PocTriageWidget: ActionWidget<PocTriageInput> = (props) => {
         <AutomationSelect value={value.language ?? 'en'} onChange={(language) => update({ language: typeof language === 'string' ? language : 'en' })}>
           <SelectOption value="en">English</SelectOption>
           <SelectOption value="pt-BR">Português (Brasil)</SelectOption>
+          <SelectOption value="es">Español</SelectOption>
         </AutomationSelect>
       </FormField>
     </>

@@ -1643,6 +1643,7 @@ const catalogEntries = {
 
   'log.quality': {
     id: 'log.quality',
+    economy: 'on-demand',
     domain: 'logs',
     purpose:
       'Severity mix and topology-enrichment coverage of ingested logs. This is the ' +
@@ -1709,6 +1710,7 @@ const catalogEntries = {
 
   'log.errors.grouped': {
     id: 'log.errors.grouped',
+    economy: 'on-demand',
     domain: 'logs',
     purpose:
       'The error records of every readable bucket in the selected window, grouped by message — numbers written as # and ids ' +
@@ -2287,6 +2289,7 @@ const catalogEntries = {
 
   'biz.events.total': {
     id: 'biz.events.total',
+    economy: 'on-demand',
     domain: 'business',
     purpose:
       'Exact business-event totals: how many events were captured and how many distinct event types ' +
@@ -2541,6 +2544,7 @@ const catalogEntries = {
   // ------------------------------------------------------------- experience
   'rum.sessions': {
     id: 'rum.sessions',
+    economy: 'on-demand',
     domain: 'experience',
     purpose:
       'Real user session volume. Retained to make the digital-experience gap explicit ' +
@@ -3277,6 +3281,305 @@ const catalogEntries = {
       notes:
         'Validated live on the validation tenant over 30 days, with the owner\'s approval: 777 invocations (765 succeeded, ' +
         '11 failed, 1 blocked), 7 users, 4 skills, no feedback yet. 0 scanned bytes (dt.system.events is not billed by scan).',
+    },
+  },
+
+  // ------------------------------------------------------------------ 3.8.5 (the owner, 2026-11-28: "uma v3.8.5 robusta")
+  // "Metrics first" phase 1 (docs/v3.4/CONSUMO-DO-APP.md §11.4): the log counts from the OpenPipeline metric, the service
+  // share from a 1:10 sample; the old reads stay as the reserve when the metric does not answer.
+  'log.quality.metric': {
+    id: 'log.quality.metric',
+    domain: 'logs',
+    purpose:
+      'Log records by status, with a host and with a Kubernetes namespace, over the last 30 minutes, from the default ' +
+      'OpenPipeline metric dt.log.status_per_entity_count — the same counts as reading the logs, at no query cost.',
+    dql: [
+      'timeseries { total = sum(dt.log.status_per_entity_count, scalar: true, default: 0),',
+      '    withHost = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(dt.entity.host)),',
+      '    withK8sNamespace = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(k8s.namespace.name)) }, by: {status}',
+      '| fields status, total, withHost, withK8sNamespace',
+      '| sort total desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:metrics:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 30,
+      scannedBytesOnDemand: 0,
+      records: 4,
+      outcome: 'ok',
+      notes: 'Lab, 30 min: NONE 1,540,044, INFO 213,533, WARN 12,767, ERROR 1,599; at 0 B (the full log read scans ~1.2 GB). Parity with the log read recorded on 2026-11-18 (CONSUMO-DO-APP.md §11.1): exact.',
+    },
+  },
+
+  'log.quality.service': {
+    id: 'log.quality.service',
+    domain: 'logs',
+    purpose:
+      'The share of log records that carry a service, by status, from a 1:10 sample of the last 30 minutes — the one part of ' +
+      'the log quality the metric cannot give. A proportion, shown as an estimate.',
+    dql: [
+      'fetch logs, samplingRatio: 10',
+      '| summarize sampledTotal = count(), sampledWithService = countIf(isNotNull(dt.entity.service)), by: {status}',
+      '| sort sampledTotal desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:logs:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 2 },
+    economy: 'on-demand',
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 154,
+      scannedBytesOnDemand: 166726416,
+      records: 4,
+      outcome: 'ok',
+      notes: 'Lab, 30 min at 1:10: 176,512 sampled records (×10 ≈ the metric total), 1,118 with a service; 0.17 GB against 1.2 GB unsampled.',
+    },
+  },
+
+  'rca.logs.metric': {
+    id: 'rca.logs.metric',
+    domain: 'problems',
+    purpose:
+      'Error and warning log lines by Kubernetes namespace over the last 6 hours, from the OpenPipeline metric ' +
+      'dt.log.status_per_entity_count — the same counts as the log read, at no query cost.',
+    dql: [
+      'timeseries { errors = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "ERROR"),',
+      '    warnings = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "WARN") }, by: {namespace = k8s.namespace.name}',
+      '| filter errors > 0 or warnings > 0',
+      '| fields namespace, errors, warnings',
+      '| sort errors desc',
+      '| limit 12',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:metrics:read',
+    timeframe: { relative: 'now-6h', label: 'timeframe.pinned.6h' },
+    guards: { scanLimitGbytes: 1, maxResultRecords: 12 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 33,
+      scannedBytesOnDemand: 0,
+      records: 5,
+      outcome: 'ok',
+      notes: 'Lab, 6 h: easytrade 11,080 errors / 702 warnings, dynatrace 4,002 / 12,546, no namespace 3,118 / 140,711; at 0 B (the log read: 0.67 GB). Parity recorded on 2026-11-18 (§11.1-A): exact.',
+    },
+  },
+
+  // "Metrics first" phase 2: one read of the problems of the last 7 days feeds the problem mix, the timeline, the exposure,
+  // the recurring totals and the reach totals (queries/digest.ts derives them exactly); above its row limit the app reads
+  // each query as before.
+  'prob.digest': {
+    id: 'prob.digest',
+    domain: 'problems',
+    purpose:
+      'One row per problem record of the last 7 days (duplicates excluded): category, status, start, time open, root cause ' +
+      'and affected entities — read once, so several problem panels need no read of their own.',
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter not dt.davis.is_duplicate',
+      '| fieldsAdd openNs = if(event.status == "ACTIVE", now() - event.start)',
+      '| fields name = event.name, category = event.category, status = event.status, start = event.start, openNs,',
+      '    rcaId = root_cause_entity_id, rcaName = root_cause_entity_name, affected = affected_entity_names',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'none (derived)',
+    requiredScope: 'storage:events:read',
+    timeframe: { relative: 'now-7d', label: 'timeframe.pinned.7d' },
+    guards: { scanLimitGbytes: 25, maxResultRecords: 20000 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 64,
+      scannedBytesOnDemand: 257114268,
+      records: 1265,
+      outcome: 'ok',
+      notes: 'Lab, 7 d: 1,265 records (one per problem), 0.26 GB — once, in place of six reads of 0.29–0.47 GB each.',
+    },
+  },
+
+  // The app's consumption, layer 3: what the tenant recorded of this app's own queries (0 B).
+  'app.query.daily': {
+    id: 'app.query.daily',
+    domain: 'consumption',
+    purpose:
+      'What this app (and its two earlier app ids) read on this tenant per day over the last 30 days, from the platform\'s ' +
+      'query execution events: queries run and bytes read on demand.',
+    dql: [
+      'fetch dt.system.events',
+      '| filter event.kind == "QUERY_EXECUTION_EVENT"',
+      '| filter in(client.application_context, array("my.poc.automation", "my.poc.value.studio", "my.poc.value.studio.v31"))',
+      '| filter isNotNull(table) and table != ""',
+      '| summarize queries = countDistinct(query_id), readBytes = sum(toDouble(scanned_bytes.on_demand)), by: {day = bin(timestamp, 1d)}',
+      '| sort day asc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'Bars by day',
+    requiredScope: 'storage:system:read',
+    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 475,
+      scannedBytesOnDemand: 0,
+      records: 30,
+      outcome: 'ok',
+      notes: 'Lab, 30 d at 0 B: 8,643 queries, 1.94 TB read on demand (events 1.11 TB, logs 0.74 TB, security 55 GB, business events 20 GB, sessions 7 GB; metrics and system events 0 B).',
+    },
+  },
+
+  'app.query.top': {
+    id: 'app.query.top',
+    domain: 'consumption',
+    purpose:
+      'The queries of this app that read most on this tenant over the last 30 days (their text, runs and bytes), from the ' +
+      'query execution events — a list, so the heaviest can be matched to the catalog and tuned.',
+    dql: [
+      'fetch dt.system.events',
+      '| filter event.kind == "QUERY_EXECUTION_EVENT"',
+      '| filter in(client.application_context, array("my.poc.automation", "my.poc.value.studio", "my.poc.value.studio.v31"))',
+      '| filter isNotNull(table) and table != ""',
+      '| summarize runs = countDistinct(query_id), readBytes = sum(toDouble(scanned_bytes.on_demand)), by: {query_string, table}',
+      '| sort readBytes desc',
+      '| limit 15',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:system:read',
+    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
+    guards: { scanLimitGbytes: 1, maxResultRecords: 15 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 80,
+      scannedBytesOnDemand: 0,
+      records: 15,
+      outcome: 'ok',
+      notes: 'Lab, 30 d at 0 B: the heaviest are the problem reads (events) and the log reads.',
+    },
+  },
+
+  // F-03 — OneAgent versions on the hosts (the support lifetime is the SE's line in the assumptions register).
+  'cov.oneagent.versions': {
+    id: 'cov.oneagent.versions',
+    domain: 'coverage',
+    purpose:
+      'Hosts by OneAgent version, monitoring mode and operating system, from the entity model — which agents run behind ' +
+      'the newest version seen in the environment.',
+    dql: [
+      'fetch dt.entity.host',
+      '| fieldsAdd version = installerVersion',
+      '| summarize hosts = count(), by: {version, monitoringMode, osType}',
+      '| sort hosts desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 399,
+      scannedBytesOnDemand: 0,
+      records: 9,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: 77 hosts on five versions, from 1.325 to 1.349 (63 on 1.349).',
+    },
+  },
+
+  // F-04 — where the gaps are: coverage by host group and cloud.
+  'cov.gaps.groups': {
+    id: 'cov.gaps.groups',
+    domain: 'coverage',
+    purpose:
+      'Hosts by host group and cloud with how many run Full-Stack, Infrastructure or Discovery — which teams or areas are ' +
+      'covered and which are not yet, not only the total.',
+    dql: [
+      'fetch dt.entity.host',
+      '| summarize hosts = count(), fullStack = countIf(monitoringMode == "FULL_STACK"), infraOnly = countIf(monitoringMode == "INFRASTRUCTURE"),',
+      '    discovery = countIf(monitoringMode == "DISCOVERY"), modeNotReported = countIf(isNull(monitoringMode)),',
+      '    by: {hostGroup = hostGroupName, cloud = cloudType}',
+      '| sort hosts desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 38,
+      scannedBytesOnDemand: 0,
+      records: 6,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: 6 groups — 58 hosts with no group nor cloud (mode not reported), EC2 12 (7 Full-Stack, 3 Infrastructure), ard-gke 3 Full-Stack.',
+    },
+  },
+
+  // F-05 — single points of failure: a service several others call, running on one instance.
+  'cov.spof': {
+    id: 'cov.spof',
+    domain: 'topology',
+    purpose:
+      'Services that at least two other services call and that run on a single process instance, from the entity model — ' +
+      'candidates for a single point of failure, to confirm with the team (a list).',
+    dql: [
+      'fetch dt.entity.service',
+      '| fieldsAdd instances = arraySize(runs_on[dt.entity.process_group_instance]), callers = arraySize(called_by[dt.entity.service])',
+      '| filter callers >= 2 and instances == 1',
+      '| fields name = entity.name, id, serviceType, callers, instances',
+      '| sort callers desc',
+      '| limit 15',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1, maxResultRecords: 15 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 571,
+      scannedBytesOnDemand: 0,
+      records: 11,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: TradeManagement (database, 4 callers, 1 instance), FlagController (3), LoanConsumer (2)…',
+    },
+  },
+
+  'cov.spof.total': {
+    id: 'cov.spof.total',
+    domain: 'topology',
+    purpose: 'How many services are single-point-of-failure candidates (two or more callers, one instance) — the total behind the list.',
+    dql: [
+      'fetch dt.entity.service',
+      '| fieldsAdd instances = arraySize(runs_on[dt.entity.process_group_instance]), callers = arraySize(called_by[dt.entity.service])',
+      '| summarize candidates = countIf(callers >= 2 and instances == 1), hubs = countIf(callers >= 2)',
+    ].join('\n'),
+    shape: 'scalar',
+    visualization: 'SingleValue',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 571,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: the aggregate companion of cov.spof.',
     },
   },
 

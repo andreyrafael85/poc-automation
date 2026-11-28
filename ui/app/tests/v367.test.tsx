@@ -28,7 +28,7 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ
 
 describe('the two new dashboards', () => {
   it('read catalog queries only, nothing commercial', () => {
-    expect(SPECIALTY_IDS).toEqual(['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database']);
+    expect(SPECIALTY_IDS).toEqual(['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'capacity']);
     for (const id of ['security', 'logs'] as const) {
       for (const tile of SPECIALTY_BLUEPRINTS[id].tiles) {
         // 3.7.1: a catalog entry, or a dashboard query with its validation record (tests/dashboards.test.ts).
@@ -116,7 +116,7 @@ describe('the PoC launchpad', () => {
 
 describe('the PoC Builder', () => {
   it('shows the notebook and the launchpad on a tab of their own, each created only after a confirmation', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 }); // 3.8.5: the side panel fades out after closing
     render(
       <AppRoot>
         <MemoryRouter initialEntries={['/builder']}>
@@ -128,9 +128,12 @@ describe('the PoC Builder', () => {
         </MemoryRouter>
       </AppRoot>,
     );
-    await user.click(screen.getByRole('tab', { name: 'Notebook and launchpad' }));
-    expect(screen.getByTestId('builder-doc-notebook')).toBeTruthy();
+    // 3.8.5 (v7): each opens from its card, in the side panel.
+    await user.click(screen.getByTestId('builder-open-launchpad'));
     expect(screen.getByTestId('builder-doc-launchpad')).toBeTruthy();
+    await user.click(screen.getByTestId('builder-sheet-close'));
+    await user.click(screen.getByTestId('builder-open-notebook'));
+    expect(screen.getByTestId('builder-doc-notebook')).toBeTruthy();
     await user.click(screen.getByTestId('builder-create-notebook'));
     expect(screen.getByTestId('builder-confirm-notebook')).toBeTruthy();
   }, 20_000);

@@ -1,6 +1,7 @@
 import { useQueryScope, useStudio } from '../config/StudioContext';
 import { useTranslation } from '../i18n/useTranslation';
 import { useCatalogQuery } from './useCatalogQuery';
+import { useLogQuality } from './useMetricFirst';
 import type { InsightSignals } from '../features/insights/deriveInsights';
 import { bool, num, ratio, str } from '../utils/records';
 
@@ -30,7 +31,7 @@ export function useInsightSignals(enabled = true): InsightSignalsState {
   const restarts = useCatalogQuery('k8s.restarts', options);
   const pressure = useCatalogQuery('k8s.pressure', options);
   const services = useCatalogQuery('svc.ranking', options);
-  const logs = useCatalogQuery('log.quality', options);
+  const logs = useLogQuality(options);
   const buckets = useCatalogQuery('cov.buckets', options);
   const workflows = useCatalogQuery('auto.workflows', options);
   // Exact totals for the counts the insights state; the ranked lists above only supply names.

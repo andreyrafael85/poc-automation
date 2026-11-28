@@ -87,7 +87,8 @@ describe('where it lives', () => {
 describe('Settings → Prerequisites', () => {
   it('replaces the consumption tab, for the SE and the partner only', () => {
     const settings = read('ui/app/pages/Settings.tsx');
-    expect(settings).toContain("{access.canWork && (\n          <Tab title={t('settings.tab.prerequisites')} keepMounted>\n            <PrerequisitesGuide />");
+    // 3.8.5 (v7-A): a part of the rail's "Partner and access" step.
+    expect(settings).toContain("{access.canWork && (\n<RailSection id=\"partner\" step={step}>\n            <PrerequisitesGuide />");
   });
 
   it('links every line to a docs.dynatrace.com page and keeps the figures the documentation gives', () => {

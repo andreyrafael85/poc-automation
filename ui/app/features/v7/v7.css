@@ -1,0 +1,572 @@
+/*
+ * 3.8.5 — the v7 look of Settings and the PoC Builder (the owner's approval of the v7 proposal). Tokens only (no hex,
+ * no rgb), weights up to 600, no text under 12 px, the v6 turquoise edge for what is current; one colour per objective
+ * from the categorical tokens (identity, never a verdict).
+ */
+
+.pvs-v7-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pvs-v7-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v7-chip[data-tone='ok'] {
+  color: var(--dt-colors-text-success-default);
+  border-color: var(--dt-colors-border-success-default);
+}
+.pvs-v7-chip[data-tone='warn'] {
+  color: var(--dt-colors-text-warning-default);
+  border-color: var(--dt-colors-border-warning-default);
+}
+.pvs-v7-chip[data-tone='edge'] {
+  /* The turquoise edge stays on the border; text takes the primary text token, readable in both themes. */
+  color: var(--dt-colors-text-primary-default);
+  border-color: var(--pvs-v6-edge);
+}
+
+/* ---------------------------------------------------------------- PoC Builder: path, inventory, objectives, kits */
+.pvs-v7-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .pvs-v7-top {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+.pvs-v7-path {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-v7-path button {
+  inline-size: 100%;
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 10px;
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+.pvs-v7-path li[data-state='next'] button {
+  border-color: var(--pvs-v6-edge);
+  box-shadow: inset 0 0 0 1px var(--pvs-v6-edge);
+}
+.pvs-v7-path button:focus-visible,
+.pvs-v7-kit:focus-visible,
+.pvs-v7-mission:focus-visible,
+.pvs-v7-rail button:focus-visible {
+  outline: 2px solid var(--pvs-v6-edge);
+  outline-offset: 2px;
+}
+.pvs-v7-path__n {
+  inline-size: 24px;
+  block-size: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v7-path li[data-state='done'] .pvs-v7-path__n {
+  color: var(--dt-colors-text-success-default);
+  border-color: var(--dt-colors-border-success-default);
+}
+.pvs-v7-path li[data-state='next'] .pvs-v7-path__n {
+  color: var(--dt-colors-text-primary-default);
+  border-color: var(--pvs-v6-edge);
+}
+.pvs-v7-path__t {
+  font-weight: 600;
+  font-size: 13px;
+}
+.pvs-v7-path__p {
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+
+.pvs-v7-pack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px dashed var(--pvs-v6-edge);
+  border-radius: 10px;
+}
+
+.pvs-v7-invrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 4px;
+  border-block-end: 1px solid var(--dt-colors-border-neutral-default);
+  font-variant-numeric: tabular-nums;
+}
+
+.pvs-v7-missions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pvs-v7-mission {
+  --c: var(--dt-colors-charts-categorical-color-01-default);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 999px;
+  background: var(--dt-colors-background-surface-default);
+}
+.pvs-v7-mission i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.pvs-v7-mission[aria-selected='true'] {
+  border-color: var(--c);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+.pvs-v7-mission[data-mission='measure'] {
+  --c: var(--dt-colors-charts-categorical-color-02-default);
+}
+.pvs-v7-mission[data-mission='detect'] {
+  --c: var(--dt-colors-charts-categorical-color-05-default);
+}
+.pvs-v7-mission[data-mission='test'] {
+  --c: var(--dt-colors-charts-categorical-color-06-default);
+}
+.pvs-v7-mission[data-mission='organize'] {
+  --c: var(--dt-colors-charts-categorical-color-04-default);
+}
+.pvs-v7-mission[data-mission='inventory'] {
+  --c: var(--pvs-v6-edge);
+}
+.pvs-v7-mission__n {
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
+  font-variant-numeric: tabular-nums;
+}
+
+.pvs-v7-kits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-v7-kit {
+  inline-size: 100%;
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 12px;
+  background: var(--dt-colors-background-surface-default);
+}
+.pvs-v7-kit:hover {
+  border-color: var(--pvs-v6-edge);
+}
+.pvs-v7-kit__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pvs-v7-kit__top b {
+  font-weight: 600;
+  font-size: 15px;
+}
+.pvs-v7-kit__product {
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v7-kit__why {
+  font-size: 13px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v7-kit__pre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.pvs-v7-kit__foot {
+  margin-block-start: auto;
+  padding-block-start: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
+  border-block-start: 1px solid var(--dt-colors-border-neutral-default);
+}
+.pvs-v7-kit__go {
+  color: var(--dt-colors-text-primary-default);
+}
+
+.pvs-v7-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+  border-inline-start: 2px solid var(--dt-colors-border-neutral-default);
+}
+.pvs-v7-timeline__day {
+  display: block;
+  margin-block-end: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--dt-colors-text-primary-default);
+}
+
+/* ---------------------------------------------------------------- the first-visit guide */
+.pvs-v7-tour {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--pvs-v6-edge);
+  border-radius: 12px;
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+.pvs-v7-tour__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-v7-tour__steps li {
+  display: flex;
+  gap: 10px;
+}
+.pvs-v7-tour__steps li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pvs-v7-tour__n {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  color: var(--dt-colors-text-primary-default);
+  border: 1px solid var(--pvs-v6-edge);
+}
+.pvs-v7-tour-again {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------------------------------------------------------------- Settings: the preparation rail */
+.pvs-v7-set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1000px) {
+  .pvs-v7-set {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+.pvs-v7-set__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/* The forms of the rail use the width they have (a card per subject), not the reading measure of a long text. */
+.pvs-v7-set .pvs-v7-form {
+  max-width: none;
+}
+.pvs-v7-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 24px;
+}
+@media (min-width: 900px) {
+  .pvs-v7-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pvs-v7-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pvs-v7-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+@media (min-width: 1100px) {
+  .pvs-v7-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pvs-v7-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 12px;
+  background: var(--dt-colors-background-surface-default);
+}
+@media (min-width: 1000px) {
+  .pvs-v7-rail {
+    position: sticky;
+    top: 12px;
+  }
+}
+.pvs-v7-rail__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 12px;
+  border-block-end: 1px solid var(--dt-colors-border-neutral-default);
+  margin-block-end: 6px;
+}
+.pvs-v7-rail button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  inline-size: 100%;
+  padding: 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.pvs-v7-rail button[aria-current='step'] {
+  background: var(--dt-colors-background-container-neutral-default);
+  box-shadow: inset 2px 0 0 var(--pvs-v6-edge);
+}
+.pvs-v7-rail__n {
+  inline-size: 22px;
+  block-size: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v7-rail button[data-state='done'] .pvs-v7-rail__n {
+  color: var(--dt-colors-text-success-default);
+  border-color: var(--dt-colors-border-success-default);
+}
+.pvs-v7-rail__sub {
+  display: block;
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v7-rail__sep {
+  margin-block-start: 8px;
+  padding: 8px 8px 4px;
+  border-block-start: 1px solid var(--dt-colors-border-neutral-default);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v7-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 12px;
+  background: var(--dt-colors-background-surface-default);
+}
+@media (min-width: 900px) {
+  .pvs-v7-preview__card {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .pvs-v7-preview__top {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+  }
+}
+.pvs-v7-preview__card {
+  overflow: hidden;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 10px;
+}
+.pvs-v7-preview__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  font-size: 12px;
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+.pvs-v7-preview__top img {
+  max-block-size: 40px;
+  max-inline-size: 160px;
+}
+.pvs-v7-preview__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+}
+.pvs-v7-preview__name {
+  font-weight: 600;
+  font-size: 16px;
+  padding-inline-start: 8px;
+  border-inline-start: 4px solid var(--pvs-brand, var(--pvs-v6-edge));
+}
+.pvs-v7-savebar {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1px solid var(--pvs-v6-edge);
+  border-radius: 12px;
+  background: var(--dt-colors-background-surface-default);
+  box-shadow: var(--dt-box-shadows-surface-floating-rest, none);
+}
+.pvs-v7-savebar__sp {
+  flex: 1;
+}
+.pvs-v7-drop {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1.5px dashed var(--dt-colors-border-neutral-default);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pvs-v7-drop[data-over='true'] {
+  border-color: var(--pvs-v6-edge);
+}
+.pvs-v7-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pvs-v7-swatch {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.pvs-v7-swatch[aria-checked='true'] {
+  border-color: var(--dt-colors-text-neutral-default);
+}
+
+.pvs-v7-drop input {
+  max-inline-size: 100%;
+  min-width: 0;
+}
+
+.pvs-v7-drop__img {
+  max-block-size: 36px;
+  max-inline-size: 120px;
+  flex: none;
+}
+.pvs-v7-drop__text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.pvs-v7-savebar__note {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pvs-v7-pack__what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+/* The step's state sits under its name, so a long name never wraps into four lines beside the chip. */
+.pvs-v7-rail button > .pvs-v7-chip {
+  grid-column: 2;
+  justify-self: start;
+}
+.pvs-v7-rail button > span:empty {
+  display: none;
+}
+
+/* A step with several cards keeps the page's card rhythm. */
+.pvs-v7-set__main > div[data-step]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* A field left alone on the last row takes the whole width. */
+.pvs-v7-fields > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

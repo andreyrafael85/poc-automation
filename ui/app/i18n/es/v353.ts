@@ -1,0 +1,23 @@
+/** Spanish (es) for the keys of `i18n/v353.ts` (3.8.5; translated from en and pt-BR, reviewed by tests). */
+export const es_v353: Readonly<Record<string, string>> = {
+  "flow.title": "Del usuario a la nube, ahora",
+  "flow.titleOnPrem": "Del usuario a la infraestructura, ahora",
+  "flow.aria": "El entorno como un flujo de capas, desde las aplicaciones que usan las personas hasta las nubes que las alojan",
+  "flow.legend.links": "Cada círculo es una capa medida por Dynatrace; las curvas siguen la pila, más gruesas donde la capa tiene más entidades.",
+  "flow.legend.hot": "Un círculo que pulsa marca una capa con un punto que vale la pena mirar ahora, descrito a su lado.",
+  "flow.hot.services": "{n} por encima de la línea de 1 %",
+  "flow.hot.hosts": "{n} en el pico de capacidad",
+  "p.svc.tab.health": "Salud",
+  "p.svc.tab.trend": "Tendencia",
+  "p.svc.tab.ranking": "Ranking y tipos",
+  "p.infra.tab.overview": "Parque",
+  "p.infra.tab.capacity": "Capacidad por host",
+  "p.infra.tab.trend": "Tendencia",
+  "p.infra.tab.inventory": "Inventario de hosts",
+  "ai.tab.overview": "Panorama y lentes",
+  "ai.tab.when": "Cuándo llegan los problemas",
+  "ai.tab.impact": "Impacto",
+  "help.whatsNew.published": "Publicada el {day}",
+  "help.whatsNew.older": "Aquí se muestran las últimas {n} versiones; las anteriores se conservan en el historial de versiones del app.",
+  "help.whatsNew.i95": "3.5.3 — La primera versión de la propuesta visual v4. La Visión general dibuja el entorno como un flujo del usuario a la nube: un círculo por capa medida por Dynatrace, con ícono y conteo, curvas a lo largo de la pila con luz que se desplaza por ellas y un pulso en la capa con un punto que vale la pena mirar ahora (servicios por encima de la línea de 1 % de fallas, hosts en su pico de capacidad). Las páginas largas — Servicios, Infraestructura y Dynatrace Intelligence — se organizan en pestañas en la parte superior, como ya lo hacía Cobertura. Novedades conserva las últimas diez versiones, cada una con el día en que se publicó.",
+};

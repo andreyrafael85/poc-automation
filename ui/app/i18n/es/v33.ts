@@ -1,0 +1,23 @@
+/** Spanish (es) for the keys of `i18n/v33.ts` (3.8.5; translated from en and pt-BR, reviewed by tests). */
+export const es_v33: Readonly<Record<string, string>> = {
+  "boundary.title": "No se pudo dibujar esta sección",
+  "boundary.body": "El resto de la app funciona: la navegación, el período y todo lo que usted configuró siguen aquí. Intente esta sección de nuevo, o abra otra etapa y vuelva. Si ocurrió justo después de una actualización, recargar trae los archivos nuevos.",
+  "boundary.retry": "Intentar esta sección de nuevo",
+  "boundary.reload": "Recargar la app",
+  "boundary.technical": "Detalle técnico",
+  "notfound.title": "Esta dirección no forma parte de la app",
+  "notfound.body": "El enlace que siguió puede ser de una versión anterior, o la dirección puede tener un error de escritura. Todo lo que la app ofrece está en la navegación de la izquierda.",
+  "notfound.back": "Ir a la Visión general",
+  "common.causeNotNamed": "Causa no identificada por Dynatrace Intelligence",
+  "p.ai.h.rootCause": "Causa raíz",
+  "catalog.purpose.lic.k8spodhours": "Pod-horas de Kubernetes que la plataforma realmente facturó en el período, con el período que cubren, para que el dimensionamiento anual se extrapole de horas medidas y no de un conteo de pods que casualmente existen ahora.",
+  "catalog.purpose.cons.advisor.total": "Totales exactos de la contabilidad de consultas sobre todas las tablas a la vez: cuántas consultas distintas se ejecutaron, cuánto escanearon bajo demanda y cuántos registros entregaron. Existe porque una consulta que toca varias tablas aparece una vez por tabla, así que sumar las filas por tabla la cuenta dos veces.",
+  "gate.noPassword": "Esta PoC aún no tiene contraseña. El SE que la conduce define una en Configuración y la comparte con usted — hasta entonces, no hay nada que escribir.",
+  "help.whatsNew.i47": "3.3.1 — Se corrigieron tres números contra el propio tenant. “Consultas ejecutadas” contaba una consulta una vez por cada tabla tocada, y por eso decía 33.974 donde se ejecutaron 33.154. Los problemas recurrentes ahora se agrupan por la entidad que Dynatrace Intelligence señaló: “Failure rate increase” era un patrón de 59 y son tres — 32 sin causa identificada, 8 en una base de datos, 7 en un servicio. Y el dimensionamiento de Kubernetes ahora se extrapola de las pod-horas que la plataforma facturó, en lugar de mantener durante un año el conteo de pods de hoy, que decía un 53 % de más.",
+  "help.whatsNew.i45": "3.3.1 — Deck Tech Wrapup: el valor de un gráfico de barras ya no se corta. El espacio junto a cada barra se mide a partir del mayor valor en la propia tipografía del deck, en lugar de una caja fija, así que el slide de logs imprime “1.557.000” completo — perdía el último dígito desde la 3.2.4. El .pptx cambia en los slides que llevan gráfico de barras.",
+  "help.whatsNew.i46": "3.3.1 — Una PoC ahora necesita una contraseña propia antes de que un socio pueda abrir la app. La contraseña que venía incorporada en la app ya no existe: era la misma en todo tenant donde ningún SE definió otra, y viajaba en los propios archivos de la app. Configuración lo indica, y un socio que llega antes de que el SE defina una recibe exactamente esa información, no “contraseña incorrecta”.",
+  "help.whatsNew.i41": "3.3.0 — Una página que no logra dibujarse ya no deja la app en blanco. La sección que falló muestra una tarjeta de recuperación con “Intentar esta sección de nuevo” y “Recargar la app”, mientras el encabezado, la navegación y el paginador de etapas siguen funcionando; una dirección que la app no tiene ahora lo dice en lugar de mostrar una página vacía.",
+  "help.whatsNew.i42": "3.3.0 — El modo ejecutivo, el modo de presentación que guarda licenciamiento, consumo y costo de toda la app, ahora es accesible en el celular y en pantalla dividida: en una pantalla estrecha su interruptor pasa a una fila propia justo debajo del encabezado, con la etiqueta al lado, en lugar de salir de la franja.",
+  "help.whatsNew.i43": "3.3.0 — Todo número medido en una tarjeta se escribe en el idioma activo, así que “6842” aparece como “6.842” en cualquier lugar. Los nombres largos que un chip o la vista previa del deck deben recortar ahora muestran el texto completo al pasar el mouse y a la tecnología asistiva.",
+  "help.whatsNew.i44": "3.3.0 — Una superficie montada fuera del proveedor de acceso ahora comienza cerrada, no abierta: nada comercial aparece antes de que la sesión indique quién está mirando.",
+};

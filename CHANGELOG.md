@@ -1,5 +1,54 @@
 # Changelog
 
+## 3.8.5 — Spanish, Settings and the PoC Builder by objective, the app's own reads
+
+**Spanish**
+
+- A third language, neutral Latin-American Spanish (`es-419` for numbers and dates): every page, the exports, the
+  workflow actions' forms and e-mails, the RCA narrative and everything the PoC Builder writes on the tenant. A test
+  fails on a key without its Spanish.
+
+**Settings and the PoC Builder**
+
+- Settings is a preparation rail: five steps (customer, plan, automation, value and commercial, partner and access)
+  and three tools (assumptions, the read budget, move or start a PoC), beside the step in cards; a strip showing what
+  the customer sees, colour swatches, a drop zone for the logo and a save bar always in view. The old `?tab=…`
+  addresses still open their step.
+- The PoC Builder is organised by objective — Smart Dashboards, Measure and assure, Detect and notify, Test the
+  experience, Organise the data, What the PoC created —, each kit a card (the result, the product, the prerequisites,
+  what it reads) that opens its form in a side panel; a recommended path of six steps; a starter pack (Environment
+  health and SLOs, Operations and reliability, AIOps command center, Capacity and efficiency — only those missing,
+  after one confirmation); a first-visit guide; the inventory as a timeline with the clean-up.
+- Two more Smart Dashboards, ten in all: **AIOps command center** (the pulse of problems, what is open now, behaviour,
+  noise and impact — one record per problem, duplicates out, over the dashboard's own window) and **Capacity and
+  efficiency** (what to reclaim, what is at risk, the trend, Kubernetes; metrics only).
+
+**The app's own reads**
+
+- Licensing → App consumption shows what the app read on the tenant, day by day and by query, from the platform's own
+  record of its query executions (in GiB).
+- Economy mode: the heavier reads wait for "Read now". An optional read budget for the PoC (in GiB) warns at 80 % and
+  turns economy mode on at 100 %.
+- Metrics first: the log counts by level read a metric before the logs, and fall back to the logs when the metric does
+  not answer; six problem panels share one read of the problems, derived exactly, each reading its own query again when
+  that read is incomplete.
+
+**Coverage and adoption**
+
+- Coverage → What is mapped: hosts by OneAgent version, coverage by host group and cloud, single-point-of-failure
+  candidates.
+- Coverage → SRE and platform: the SLOs, the alerting profiles and the problem notifications (read only).
+- Platform adoption: what the customer built — dashboards, notebooks and launchpads, owners counted, never named, the
+  PoC's own documents apart.
+
+**Design**
+
+- The header keeps two actions (Present, Refresh); sign in and sign out live in the access chip's menu, and What's new
+  in the Help menu.
+- The AI chip reads "Intelligence", with a tooltip "AI-powered feature".
+
+No new scope (26), no new dependency, 138 catalogued queries.
+
 ## 3.8.4 — the fix of 3.8.3
 
 **Anomaly detectors**

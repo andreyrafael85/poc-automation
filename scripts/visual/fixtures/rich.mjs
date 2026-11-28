@@ -973,6 +973,66 @@ export function buildRich() {
       { 'service.name': 'support-assistant', 'gen_ai.request.model': 'gpt-4o', 'error.type': 'timeout', calls: 37, avgSeconds: 30.0 },
       { 'service.name': 'search-embeddings', 'gen_ai.request.model': 'text-embedding-3-small', 'error.type': null, calls: 12_400, avgSeconds: 0.08 },
     ]),
+    // 3.8.5: "metrics first" (the log counts from the metric, the service share from a 1:10 sample), the problem digest
+    // (answered as stopped at its limit, so the panels read their own fixtures — the reserve path), the app's own reads
+    // (layer 3) and the Coverage readings F-03, F-04, F-05.
+    'log.quality.metric': t(
+      Object.values(
+        logQuality.reduce((acc, row) => {
+          const cur = acc[row.status] ?? { status: row.status, total: 0, withHost: 0, withK8sNamespace: 0 };
+          cur.total += row.total;
+          cur.withHost += row.withHost;
+          cur.withK8sNamespace += row.withK8sNamespace;
+          acc[row.status] = cur;
+          return acc;
+        }, {}),
+      ).sort((a, b) => b.total - a.total),
+    ),
+    'log.quality.service': t(
+      Object.values(
+        logQuality.reduce((acc, row) => {
+          const cur = acc[row.status] ?? { status: row.status, sampledTotal: 0, sampledWithService: 0 };
+          cur.sampledTotal += Math.round(row.total / 10);
+          cur.sampledWithService += Math.round(row.withService / 10);
+          acc[row.status] = cur;
+          return acc;
+        }, {}),
+      ),
+      { sampled: true, scannedBytes: 166726416 },
+    ),
+    'rca.logs.metric': t(rca.logs),
+    'prob.digest': t([], { scanLimitReached: true }),
+    'app.query.daily': t(
+      Array.from({ length: 30 }, (_, index) => {
+        const day = new Date(Date.UTC(2026, 9, 30) + index * 86_400_000).toISOString().replace('.000Z', '.000000000Z');
+        const busy = index % 7 === 5 || index % 7 === 6 ? 0.2 : 1;
+        return { day, queries: Math.round(260 * busy), readBytes: Math.round(64e9 * busy * (0.6 + ((index * 37) % 10) / 10)) };
+      }),
+    ),
+    'app.query.top': t([
+      { query_string: 'fetch dt.davis.problems\n| filter not dt.davis.is_duplicate\n| summarize problems = count(), by:{event.category, event.status}\n| sort problems desc', table: 'events', runs: 412, readBytes: 193_600_000_000 },
+      { query_string: 'fetch logs | summarize total = count()', table: 'logs', runs: 174, readBytes: 140_200_000_000 },
+      { query_string: 'fetch security.events | filter event.type == "VULNERABILITY_STATE_REPORT_EVENT"', table: 'security.events', runs: 658, readBytes: 55_289_107_657 },
+    ]),
+    'cov.oneagent.versions': t([
+      { version: '1.349.123.20261119-125418', monitoringMode: 'FULL_STACK', osType: 'LINUX', hosts: 38 },
+      { version: '1.349.123.20261119-125418', monitoringMode: 'INFRASTRUCTURE', osType: 'LINUX', hosts: 6 },
+      { version: '1.347.49.20260928-064841', monitoringMode: 'FULL_STACK', osType: 'LINUX', hosts: 9 },
+      { version: '1.333.55.20260317-092136', monitoringMode: 'FULL_STACK', osType: 'WINDOWS', hosts: 5 },
+      { version: '1.325.64.20251114-153027', monitoringMode: 'INFRASTRUCTURE', osType: 'LINUX', hosts: 4 },
+    ]),
+    'cov.gaps.groups': t([
+      { hostGroup: 'payments-prod', cloud: 'EC2', hosts: 24, fullStack: 20, infraOnly: 4, discovery: 0, modeNotReported: 0 },
+      { hostGroup: 'checkout-prod', cloud: 'AZURE', hosts: 18, fullStack: 12, infraOnly: 6, discovery: 0, modeNotReported: 0 },
+      { hostGroup: null, cloud: 'GOOGLE_CLOUD_PLATFORM', hosts: 12, fullStack: 8, infraOnly: 0, discovery: 4, modeNotReported: 0 },
+      { hostGroup: null, cloud: null, hosts: 8, fullStack: 0, infraOnly: 0, discovery: 0, modeNotReported: 8 },
+    ]),
+    'cov.spof': t([
+      { name: 'payments-db', id: 'SERVICE-0000000000000101', serviceType: 'DATABASE_SERVICE', callers: 5, instances: 1 },
+      { name: 'feature-flags', id: 'SERVICE-0000000000000102', serviceType: 'WEB_SERVICE', callers: 4, instances: 1 },
+      { name: 'loan-consumer', id: 'SERVICE-0000000000000103', serviceType: 'MESSAGING_SERVICE', callers: 2, instances: 1 },
+    ]),
+    'cov.spof.total': t([{ candidates: 3, hubs: 11 }]),
     'app.query.billing': t([
       { app: 'my.poc.value.studio.v31', 'event.type': 'Log Management & Analytics - Query', queries: 6, billedBytes: 10094804922 },
       { app: 'my.poc.value.studio.v31', 'event.type': 'Events - Query', queries: 162, billedBytes: 2630975277 },

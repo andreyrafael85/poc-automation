@@ -16,9 +16,11 @@ import { DQL, type DashboardBlueprint, type DashboardTilePlan } from './pocDashb
 // security and logs & data quality —, from catalog queries only.
 // 3.7.1 (the owner: "Conseguimos criar um dashboard interessante de performance ou observabilidade geral do ambiente mediante
 // a criação dos SLOs?"): the environment overview with the PoC's SLOs comes first.
-export type SpecialtyId = 'overview' | 'sre' | 'infra' | 'experience' | 'security' | 'logs' | 'kubernetes' | 'database';
+// 3.8.5 (the owner: "mais 2 novos dashboards … AIOps - Command Center focado na parte de alertas … preciso que pense para criar o 10
+// identificando como trazer valor ao cliente"): the AIOps command center and capacity & efficiency — ten in all.
+export type SpecialtyId = 'overview' | 'sre' | 'infra' | 'experience' | 'security' | 'logs' | 'kubernetes' | 'database' | 'aiops' | 'capacity';
 
-export const SPECIALTY_IDS: readonly SpecialtyId[] = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database'];
+export const SPECIALTY_IDS: readonly SpecialtyId[] = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'capacity'];
 
 /** How a dashboard query was validated on the lab tenant before a tile could use it. */
 export interface DashboardValidation {
@@ -522,6 +524,133 @@ export const VALIDATED_DQL = {
     ].join('\n'),
     validation: { validatedOn: '2026-11-22', window: '2 h', records: 3, scannedBytes: 21_419_879, notes: 'Origins of records with no level that read like errors (a 1:100 sample): where a log level is missing; 3.7.2 no null row.' },
   },
+  // 3.8.5 — the AIOps command center (the owner's "AIOps - Centro de Operações de TI" and "Eventos Problemas x MTTR" examples,
+  // reworked: one record per problem, duplicates out, the dashboard's own window instead of the year, MTTR in minutes). Each
+  // read of the problems scanned 0.26 GB on the lab over 7 days (problems are queried at no charge with Full-Stack).
+  aiopsKpis: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| dedup event.id, sort: {timestamp desc}',
+      '| summarize problems = count(), open = countIf(event.status == "ACTIVE"), closed = countIf(event.status == "CLOSED"),',
+      '    withRca = countIf(isNotNull(root_cause_entity_id)),',
+      '    mttrNs = avg(if(event.status == "CLOSED", toDouble(resolved_problem_duration)))',
+      '| fieldsAdd mttrMin = round(mttrNs / 60000000000.0, decimals: 1), rcaPct = round(100.0 * withRca / problems, decimals: 1)',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 1, scannedBytes: 263124567, notes: 'One row: 1,266 problems, 106 open, 1,160 closed, 51 with a root cause (4 %), MTTR 565.4 min.' },
+  },
+  aiopsActive: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| dedup event.id, sort: {timestamp desc}',
+      '| makeTimeseries active = count(), spread: timeframe(from: event.start, to: coalesce(event.end, now())), by: {event.category}, interval: 6h',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 5, scannedBytes: 263124567, notes: 'Problems open at the same time, per category, in 6-hour bins (ERROR 64–97, RESOURCE_CONTENTION 30–40, AVAILABILITY 25–33).' },
+  },
+  aiopsOpenList: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| dedup event.id, sort: {timestamp desc}',
+      '| filter event.status == "ACTIVE"',
+      '| fieldsAdd reach = arraySize(affected_entity_ids), openHours = round(toDouble(now() - event.start) / 3600000000000.0, decimals: 1)',
+      '| fields display_id, event.name, event.category, root_cause_entity_name, reach, openHours',
+      '| sort openHours desc',
+      '| limit 20',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 20, scannedBytes: 263124567, notes: 'The 20 problems open longest (a list, never counted): the oldest open for 1,404 h ("Monitoring not available").' },
+  },
+  aiopsWeekday: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| dedup event.id, sort: {timestamp desc}',
+      '| fieldsAdd weekday = getDayOfWeek(event.start)',
+      '| summarize problems = count(), mttrMin = round(avg(if(event.status == "CLOSED", toDouble(resolved_problem_duration))) / 60000000000.0, decimals: 1), by: {weekday}',
+      '| fieldsAdd day = concat(toString(weekday), " · ", if(weekday == 1, "Mon", else: if(weekday == 2, "Tue", else: if(weekday == 3, "Wed", else: if(weekday == 4, "Thu", else: if(weekday == 5, "Fri", else: if(weekday == 6, "Sat", else: "Sun")))))))',
+      '| fields day, problems, mttrMin',
+      '| sort day asc',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 7, scannedBytes: 263124567, notes: 'Problems and MTTR by weekday of their start (Thursday 209 problems, MTTR 1,621.6 min; Monday 138, 135.4 min).' },
+  },
+  aiopsTopNames: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| dedup event.id, sort: {timestamp desc}',
+      '| summarize problems = count(), open = countIf(event.status == "ACTIVE"), by: {event.name}',
+      '| sort problems desc',
+      '| limit 10',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 10, scannedBytes: 263124567, notes: 'The ten problem names seen most (a list): the noise to tune first.' },
+  },
+  aiopsMttrTrend: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| dedup event.id, sort: {timestamp desc}',
+      '| filter event.status == "CLOSED"',
+      '| makeTimeseries mttrMin = avg(toDouble(resolved_problem_duration) / 60000000000.0), time: event.start, interval: 1d',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 1, scannedBytes: 263124567, notes: 'MTTR of the problems closed, by day of their start, in minutes.' },
+  },
+
+  // 3.8.5 — capacity and efficiency: where the estate has room to give back and where it will run out. Metrics only (0 B).
+  capReclaim: {
+    dql: [
+      'timeseries { cpuMax = max(dt.host.cpu.usage), memMax = max(dt.host.memory.usage) }, by: {dt.entity.host}, interval: 1h',
+      '| fieldsAdd peakCpu = round(arrayMax(cpuMax), decimals: 1), peakMem = round(arrayMax(memMax), decimals: 1)',
+      '| lookup [ fetch dt.entity.host | fields id, name = entity.name, cores = toLong(cpuCores), memBytes = toLong(memoryTotal) ], sourceField: dt.entity.host, lookupField: id, fields: {name, cores, memBytes}',
+      '| filter isNotNull(memBytes) and memBytes > 0 and peakCpu < 20 and peakMem < 20',
+      '| fieldsAdd memGiB = round(memBytes / 1073741824.0, decimals: 1), idleMemGiB = round(memBytes * (100.0 - peakMem) / 100.0 / 1073741824.0, decimals: 1)',
+      '| fields name, cores, memGiB, peakCpu, peakMem, idleMemGiB',
+      '| sort idleMemGiB desc',
+      '| limit 20',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 20, scannedBytes: 0, notes: 'Hosts whose peak CPU and peak memory stayed under 20 % (a list): their size and the memory that was never used.' },
+  },
+  capAtRisk: {
+    dql: [
+      'timeseries { cpuMax = max(dt.host.cpu.usage), memMax = max(dt.host.memory.usage) }, by: {dt.entity.host}, interval: 1h',
+      '| fieldsAdd peakCpu = round(arrayMax(cpuMax), decimals: 1), peakMem = round(arrayMax(memMax), decimals: 1), name = entityName(dt.entity.host)',
+      '| filter peakCpu >= 80 or peakMem >= 80',
+      '| fields name, peakCpu, peakMem',
+      '| sort peakCpu desc',
+      '| limit 20',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 20, scannedBytes: 0, notes: 'Hosts whose peak CPU or memory reached 80 % (a list), busiest first.' },
+  },
+  capFleetTrend: {
+    dql: 'timeseries { fleetCpu = avg(dt.host.cpu.usage), busiestCpu = max(dt.host.cpu.usage), fleetMemory = avg(dt.host.memory.usage) }, interval: 1h',
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 1, scannedBytes: 0, notes: 'The fleet mean CPU and memory and the busiest host CPU, hourly.' },
+  },
+  capDiskGrowth: {
+    dql: [
+      'timeseries used = avg(dt.host.disk.used.percent), by: {dt.entity.host, dt.entity.disk}, interval: 1h',
+      '| fieldsAdd disk = entityName(dt.entity.disk, type: "dt.entity.disk"), host = entityName(dt.entity.host)',
+      '| filter not(contains(disk, "/var/lib/docker")) and not(contains(disk, "containerd")) and not(contains(disk, "kubelet")) and not(contains(disk, "/snap/")) and not(contains(disk, "/managed-agents/"))',
+      '| fieldsAdd firstPct = arrayFirst(used), lastPct = arrayLast(used)',
+      '| fieldsAdd growthPts = round(lastPct - firstPct, decimals: 1), lastPct = round(lastPct, decimals: 1)',
+      '| filter isNotNull(growthPts) and growthPts > 0',
+      '| fields host, disk, lastPct, growthPts',
+      '| sort growthPts desc',
+      '| limit 10',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '7 d', records: 10, scannedBytes: 0, notes: 'The disks that filled most over the window (a list): one "/" volume grew 6.5 points to 92.5 %.' },
+  },
+  capK8sIdle: {
+    dql: [
+      'timeseries { req = sum(dt.kubernetes.container.requests_cpu), use = sum(dt.kubernetes.container.cpu_usage) }, by: {k8s.namespace.name, k8s.workload.name}, interval: 1h',
+      '| fieldsAdd requestedMillicores = round(arrayAvg(req), decimals: 0), usedMillicores = round(arrayAvg(use), decimals: 0)',
+      '| filter isNotNull(requestedMillicores) and requestedMillicores > 0',
+      '| fieldsAdd usedPct = round(100.0 * usedMillicores / requestedMillicores, decimals: 1), idleMillicores = requestedMillicores - usedMillicores',
+      '| fields k8s.namespace.name, k8s.workload.name, requestedMillicores, usedMillicores, usedPct, idleMillicores',
+      '| sort idleMillicores desc',
+      '| limit 15',
+    ].join('\n'),
+    validation: { validatedOn: '2026-11-28', window: '24 h', records: 10, scannedBytes: 0, notes: 'Workloads with most CPU requested and unused (millicores; a list): a 1,250 m request using 120 m.' },
+  },
 } as const satisfies Record<string, ValidatedDql>;
 
 const V = VALIDATED_DQL;
@@ -580,6 +709,9 @@ const BANNER = {
   // 3.7.3: the two new dashboards, in calm tones of their own.
   kubernetes: Colors.Charts.CategoricalThemed.BlueSteel.Color03.Default,
   database: Colors.Charts.CategoricalThemed.Swamps.Color04.Default,
+  // 3.8.5: calm tones again (no status colour on a banner).
+  aiops: Colors.Charts.CategoricalThemed.BlueSteel.Color01.Default,
+  capacity: Colors.Charts.CategoricalThemed.Tide.Color02.Default,
 } as const;
 
 const LOG_WINDOW = { from: 'now()-2h', to: 'now()' } as const;
@@ -814,6 +946,42 @@ const DATABASE_TILES: readonly DashboardTilePlan[] = [
   { key: 'sre.calls', section: 'consumers', queryId: 'svc.topology.calls', visualization: 'table', w: 24, h: 6 },
 ];
 
+/** 3.8.5 — "AIOps command center": what is open now, how long it takes to close, where the noise comes from. */
+const AIOPS_TILES: readonly DashboardTilePlan[] = [
+  { key: 'aiops.problems', section: 'pulse', dql: V.aiopsKpis.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'problems', better: 'none' } },
+  { key: 'aiops.open', section: 'pulse', dql: V.aiopsKpis.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'open', better: 'lower', good: 10, bad: 50 } },
+  { key: 'aiops.closed', section: 'pulse', dql: V.aiopsKpis.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'closed', better: 'none' } },
+  { key: 'aiops.mttrMin', section: 'pulse', dql: V.aiopsKpis.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'mttrMin', better: 'lower', good: 60, bad: 480 } },
+  { key: 'aiops.withRca', section: 'pulse', dql: V.aiopsKpis.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'withRca', better: 'none' } },
+  { key: 'aiops.rcaPct', section: 'pulse', dql: V.aiopsKpis.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'rcaPct', better: 'higher', good: 50, bad: 10 } },
+  { key: 'aiops.active', section: 'now', dql: V.aiopsActive.dql, visualization: 'barChart', w: 24, h: 5 },
+  { key: 'aiops.openList', section: 'now', dql: V.aiopsOpenList.dql, visualization: 'table', w: 24, h: 6 },
+  { key: 'aiops.byCategory', section: 'behaviour', queryId: 'prob.summary', visualization: 'categoricalBarChart', w: 12, h: 5 },
+  { key: 'aiops.mttrByCategory', section: 'behaviour', queryId: 'prob.mttx', tail: ['| fieldsAdd mttrMin = round(toDouble(mttrNs) / 60000000000.0, decimals: 1), p90Min = round(toDouble(p90Ns) / 60000000000.0, decimals: 1)', '| fields event.category, problems, mttrMin, p90Min'], visualization: 'table', w: 12, h: 5 },
+  { key: 'aiops.mttrTrend', section: 'behaviour', dql: V.aiopsMttrTrend.dql, visualization: 'lineChart', w: 12, h: 5 },
+  { key: 'aiops.weekday', section: 'behaviour', dql: V.aiopsWeekday.dql, visualization: 'table', w: 12, h: 5 },
+  { key: 'aiops.byHour', section: 'behaviour', dql: V.problemsByHour.dql, visualization: 'categoricalBarChart', w: 24, h: 5 },
+  { key: 'aiops.topNames', section: 'noise', dql: V.aiopsTopNames.dql, visualization: 'table', w: 12, h: 6 },
+  { key: 'aiops.recurrent', section: 'noise', queryId: 'prob.recurrent', visualization: 'table', w: 12, h: 6 },
+  { key: 'aiops.topEntities', section: 'impact', queryId: 'prob.topentities', visualization: 'table', w: 12, h: 6 },
+  { key: 'aiops.rcaTrend', section: 'impact', queryId: 'rca.trend', visualization: 'lineChart', w: 12, h: 6 },
+];
+
+/** 3.8.5 — "Capacity and efficiency": room to give back, hosts at their ceiling and what will run out first. */
+const CAPACITY_TILES: readonly DashboardTilePlan[] = [
+  { key: 'cap.hosts', section: 'pulse', queryId: 'infra.capacity.summary', visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'hosts', better: 'none' } },
+  { key: 'cap.saturated', section: 'pulse', queryId: 'infra.capacity.summary', visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'saturated', better: 'lower', good: 1, bad: 3 } },
+  { key: 'cap.pressured', section: 'pulse', queryId: 'infra.capacity.summary', visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'pressured', better: 'none' } },
+  { key: 'cap.oversized', section: 'pulse', queryId: 'infra.capacity.summary', visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'oversized', better: 'none' } },
+  { key: 'cap.oversizedCores', section: 'pulse', queryId: 'infra.capacity.summary', visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'oversizedCores', better: 'none' } },
+  { key: 'cap.reclaimGiB', section: 'pulse', queryId: 'infra.capacity.summary', tail: ['| fieldsAdd reclaimGiB = round(reclaimableMemBytes / 1073741824.0, decimals: 1)'], visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'reclaimGiB', better: 'none' } },
+  { key: 'cap.reclaimList', section: 'reclaim', dql: V.capReclaim.dql, visualization: 'table', w: 24, h: 6 },
+  { key: 'cap.atRisk', section: 'risk', dql: V.capAtRisk.dql, visualization: 'table', w: 12, h: 6, settings: usageColours('peakCpu', 80, 90) },
+  { key: 'cap.diskGrowth', section: 'risk', dql: V.capDiskGrowth.dql, visualization: 'table', w: 12, h: 6, settings: usageColours('lastPct', 80, 90) },
+  { key: 'cap.fleetTrend', section: 'trend', dql: V.capFleetTrend.dql, visualization: 'lineChart', w: 24, h: 5 },
+  { key: 'cap.k8sIdle', section: 'kubernetes', dql: V.capK8sIdle.dql, visualization: 'table', w: 24, h: 6 },
+];
+
 export const SPECIALTY_BLUEPRINTS: Readonly<Record<SpecialtyId, DashboardBlueprint>> = {
   overview: {
     id: 'overview',
@@ -894,5 +1062,24 @@ export const SPECIALTY_BLUEPRINTS: Readonly<Record<SpecialtyId, DashboardBluepri
     goals: false,
     banner: BANNER.database,
     icons: { health: 'DatabaseIcon', traffic: 'BarChartIcon', latency: 'StopwatchIcon', failures: 'WarningIcon', consumers: 'FlowIcon' },
+  },
+  // 3.8.5: the AIOps command center and capacity & efficiency.
+  aiops: {
+    id: 'aiops',
+    sections: ['pulse', 'now', 'behaviour', 'noise', 'impact'],
+    tiles: AIOPS_TILES,
+    sectionEvidence: {},
+    goals: false,
+    banner: BANNER.aiops,
+    icons: { pulse: 'HeartIcon', now: 'WarningIcon', behaviour: 'StopwatchIcon', noise: 'FilterIcon', impact: 'AiIcon' },
+  },
+  capacity: {
+    id: 'capacity',
+    sections: ['pulse', 'reclaim', 'risk', 'trend', 'kubernetes'],
+    tiles: CAPACITY_TILES,
+    sectionEvidence: { kubernetes: 'kubernetes' },
+    goals: false,
+    banner: BANNER.capacity,
+    icons: { pulse: 'HeartIcon', reclaim: 'HostsIcon', risk: 'WarningIcon', trend: 'BandChartIcon', kubernetes: 'ContainerIcon' },
   },
 };

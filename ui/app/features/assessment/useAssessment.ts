@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { useQueryScope, useStudio } from '../../config/StudioContext';
 import { useCatalogQuery, type CatalogQueryResult } from '../../hooks/useCatalogQuery';
+import { useLogQuality } from '../../hooks/useMetricFirst';
 import { useInsightSignals } from '../../hooks/useInsightSignals';
 import { useTranslation } from '../../i18n/useTranslation';
 import { summariseCloud } from '../../models/cloud';
@@ -100,7 +101,7 @@ export function useAssessment(): Assessment {
     hosts: useCatalogQuery('cov.hosts.breakdown', scope),
     servicesTotal: useCatalogQuery('svc.topology.total', scope),
     servicesRanking: useCatalogQuery('svc.ranking.total', scope),
-    logs: useCatalogQuery('log.quality', scope),
+    logs: useLogQuality(scope),
     k8sInventory: useCatalogQuery('k8s.inventory', scope),
     k8sClusters: useCatalogQuery('k8s.cluster.ids', scope),
     rum: useCatalogQuery('rum.scorecard', scope),

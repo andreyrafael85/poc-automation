@@ -45,7 +45,7 @@ export const v366Strings = {
     'pt-BR': 'Desenhado com no máximo 320 × 120 pixels. "Atualizar" num dashboard já criado leva o logo atual para ele.',
   },
   // 3.7.7 (the owner): "Smart Dashboards".
-  'builder.tab.dashboards': { en: 'Smart Dashboards · {n}', 'pt-BR': 'Smart Dashboards · {n}' },
+  'builder.tab.dashboards': { en: 'Smart Dashboards', 'pt-BR': 'Smart Dashboards' },
   'builder.tab.ledger': { en: 'Register', 'pt-BR': 'Registro' },
   'builder.poc.audience': { en: 'For the sponsors', 'pt-BR': 'Para os patrocinadores' },
   'builder.kit.ready': { en: 'Ready to create', 'pt-BR': 'Pronto para criar' },

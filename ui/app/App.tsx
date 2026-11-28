@@ -16,6 +16,7 @@ import { AccessProvider, CommercialScope, useAccess } from './config/AccessConte
 import { isRouteBlocked } from './config/navigation';
 import { SETUP_OPEN_ROUTES, useReadiness } from './features/setup/readiness';
 import { SetupBanner, SetupWizard } from './features/setup/SetupWizard';
+import { BudgetBanner, BudgetWatcher } from './features/consumption/ConsumptionLayers';
 import { StudioProvider, useStudio } from './config/StudioContext';
 import type { Identity } from './config/identity';
 import { sdkStateStore, type StateStore } from './config/stateStore';
@@ -214,6 +215,9 @@ const Shell = () => {
             <RouteBoundary resetKey={pathname}>
               <Suspense fallback={<PageFallback />}>
                 {preparing && setupOpen && <SetupBanner readiness={readiness} />}
+                {/* 3.8.5: the PoC's consumption budget (layer 4) — watched for the SE and the partner, never in executive mode. */}
+                {access.canWork && !executiveMode && <BudgetWatcher />}
+                {access.canWork && !executiveMode && <BudgetBanner />}
                 {blocked ? (
                   <RestrictedPage reason={restricted || !access.canWork ? 'customer' : 'commercial'} />
                 ) : preparing && !setupOpen ? (

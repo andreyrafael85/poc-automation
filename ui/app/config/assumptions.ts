@@ -160,6 +160,10 @@ export const ASSUMPTIONS = {
   'consumption.poc.people': { ...convention('consumption', 2, 'count'), audience: 'se' },
   'consumption.poc.visitsPerDay': { ...convention('consumption', 1, 'count'), audience: 'se' },
   'consumption.poc.days': { ...convention('consumption', 30, 'days'), audience: 'se' },
+  // 3.8.5: the "this customer × N" projection (the owner's study of 2026-11-18 sized an environment 20 times the lab).
+  'consumption.scale.factor': { ...convention('consumption', 20, 'count'), audience: 'se' },
+  // 3.8.5 (F-03): an agent this many minor releases behind the newest one seen in the environment is worth updating.
+  'assessment.oneagent.behindMinor': convention('assessment', 10, 'count'),
 
   // ---------------------------------------------------------------- services
   'services.failure.good': convention('services', 1, 'pct'),

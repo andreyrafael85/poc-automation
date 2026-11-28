@@ -82,7 +82,20 @@ export interface PocPlan {
   accountUuid?: string;
   /** 3.8.3: the Site Reliability Guardians this PoC created (one per kind: SLOs, infrastructure, services, applications, security). */
   guardians?: PocGuardianRef[];
+  /**
+   * 3.8.5 (the app's consumption, layers 2 and 4): an optional budget of GiB the app may read on this tenant during the PoC
+   * (null: no budget) and the economy mode (the heavier log and business-event reads wait for a click). Inside the plan key.
+   */
+  consumption?: PocConsumption;
 }
+
+export interface PocConsumption {
+  budgetGiB: number | null;
+  economy: boolean;
+}
+
+/** The largest budget accepted, GiB (a typing slip of extra zeros is refused, not stored). */
+export const MAX_BUDGET_GIB = 100_000;
 
 /** 3.6.9: the SLOs one service gets — requests without a failure, minutes within the response-time line. */
 export const SERVICE_SLO_KINDS = ['availability', 'performance'] as const;
@@ -139,7 +152,7 @@ export const MAX_POC_SLOS = 20;
 export const EMPTY_POC_PLAN: PocPlan = { startDate: null, endDate: null, criteria: [], dashboard: null };
 
 /** The specialty dashboards a plan can reference (`features/dashboard/blueprints.ts`). */
-export const SPECIALTY_DASHBOARD_IDS = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database'] as const;
+export const SPECIALTY_DASHBOARD_IDS = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'capacity'] as const;
 
 /** A PoC has a handful of objectives; past a dozen it is a backlog, not success criteria. */
 export const MAX_CRITERIA = 12;
@@ -270,6 +283,12 @@ export function parsePocPlan(raw: unknown): PocPlan {
   const actorName = detectorActor === undefined ? '' : text(raw['detectorActorName'], 100);
   const account = raw['accountUuid'];
   const accountUuid = typeof account === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(account) ? account.toLowerCase() : undefined;
+  const consumptionRaw = isRecord(raw['consumption']) ? raw['consumption'] : null;
+  const budget = consumptionRaw === null ? null : finite(consumptionRaw['budgetGiB']);
+  const consumption: PocConsumption | null =
+    consumptionRaw === null
+      ? null
+      : { budgetGiB: budget !== null && budget > 0 && budget <= MAX_BUDGET_GIB ? budget : null, economy: consumptionRaw['economy'] === true };
   const autonomyTarget = typeof target === 'string' && ['observe', 'explain', 'prioritise', 'propose', 'act'].includes(target) ? (target as PocPlan['autonomyTarget']) : undefined;
   return {
     startDate,
@@ -288,6 +307,7 @@ export function parsePocPlan(raw: unknown): PocPlan {
     ...(actorName === '' ? {} : { detectorActorName: actorName }),
     ...(accountUuid === undefined ? {} : { accountUuid }),
     ...(guardians.length > 0 ? { guardians } : {}),
+    ...(consumption === null || (consumption.budgetGiB === null && !consumption.economy) ? {} : { consumption }),
   };
 }
 
