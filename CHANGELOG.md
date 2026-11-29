@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.8.7 — the PoC Builder and Settings with pill menus on top and whole pages
+
+- The PoC Builder has a row of pill menus — an Overview and the nine Dynatrace features, each with its Strato icon and
+  its count. The Overview shows six figures from the PoC plan and the next steps; each feature is a page with its kits
+  as cards or a list, a search and a state filter; each kit opens on a page of its own (its form, and beside it what it
+  creates, what it reads and what has to be ready), with the way back above it. The side panel left; the inventory shows
+  the clean-up first.
+- Settings opens on an overview of its five steps as cards (the next one highlighted) and the tools; each step and each
+  tool is a page, with the customer's preview and "Why this step" beside the form, and a bar at the bottom to save and
+  go to the next step. The old `?tab=…` addresses still open their step.
+- Shared pieces in `ui/app/features/v9/` (`PillNav`, `Crumbs`, `Bar`, `v9.css`), Strato tokens only. Texts in English,
+  Portuguese and Spanish (`i18n/v387.ts`). No new scope, query, App State key or dependency.
+
 ## 3.8.6 — the fix of 3.8.5: one side menu for the PoC Builder and Settings, the road of the PoC, a Cloud dashboard
 
 **The PoC Builder and Settings**

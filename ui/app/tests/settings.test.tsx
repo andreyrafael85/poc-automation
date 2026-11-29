@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { AppRoot } from '@dynatrace/strato-components/core';
@@ -45,6 +45,8 @@ const setup = () => {
       </OpenAccess>
     </AppRoot>,
   );
+  // 3.8.7 (v9): Settings opens on its overview; the cost form lives on the "Value and commercial" step.
+  fireEvent.click(screen.getByTestId('settings-step-value'));
 
   const field = (label: string) =>
     document.querySelector(`input[aria-labelledby="${label}"]`) as HTMLInputElement;
@@ -153,6 +155,7 @@ const setupWide = () => {
       </OpenAccess>
     </AppRoot>,
   );
+  fireEvent.click(screen.getByTestId('settings-step-value'));
   const button = (name: string) =>
     screen.getAllByRole('button').find((b) => b.textContent?.includes(name))! as HTMLButtonElement;
   return {
@@ -243,7 +246,8 @@ describe('the Dashboards tab (3.3.5; moved to the PoC builder in 3.6.6)', () => 
     setup();
     // 3.8.5 (v7-A): the preparation rail in place of the tabs — the customer first, then the PoC plan.
     const steps = [...document.querySelectorAll('[data-testid^="settings-step-"]')].map((step) => step.getAttribute('data-testid'));
-    expect(steps.slice(0, 2)).toEqual(['settings-step-customer', 'settings-step-plan']);
+    // 3.8.7 (v9): the overview first, then the customer and the PoC plan.
+    expect(steps.slice(0, 3)).toEqual(['settings-step-overview', 'settings-step-customer', 'settings-step-plan']);
     expect(steps).not.toContain('settings-step-dashboards');
     expect(screen.queryByTestId('dash3-create-sre')).toBeNull();
   });

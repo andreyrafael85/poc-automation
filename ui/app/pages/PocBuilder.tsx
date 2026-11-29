@@ -1,16 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { getDocumentLink } from '@dynatrace-sdk/navigation';
 import { Button } from '@dynatrace/strato-components/buttons';
-import { Checkbox } from '@dynatrace/strato-components/forms';
-import { Modal, Sheet } from '@dynatrace/strato-components/overlays';
+import { Checkbox, TextInput, ToggleButtonGroup } from '@dynatrace/strato-components/forms';
+import { Modal } from '@dynatrace/strato-components/overlays';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   ChartCollectionIcon,
+  CheckmarkIcon,
   DynatraceIntelligenceSignetIcon,
   DocumentStackIcon,
   ExternalLinkIcon,
   FlowIcon,
+  HomeIcon,
   ListIcon,
   ServiceLevelObjectivesIcon,
   SiteReliabilitySignetIcon,
@@ -34,6 +38,7 @@ import { AnomalyKit, OpenPipelineKit } from '../features/builder/PocSettingsKits
 import { listSlos, wholeSloIds } from '../features/builder/pocAutomation';
 import { PocDocumentKit } from '../features/builder/PocDocumentKit';
 import { PartnerTour } from '../features/v7/PartnerTour';
+import { Bar, Crumbs, PillNav, type Crumb, type PillItem } from '../features/v9/PillNav';
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { CUT_SLO_ID } from '../models/pocPlan';
@@ -55,6 +60,11 @@ import '../features/v8/v8.css';
  * 3.8.6 — v8.7 (the owner approved the v8.7 proposal, docs/v3.4/design/proposta-visual/v87-configuracoes-builder-linha-do-tempo.html):
  * the kits found by the Dynatrace feature they build, in a side menu with the platform's own icons (the objectives of
  * 3.8.5 hid the features' names). The same kits and rules: each creates only on the SE's click after its confirmation.
+ *
+ * 3.8.7 — v9 (the owner approved the v9 proposal, docs/v3.4/design/proposta-visual/v9-builder-e-configuracoes.html): the
+ * features in a row of pill menus on top, an overview first (six figures from the PoC plan and the next steps), each menu a
+ * whole page (cards or a list, a search, the state), and each kit on a page of its own with the way back above it — the side
+ * panel left. No new query, no new scope; the kits and their confirmations are the same.
  */
 type Feature = 'dashboards' | 'documents' | 'slos' | 'workflows' | 'synthetic' | 'anomaly' | 'guardian' | 'openpipeline' | 'inventory';
 export const FEATURES: readonly Feature[] = ['dashboards', 'documents', 'slos', 'workflows', 'synthetic', 'anomaly', 'guardian', 'openpipeline', 'inventory'];
@@ -96,6 +106,13 @@ function documentLink(id: string): string | null {
 /** The recommended starter pack: the dashboards most PoCs open with. */
 export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'aiops', 'cloud'];
 
+type Page = 'home' | Feature;
+type View = 'cards' | 'list';
+type StateFilter = 'all' | 'created' | 'todo';
+
+/** The recommended order: the first steps not done are offered on the overview, the first as the next one. */
+const PATH = ['dash-overview', 'slos', 'detectors', 'guardians', 'browser', 'dash-aiops'] as const;
+
 export const PocBuilder = () => {
   const { t, formatNumber } = useTranslation();
   const { parameters, pocPlan, setPocPlan } = useStudio();
@@ -103,8 +120,13 @@ export const PocBuilder = () => {
   const evidence = useDashboardEvidence();
   const [includeLogo, setIncludeLogo] = useState(true);
   const [logoSrc, setLogoSrc] = useState<string | null>(null);
-  const [feature, setFeature] = useState<Feature>('dashboards');
+  // 3.8.7 (v9): the page the pill menu shows — the overview, a feature, or one kit on a page of its own.
+  const [page, setPage] = useState<Page>('home');
   const [open, setOpen] = useState<string | null>(null);
+  const [view, setView] = useState<View>('cards');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<StateFilter>('all');
+  const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -131,6 +153,17 @@ export const PocBuilder = () => {
       live = false;
     };
   }, [cutSlos, access.canManageAccess, pocPlan, setPocPlan]);
+
+  // A new page starts at its top (the pages are long; the kit's form used to open in a side panel) — not on the first
+  // render, so the page opens where the platform puts it and the keyboard starts at "Skip to content".
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) {
+      moved.current = true;
+      return;
+    }
+    top.current?.scrollIntoView?.({ block: 'start' });
+  }, [page, open]);
 
   const customer = parameters.customerName.trim();
   const logo = includeLogo && logoSrc !== null ? { src: logoSrc, alt: customer === '' ? t('builder.logo.alt') : customer } : undefined;
@@ -180,17 +213,21 @@ export const PocBuilder = () => {
   const done = cards.filter((card) => card.done).length;
   const tracked = cards.filter((card) => card.doneLabel !== '').length;
   const openCard = open === null ? null : cards.find((card) => card.key === open) ?? null;
-  const featureCards = feature === 'inventory' ? [] : cards.filter((card) => card.feature === feature);
-
-  // The recommended order: the first step not done is the next one, offered in the top line.
-  const path = ['dash-overview', 'slos', 'detectors', 'guardians', 'browser', 'dash-aiops'].flatMap((key) => {
+  const path = PATH.flatMap((key) => {
     const card = cards.find((item) => item.key === key);
-    return card === undefined ? [] : [card];
+    return card === undefined || card.done ? [] : [card];
   });
-  const next = path.find((step) => !step.done) ?? null;
+  const next = path[0] ?? null;
+
+  const go = (target: Page) => {
+    setOpen(null);
+    setPage(target);
+    setQuery('');
+    setFilter('all');
+  };
   const openKit = (key: string) => {
     const card = cards.find((item) => item.key === key);
-    if (card !== undefined) setFeature(card.feature);
+    if (card !== undefined) setPage(card.feature);
     setOpen(key);
   };
   /** What the menu counts beside each feature: created of offered where a kit can be created, else the kits. */
@@ -205,7 +242,26 @@ export const PocBuilder = () => {
     if (tracking.length === 0) return formatNumber(own.length);
     return `${formatNumber(tracking.filter((card) => card.done).length)}/${formatNumber(tracking.length)}`;
   };
-  const Icon = FEATURE_ICON[feature];
+  const pills: PillItem[] = [
+    { id: 'home', label: t('v9.home'), icon: HomeIcon, testId: 'builder-feature-home' },
+    ...FEATURES.map((item) => ({
+      id: item,
+      label: t(`v8.feature.${item}` as StringKey),
+      icon: FEATURE_ICON[item],
+      n: countOf(item),
+      feature: item,
+      testId: `builder-feature-${item}`,
+      sepBefore: item === 'inventory',
+    })),
+  ];
+
+  const crumbs: Crumb[] = [{ label: t('nav.builder'), onClick: page === 'home' && open === null ? undefined : () => go('home'), testId: 'builder-crumb-home' }];
+  if (page !== 'home') crumbs.push({ label: t(`v8.feature.${page}` as StringKey), onClick: open === null ? undefined : () => setOpen(null), testId: 'builder-crumb-feature' });
+  if (openCard !== null) crumbs.push({ label: openCard.title });
+
+  const kitCardView = (card: KitCard, isNext = false, onHome = false) => (
+    <KitCardView key={card.key} card={card} isNext={isNext} onHome={onHome} onOpen={() => openKit(card.key)} />
+  );
 
   return (
     <DashboardLogoContext.Provider value={logo}>
@@ -214,148 +270,421 @@ export const PocBuilder = () => {
 
         <PartnerTour page="builder" />
 
-        <div className="pvs-v8-topline" data-testid="builder-summary">
-          <Text className="pvs-v8-topline__count">
-            <strong>{t('v8.created', { n: formatNumber(done), total: formatNumber(tracked) })}</strong>
-          </Text>
-          <div className="pvs-v8-meter" role="img" aria-label={t('builder.count', { n: formatNumber(done), total: formatNumber(tracked) })}>
-            <span style={{ width: `${tracked === 0 ? 0 : Math.round((done / tracked) * 100)}%` }} />
-          </div>
-          {next !== null ? (
-            <div className="pvs-v8-next" data-testid="builder-next">
-              <span className="pvs-v7-chip" data-tone="edge">
-                {t('v7.path.next')}
-              </span>
-              <Text>{next.title}</Text>
-              <Button variant="emphasized" color="primary" onClick={() => openKit(next.key)} data-testid="builder-next-open">
-                {t('v8.next.open')}
-              </Button>
-            </div>
-          ) : (
-            <Text className="pvs-caption">{t('v8.next.none')}</Text>
-          )}
-          <div className="pvs-v8-logo" data-testid="builder-logo">
-            {logoSrc === null ? (
-              <Text className="pvs-caption">
-                {t('builder.logo.none')}{' '}
-                <Link as={RouterLink} to="/settings">
-                  {t('builder.logo.toSettings')}
-                </Link>
-              </Text>
-            ) : (
-              <>
-                <img src={logoSrc} alt={customer === '' ? t('builder.logo.alt') : customer} />
-                <Checkbox value={includeLogo} onChange={(value) => setIncludeLogo(value === true)} data-testid="builder-logo-include">
-                  {t('v8.logo.include')}
-                </Checkbox>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="pvs-v8-bld">
-          <nav className="pvs-v8-nav" aria-label={t('v8.menu.builder')} data-testid="builder-menu">
-            {FEATURES.map((item) => {
-              const ItemIcon = FEATURE_ICON[item];
-              return (
-                <React.Fragment key={item}>
-                  {item === 'inventory' && <span className="pvs-v8-nav__sep" aria-hidden="true" />}
-                  <button
-                    type="button"
-                    className="pvs-v8-nav__item"
-                    data-feature={item}
-                    aria-current={feature === item ? 'page' : undefined}
-                    onClick={() => setFeature(item)}
-                    data-testid={`builder-feature-${item}`}
-                  >
-                    <span className="pvs-v8-nav__icon" aria-hidden="true">
-                      <ItemIcon />
-                    </span>
-                    <span className="pvs-v8-nav__label">{t(`v8.feature.${item}` as StringKey)}</span>
-                    <span className="pvs-v8-nav__n">{countOf(item)}</span>
-                  </button>
-                </React.Fragment>
-              );
-            })}
-          </nav>
-
+        <div ref={top} className="pvs-v9-head-block">
           <Stack gap="group">
-            <div className="pvs-v8-head" data-feature={feature}>
-              <Heading level={3} as="h2">
-                {t(`v8.feature.${feature}` as StringKey)}
-              </Heading>
-              <Text className="pvs-caption">{t(`v8.where.${feature}` as StringKey)}</Text>
-            </div>
-            {feature === 'inventory' ? (
-              <Inventory register={register} canCreate={canCreate} />
-            ) : (
-              <>
-                {feature === 'dashboards' && canCreate && <StarterPack />}
-                <ul className="pvs-v8-kits" data-feature={feature}>
-                  {featureCards.map((card) => (
-                    <li key={card.key} data-testid={card.key.startsWith('dash-') ? `builder-kit-${card.key.slice(5)}` : `builder-kit-${card.key}`}>
-                      <button
-                        type="button"
-                        className="pvs-v8-kit"
-                        data-feature={card.feature}
-                        onClick={() => setOpen(card.key)}
-                        data-created={card.done ? 'true' : 'false'}
-                        data-testid={card.key.startsWith('dash-') ? `builder-details-${card.key.slice(5)}` : `builder-open-${card.key}`}
-                      >
-                        <span className="pvs-v8-kit__icon" aria-hidden="true">
-                          <Icon />
-                        </span>
-                        <span className="pvs-v8-kit__text">
-                          <b>{card.title}</b>
-                          <span>{card.why}</span>
-                        </span>
-                        {card.done ? (
-                          <span className="pvs-v7-chip" data-tone="ok">
-                            {card.doneLabel}
-                          </span>
-                        ) : (
-                          <span className="pvs-v7-chip" data-tone={card.prereqs.some((pre) => pre.tone === 'warn') ? 'warn' : undefined}>
-                            {card.prereqs.some((pre) => pre.tone === 'warn') ? t('v8.kit.needs') : t('builder.kit.ready')}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {!canCreate && <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
-              </>
-            )}
+            <Crumbs items={crumbs} label={t('v9.crumbs')} />
+            <PillNav items={pills} current={page} onSelect={(id) => go(id as Page)} label={t('v8.menu.builder')} testId="builder-menu" />
           </Stack>
         </div>
 
-        <Sheet show={openCard !== null && canCreate} title={openCard?.title ?? ''} onDismiss={() => setOpen(null)} actions={<Button onClick={() => setOpen(null)} data-testid="builder-sheet-close">{t('builder.kit.close')}</Button>} data-testid="builder-sheet">
-          {openCard !== null && (
+        {openCard !== null ? (
+          <KitPage card={openCard} canCreate={canCreate} onBack={() => setOpen(null)} />
+        ) : page === 'home' ? (
+          <Stack gap="section" data-testid="builder-home">
             <Stack gap="group">
-              <Text className="pvs-v7-kit__product">{openCard.product}</Text>
-              <Text className="pvs-caption">
-                {openCard.why} · {openCard.cost}
-              </Text>
-              {openCard.prereqs.length > 0 && (
-                <div className="pvs-v7-kit__pre">
-                  {openCard.prereqs.map((pre) => (
-                    <span key={pre.label} className="pvs-v7-chip" data-tone={pre.tone}>
-                      {pre.tone === 'ok' ? '✓ ' : pre.tone === 'warn' ? '! ' : ''}
-                      {pre.label}
-                    </span>
-                  ))}
-                  {openCard.prereqs.some((pre) => pre.tone === 'warn') && (
-                    <Link as={RouterLink} to="/settings?tab=plan">
-                      {t('v7.pre.fix')}
-                    </Link>
+              <div className="pvs-v9-title">
+                <div>
+                  <Heading level={3} as="h2">
+                    {t('v9.home.title')}
+                  </Heading>
+                  <Text className="pvs-caption">{t('v9.home.body')}</Text>
+                </div>
+                <div className="pvs-v9-logo" data-testid="builder-logo">
+                  {logoSrc === null ? (
+                    <Text className="pvs-caption">
+                      {t('builder.logo.none')}{' '}
+                      <Link as={RouterLink} to="/settings">
+                        {t('builder.logo.toSettings')}
+                      </Link>
+                    </Text>
+                  ) : (
+                    <>
+                      <img src={logoSrc} alt={customer === '' ? t('builder.logo.alt') : customer} />
+                      <Checkbox value={includeLogo} onChange={(value) => setIncludeLogo(value === true)} data-testid="builder-logo-include">
+                        {t('v8.logo.include')}
+                      </Checkbox>
+                    </>
                   )}
                 </div>
-              )}
-              {openCard.render()}
+              </div>
+              <HomeKpis
+                done={done}
+                tracked={tracked}
+                dashboards={SPECIALTY_IDS.filter((id) => pocPlan.specialtyDashboards?.[id] !== undefined).length}
+                packDone={STARTER_PACK.every((id) => pocPlan.specialtyDashboards?.[id] !== undefined)}
+                slos={(pocPlan.slos ?? []).length}
+                workflows={cards.filter((card) => card.feature === 'workflows').length}
+                email={access.identity.email !== ''}
+                monitors={(pocPlan.monitors ?? []).length}
+                url={parameters.customerUrl.trim() !== ''}
+                guardians={(pocPlan.guardians ?? []).length}
+                onGo={go}
+              />
             </Stack>
-          )}
-        </Sheet>
+            <Stack gap="group" data-testid="builder-next">
+              <div className="pvs-v9-title">
+                <div>
+                  <Heading level={4} as="h3">
+                    {t('v9.next.title')}
+                  </Heading>
+                  <Text className="pvs-caption">{t('v9.next.caption')}</Text>
+                </div>
+              </div>
+              {next === null ? (
+                <Text className="pvs-caption">{t('v8.next.none')}</Text>
+              ) : (
+                <ul className="pvs-v9-cards">{path.slice(0, 3).map((card, index) => kitCardView(card, index === 0, true))}</ul>
+              )}
+            </Stack>
+            {!canCreate && <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
+          </Stack>
+        ) : page === 'inventory' ? (
+          <Stack gap="group" data-feature="inventory">
+            <FeatureTitle feature="inventory" count={register.length} />
+            <Inventory register={register} canCreate={canCreate} />
+          </Stack>
+        ) : (
+          <FeaturePage
+            feature={page}
+            cards={cards.filter((card) => card.feature === page)}
+            canCreate={canCreate}
+            view={view}
+            onView={setView}
+            query={query}
+            onQuery={setQuery}
+            filter={filter}
+            onFilter={setFilter}
+            nextKey={next?.key ?? null}
+            render={kitCardView}
+            onOpen={openKit}
+          />
+        )}
       </Stack>
     </DashboardLogoContext.Provider>
+  );
+};
+
+/** The title of a feature page: its name, where the customer sees what it creates, and how many kits it holds. */
+const FeatureTitle = ({ feature, count }: { feature: Feature; count: number }) => {
+  const { t, formatNumber } = useTranslation();
+  const Icon = FEATURE_ICON[feature];
+  return (
+    <div className="pvs-v9-title" data-feature={feature}>
+      <div>
+        <Heading level={3} as="h2">
+          <span className="pvs-v9-pill__icon" aria-hidden="true" style={{ marginRight: 8, verticalAlign: 'middle' }}>
+            <Icon />
+          </span>
+          {t(`v8.feature.${feature}` as StringKey)}
+        </Heading>
+        <Text className="pvs-caption">
+          {t(`v8.where.${feature}` as StringKey)}
+          {feature === 'inventory' ? '' : ` · ${t('v9.kits', { n: formatNumber(count) })}`}
+        </Text>
+      </div>
+    </div>
+  );
+};
+
+/** v9: the six figures of the overview — each measured from the PoC plan, each opening its page. */
+const HomeKpis = (props: {
+  done: number;
+  tracked: number;
+  dashboards: number;
+  packDone: boolean;
+  slos: number;
+  workflows: number;
+  email: boolean;
+  monitors: number;
+  url: boolean;
+  guardians: number;
+  onGo: (page: Page) => void;
+}) => {
+  const { t, formatNumber } = useTranslation();
+  const n = formatNumber;
+  const items: { id: Page; label: string; icon: React.ComponentType; value: number; unit: string; chip?: { tone: Tone; label: string }; bar?: number; go: string }[] = [
+    { id: 'inventory', label: t('v9.kpi.items'), icon: CheckmarkIcon, value: props.done, unit: t('v9.kpi.of', { total: n(props.tracked) }), bar: props.tracked, go: t('v9.kpi.inventory') },
+    {
+      id: 'dashboards',
+      label: t('v8.feature.dashboards'),
+      icon: ChartCollectionIcon,
+      value: props.dashboards,
+      unit: t('v9.kpi.of', { total: n(SPECIALTY_IDS.length) }),
+      chip: props.packDone ? { tone: 'ok', label: t('v9.kpi.packDone') } : undefined,
+      bar: SPECIALTY_IDS.length,
+      go: t('v9.kpi.open', { name: t('v8.feature.dashboards') }),
+    },
+    { id: 'slos', label: t('v8.feature.slos'), icon: ServiceLevelObjectivesIcon, value: props.slos, unit: t('v9.kpi.measuring'), go: t('v9.kpi.open', { name: t('v8.feature.slos') }) },
+    {
+      id: 'workflows',
+      label: t('v8.feature.workflows'),
+      icon: AutomationsSignetIcon,
+      value: props.workflows,
+      unit: t('v9.kpi.toWorkflows'),
+      chip: props.email ? undefined : { tone: 'warn', label: t('v9.kpi.noEmail') },
+      go: t('v9.kpi.open', { name: t('v8.feature.workflows') }),
+    },
+    {
+      id: 'synthetic',
+      label: t('v9.kpi.monitors'),
+      icon: SyntheticMonitoringSignetIcon,
+      value: props.monitors,
+      unit: t('v9.kpi.monitorsUnit'),
+      chip: props.url ? undefined : { tone: 'warn', label: t('v9.kpi.noUrl') },
+      go: t('v9.kpi.open', { name: t('v8.feature.synthetic') }),
+    },
+    { id: 'guardian', label: t('v9.kpi.guardians'), icon: SiteReliabilitySignetIcon, value: props.guardians, unit: t('v9.kpi.of', { total: n(5) }), bar: 5, go: t('v9.kpi.open', { name: t('v9.kpi.guardians') }) },
+  ];
+  return (
+    <ul className="pvs-v9-kpis" data-testid="builder-summary" aria-label={t('builder.count', { n: n(props.done), total: n(props.tracked) })}>
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <li key={item.id} className="pvs-v9-kpi" data-feature={item.id === 'inventory' ? undefined : item.id} data-testid={`builder-kpi-${item.id}`}>
+            <span className="pvs-v9-kpi__label">
+              <Icon />
+              {item.label}
+            </span>
+            <span className="pvs-v9-kpi__value">
+              <span>
+                <b>{n(item.value)}</b>
+                <span className="pvs-v9-kpi__unit">{item.unit}</span>
+              </span>
+              {item.chip !== undefined && (
+                <span className="pvs-v7-chip" data-tone={item.chip.tone}>
+                  {item.chip.label}
+                </span>
+              )}
+            </span>
+            {item.bar !== undefined && <Bar n={item.value} total={item.bar} label={`${item.label}: ${n(item.value)} ${item.unit}`} />}
+            <span className="pvs-v9-kpi__foot">
+              <Button variant="default" onClick={() => props.onGo(item.id)} data-testid={`builder-go-${item.id}`}>
+                {item.go}
+                <Button.Suffix>
+                  <ArrowRightIcon />
+                </Button.Suffix>
+              </Button>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
+/** v9: one kit as a card — its icon, what it is for, its state and the button to its own page. */
+const KitCardView = ({ card, isNext, onHome, onOpen }: { card: KitCard; isNext: boolean; onHome: boolean; onOpen: () => void }) => {
+  const { t } = useTranslation();
+  const Icon = FEATURE_ICON[card.feature];
+  const needs = card.prereqs.some((pre) => pre.tone === 'warn');
+  const id = card.key.startsWith('dash-') ? card.key.slice(5) : card.key;
+  return (
+    <li data-testid={onHome ? `builder-path-${id}` : `builder-kit-${id}`}>
+      <div className="pvs-v9-card" data-feature={card.feature} data-created={card.done ? 'true' : 'false'} data-next={isNext ? 'true' : undefined}>
+        <div className="pvs-v9-card__top">
+          <b>{card.title}</b>
+          <span className="pvs-v9-icon" aria-hidden="true">
+            <Icon />
+          </span>
+        </div>
+        <span className="pvs-v9-card__why">{card.why}</span>
+        <span className="pvs-v9-card__meta">
+          <span>{card.product}</span>
+          {card.done ? (
+            <span className="pvs-v7-chip" data-tone="ok">
+              {card.doneLabel}
+            </span>
+          ) : (
+            <span className="pvs-v7-chip" data-tone={needs ? 'warn' : isNext ? 'edge' : undefined}>
+              {needs ? t('v8.kit.needs') : isNext ? t('v7.path.next') : t('builder.kit.ready')}
+            </span>
+          )}
+        </span>
+        <span className="pvs-v9-card__go">
+          <Button
+            variant={isNext ? 'accent' : 'emphasized'}
+            color={isNext ? 'primary' : 'neutral'}
+            onClick={onOpen}
+            data-testid={isNext && onHome ? 'builder-next-open' : onHome ? `builder-path-open-${id}` : card.key.startsWith('dash-') ? `builder-details-${id}` : `builder-open-${id}`}
+          >
+            {card.done ? t('v9.kit.update') : t('v9.kit.see')}
+          </Button>
+        </span>
+      </div>
+    </li>
+  );
+};
+
+/** v9: a feature's page — cards or a list, a search and the state, the starter pack on the dashboards. */
+const FeaturePage = (props: {
+  feature: Exclude<Feature, 'inventory'>;
+  cards: KitCard[];
+  canCreate: boolean;
+  view: View;
+  onView: (view: View) => void;
+  query: string;
+  onQuery: (query: string) => void;
+  filter: StateFilter;
+  onFilter: (filter: StateFilter) => void;
+  nextKey: string | null;
+  render: (card: KitCard, isNext?: boolean) => React.ReactNode;
+  onOpen: (key: string) => void;
+}) => {
+  const { t } = useTranslation();
+  const q = props.query.trim().toLowerCase();
+  const shown = props.cards.filter(
+    (card) =>
+      (props.filter === 'all' || (props.filter === 'created') === card.done) &&
+      (q === '' || `${card.title} ${card.why} ${card.product}`.toLowerCase().includes(q)),
+  );
+  const Icon = FEATURE_ICON[props.feature];
+  return (
+    <Stack gap="group" data-feature={props.feature} data-testid={`builder-page-${props.feature}`}>
+      <FeatureTitle feature={props.feature} count={props.cards.length} />
+      {props.feature === 'dashboards' && props.canCreate && <StarterPack />}
+      <div className="pvs-v9-tools">
+        <ToggleButtonGroup name="pvs-builder-view" value={props.view} onChange={(value: string) => props.onView(value as View)} aria-label={t('v9.view.aria')} data-testid="builder-view">
+          <ToggleButtonGroup.Item value="cards">{t('v9.view.cards')}</ToggleButtonGroup.Item>
+          <ToggleButtonGroup.Item value="list">{t('v9.view.list')}</ToggleButtonGroup.Item>
+        </ToggleButtonGroup>
+        <span className="pvs-v9-tools__search">
+          <TextInput value={props.query} onChange={(value) => props.onQuery(value.slice(0, 60))} placeholder={t('v9.search')} aria-label={t('v9.search')} data-testid="builder-search" />
+        </span>
+        <span className="pvs-v9-tools__grow" />
+        <ToggleButtonGroup name="pvs-builder-filter" value={props.filter} onChange={(value: string) => props.onFilter(value as StateFilter)} aria-label={t('v9.filter.aria')} data-testid="builder-filter">
+          <ToggleButtonGroup.Item value="all">{t('v9.filter.all')}</ToggleButtonGroup.Item>
+          <ToggleButtonGroup.Item value="created">{t('v9.filter.created')}</ToggleButtonGroup.Item>
+          <ToggleButtonGroup.Item value="todo">{t('v9.filter.todo')}</ToggleButtonGroup.Item>
+        </ToggleButtonGroup>
+      </div>
+      {shown.length === 0 ? (
+        <Text className="pvs-caption">{q === '' ? t('v9.filter.none') : t('v9.search.none', { q: props.query.trim() })}</Text>
+      ) : props.view === 'cards' ? (
+        <ul className="pvs-v9-cards" data-feature={props.feature}>
+          {shown.map((card) => props.render(card, card.key === props.nextKey))}
+        </ul>
+      ) : (
+        <table className="pvs-v9-list" data-testid="builder-list">
+          <thead>
+            <tr>
+              <th scope="col">{t('v9.list.kit')}</th>
+              <th scope="col">{t('v9.kit.product')}</th>
+              <th scope="col">{t('v9.list.state')}</th>
+              <th scope="col">
+                <span className="pvs-sr-only">{t('v9.list.open')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((card) => {
+              const id = card.key.startsWith('dash-') ? card.key.slice(5) : card.key;
+              const needs = card.prereqs.some((pre) => pre.tone === 'warn');
+              return (
+                <tr key={card.key} data-testid={`builder-row-${id}`}>
+                  <td>
+                    <span className="pvs-v9-list__name" data-feature={card.feature}>
+                      <span className="pvs-v9-icon" aria-hidden="true">
+                        <Icon />
+                      </span>
+                      <span>
+                        <b>{card.title}</b>
+                        <small>{card.why}</small>
+                      </span>
+                    </span>
+                  </td>
+                  <td>{card.product}</td>
+                  <td>
+                    <span className="pvs-v7-chip" data-tone={card.done ? 'ok' : needs ? 'warn' : undefined}>
+                      {card.done ? card.doneLabel : needs ? t('v8.kit.needs') : t('builder.kit.ready')}
+                    </span>
+                  </td>
+                  <td>
+                    <Button variant="default" onClick={() => props.onOpen(card.key)} data-testid={`builder-row-open-${id}`}>
+                      {card.done ? t('v9.kit.update') : t('v9.kit.see')}
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {!props.canCreate && <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
+    </Stack>
+  );
+};
+
+/** v9: a kit on a page of its own (it opened in a side panel until 3.8.6) — its form, and beside it what it is. */
+const KitPage = ({ card, canCreate, onBack }: { card: KitCard; canCreate: boolean; onBack: () => void }) => {
+  const { t } = useTranslation();
+  const Icon = FEATURE_ICON[card.feature];
+  const needs = card.prereqs.some((pre) => pre.tone === 'warn');
+  return (
+    <Stack gap="group" data-testid="builder-kit-page" data-kit={card.key} data-feature={card.feature}>
+      <div className="pvs-v9-title">
+        <div>
+          <Heading level={3} as="h2">
+            <span className="pvs-v9-pill__icon" aria-hidden="true" style={{ marginRight: 8, verticalAlign: 'middle' }}>
+              <Icon />
+            </span>
+            {card.title}
+          </Heading>
+          <Text className="pvs-caption">{card.why}</Text>
+        </div>
+        <Button variant="default" onClick={onBack} data-testid="builder-sheet-close">
+          <Button.Prefix>
+            <ArrowLeftIcon />
+          </Button.Prefix>
+          {t('v9.kit.back', { name: t(`v8.feature.${card.feature}` as StringKey) })}
+        </Button>
+      </div>
+      <div className="pvs-v9-page">
+        <div className="pvs-v9-page__main">{canCreate ? card.render() : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}</div>
+        <aside className="pvs-v9-side" aria-label={t('v9.kit.about')} data-testid="builder-kit-about">
+          <div className="pvs-v9-box">
+            <Text>
+              <strong>{t('v9.kit.about')}</strong>
+            </Text>
+            <dl>
+              <dt>{t('v9.kit.product')}</dt>
+              <dd className="pvs-v7-kit__product">{card.product}</dd>
+              <dt>{t('v9.kit.reads')}</dt>
+              <dd>{card.cost}</dd>
+              <dt>{t('v9.kit.where')}</dt>
+              <dd>{t(`v8.where.${card.feature}` as StringKey)}</dd>
+              <dt>{t('v9.list.state')}</dt>
+              <dd>
+                <span className="pvs-v7-chip" data-tone={card.done ? 'ok' : needs ? 'warn' : undefined}>
+                  {card.done ? card.doneLabel : needs ? t('v8.kit.needs') : t('builder.kit.ready')}
+                </span>
+              </dd>
+            </dl>
+          </div>
+          <div className="pvs-v9-box">
+            <Text>
+              <strong>{t('v9.kit.pre')}</strong>
+            </Text>
+            {card.prereqs.length === 0 ? (
+              <Text className="pvs-caption">{t('v9.kit.preNone')}</Text>
+            ) : (
+              <div className="pvs-v9-chips">
+                {card.prereqs.map((pre) => (
+                  <span key={pre.label} className="pvs-v7-chip" data-tone={pre.tone}>
+                    {pre.tone === 'ok' ? '✓ ' : pre.tone === 'warn' ? '! ' : ''}
+                    {pre.label}
+                  </span>
+                ))}
+              </div>
+            )}
+            {needs && (
+              <Link as={RouterLink} to="/settings?tab=plan">
+                {t('v7.pre.fix')}
+              </Link>
+            )}
+          </div>
+        </aside>
+      </div>
+    </Stack>
   );
 };
 
@@ -437,6 +766,7 @@ const Inventory = ({ register, canCreate }: { register: CreatedItem[]; canCreate
         </Heading>
         <Paragraph className="pvs-prose">{t('builder.ledger.body')}</Paragraph>
       </Stack>
+      {canCreate && register.length > 0 && <CleanupPanel />}
       {register.length === 0 ? (
         <Text className="pvs-muted">{t('builder.ledger.none')}</Text>
       ) : (
@@ -465,7 +795,7 @@ const Inventory = ({ register, canCreate }: { register: CreatedItem[]; canCreate
           ))}
         </ol>
       )}
-      {canCreate && <CleanupPanel />}
+      {canCreate && register.length === 0 && <CleanupPanel />}
       <Text className="pvs-caption">{t('builder.ledger.next')}</Text>
     </Stack>
   );

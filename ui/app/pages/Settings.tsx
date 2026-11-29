@@ -5,6 +5,7 @@ import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
 import { Checkbox, NumberInputV2, TextArea, TextInput } from '@dynatrace/strato-components/forms';
 import { Divider } from '@dynatrace/strato-components/layouts';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
+import { ArrowLeftIcon } from '@dynatrace/strato-icons';
 
 import { AccessSettings } from '../components/AccessSettings';
 import { NewPocPanel, PersistenceNotice } from '../components/PersistenceNotice';
@@ -35,7 +36,8 @@ import { BudgetSettings } from '../features/consumption/ConsumptionLayers';
 import { normaliseRateCard } from '../models/licensing';
 import { type ReadinessItem } from '../engine/chart/ReadinessList';
 import { STEP_LABEL, useReadiness, type ReadinessKey } from '../features/setup/readiness';
-import { CustomerPreview, railSteps, SettingsRail, stepState, type RailStep } from '../features/v7/SettingsRail';
+import { CustomerPreview, railSteps, ReadinessBadge, SettingsOverview, SettingsRail, stepState, ToolCards, TOOLS, type RailStep, type SettingsPage } from '../features/v7/SettingsRail';
+import { Crumbs, type Crumb } from '../features/v9/PillNav';
 import '../features/v8/v8.css';
 import { PartnerTour } from '../features/v7/PartnerTour';
 import '../features/v7/v7.css';
@@ -101,8 +103,11 @@ function logoRejection(file: File, fallbackReason: string, t: Translation['t']):
  */
 // 3.7.7: the wizard opens the tab where each readiness step is done.
 // 3.8.5 (v7-A): the preparation rail's steps and tools; the old tab names still open their step.
-type SettingsStep = RailStep;
+// 3.8.7 (v9): the overview opens first; the tools have a page of their own.
+type SettingsStep = SettingsPage;
 const SETTINGS_STEP_OF: Readonly<Record<string, SettingsStep>> = {
+  overview: 'overview',
+  tools: 'tools',
   customer: 'customer',
   plan: 'plan',
   automation: 'automation',
@@ -118,7 +123,7 @@ const SETTINGS_STEP_OF: Readonly<Record<string, SettingsStep>> = {
 };
 
 /** 3.8.5 (v7-A): a step of the rail — kept mounted, as the tabs were, so every draft survives a step change. */
-const RailSection = ({ id, step, children }: { id: RailStep; step: RailStep; children: React.ReactNode }) => (
+const RailSection = ({ id, step, children }: { id: RailStep; step: SettingsStep; children: React.ReactNode }) => (
   <div hidden={id !== step} data-step={id}>
     {children}
   </div>
@@ -132,9 +137,10 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const access = useAccess();
   const [step, setStep] = useState<SettingsStep>(() => {
     const tab = new URLSearchParams(window.location.search).get('tab') ?? '';
-    return SETTINGS_STEP_OF[tab] ?? 'customer';
+    return SETTINGS_STEP_OF[tab] ?? 'overview';
   });
   const appVersion = installedVersion();
+  const topRef = useRef<HTMLDivElement>(null);
 
   const [customerName, setCustomerName] = useState(parameters.customerName);
   const [engagementName, setEngagementName] = useState(parameters.engagementName);
@@ -339,12 +345,21 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const readiness: ReadinessItem[] = prepared.steps.map((step) => ({ key: step.key, label: t(STEP_LABEL[step.key]), where: t(STEP_WHERE[step.key]), done: step.done }));
   // 3.8.6 (v8.7): the step panel's header and footer follow the menu's order.
   const steps = railSteps(access);
-  const stepIndex = steps.indexOf(step);
-  const nextStep = stepIndex >= 0 && stepIndex < steps.length - 1 ? steps[stepIndex + 1] : null;
-  const current = stepIndex >= 0 ? stepState(step, readiness) : { state: 'optional' as const, open: 0 };
+  const stepIndex = steps.indexOf(step as RailStep);
+  const nextStep: RailStep | null = stepIndex >= 0 && stepIndex < steps.length - 1 ? (steps[stepIndex + 1] ?? null) : null;
+  const current = stepIndex >= 0 ? stepState(step as RailStep, readiness) : { state: 'optional' as const, open: 0 };
   const stepTitleKey: StringKey =
     stepIndex >= 0 ? (`v7.set.step.${step}` as StringKey) : (`v7.set.tool.${step === 'assumptions' ? 'assumptions' : step === 'budget' ? 'budget' : 'move'}` as StringKey);
   const canSave = rateIsValid && downtimeIsValid && planValid;
+  const isTool = TOOLS.includes(step as RailStep);
+  const prevPage: SettingsStep = isTool ? 'tools' : stepIndex > 0 ? (steps[stepIndex - 1] as SettingsStep) : 'overview';
+  const goTo = (target: SettingsStep) => {
+    setStep(target);
+    topRef.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const crumbs: Crumb[] = [{ label: t('nav.settings'), onClick: step === 'overview' ? undefined : () => goTo('overview'), testId: 'settings-crumb-home' }];
+  if (isTool) crumbs.push({ label: t('v7.set.tools'), onClick: () => goTo('tools'), testId: 'settings-crumb-tools' });
+  if (step !== 'overview') crumbs.push({ label: step === 'tools' ? t('v7.set.tools') : t(stepTitleKey) });
 
   return (
     <Stack gap="section">
@@ -365,11 +380,24 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
 
       <PartnerTour page="settings" />
 
-      {/* 3.2.6: `/settings?tab=plan` opens the PoC plan (the Timeline's "open Settings" lands there). */}
-      <div className="pvs-v8-bld">
-        <SettingsRail step={step} onStep={setStep} readiness={readiness} />
-        <div className="pvs-v8-panel" data-testid="settings-panel" data-step={step}>
-        <div className="pvs-v8-panel__head">
+      {/* 3.2.6: `/settings?tab=plan` opens the PoC plan (the Timeline's "open Settings" lands there). 3.8.7 (v9): the pill
+          menu on top — the overview, the five steps and the tools —, each a whole page. */}
+      <div ref={topRef}>
+      <Stack gap="group">
+        <div className="pvs-v9-headrow">
+          <Crumbs items={crumbs} label={t('v9.crumbs')} />
+          <ReadinessBadge readiness={readiness} />
+        </div>
+        <SettingsRail step={step} onStep={goTo} readiness={readiness} />
+      </Stack>
+      </div>
+
+      {step === 'overview' && <SettingsOverview readiness={readiness} onStep={goTo} />}
+      {step === 'tools' && <ToolCards onStep={goTo} prefix="settings-step" />}
+
+      <div hidden={step === 'overview' || step === 'tools'} data-testid="settings-panel" data-step={step}>
+      <Stack gap="group">
+        <div className="pvs-v9-title">
           <div>
             <Text className="pvs-caption">{stepIndex >= 0 ? t('v8.set.stepOf', { n: formatNumber(stepIndex + 1), total: formatNumber(steps.length) }) : t('v8.set.tool')}</Text>
             <Heading level={3} as="h2">
@@ -377,24 +405,13 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
             </Heading>
           </div>
           {stepIndex >= 0 && (
-            <span className="pvs-v8-nav__n" data-tone={current.state === 'done' ? 'ok' : current.state === 'todo' ? 'warn' : undefined}>
+            <span className="pvs-v7-chip" data-tone={current.state === 'done' ? 'ok' : current.state === 'todo' ? 'warn' : undefined}>
               {current.state === 'done' ? t('v7.set.state.ready') : current.state === 'todo' ? t('v7.set.state.todo', { n: formatNumber(current.open) }) : t('v7.set.state.optional')}
             </span>
           )}
         </div>
-        <div className="pvs-v8-panel__body pvs-v7-set__main">
-        {(step === 'customer' || step === 'plan') && (
-          <CustomerPreview
-            name={customerName}
-            engagement={engagementName}
-            scope={scopeDescription}
-            logo={logo}
-            brandTone={brandTone}
-            startDate={planDraft.startDate}
-            endDate={planDraft.endDate}
-            criteria={planDraft.criteria.length}
-          />
-        )}
+        <div className="pvs-v9-page">
+        <div className="pvs-v9-page__main pvs-v7-set__main">
         {/* ------------------------------------------------ customer identity */}
         <RailSection id="customer" step={step}>
           <Panel pad="roomy">
@@ -945,13 +962,45 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
           </Stack>
         </RailSection>
         </div>
-        {/* One Apply/Discard for the whole page, on every step. 3.8.6 (v8.7): the panel's footer — the previous step, save,
-            discard, and save and go to the next step. */}
-        <div className="pvs-v8-panel__foot pvs-v7-savebar" data-dirty={anyDirty ? 'true' : 'false'} data-testid="settings-savebar">
-          <Button variant="default" disabled={stepIndex <= 0} onClick={() => stepIndex > 0 && setStep(steps[stepIndex - 1] as SettingsStep)} data-testid="settings-prev">
-            {t('v8.set.prev')}
-          </Button>
-          <Text className="pvs-caption pvs-v8-grow" title={t('settings.independent')}>
+        <aside className="pvs-v9-side" aria-label={t('v9.set.side')}>
+          {(step === 'customer' || step === 'plan') && (
+            <CustomerPreview
+              name={customerName}
+              engagement={engagementName}
+              scope={scopeDescription}
+              logo={logo}
+              brandTone={brandTone}
+              startDate={planDraft.startDate}
+              endDate={planDraft.endDate}
+              criteria={planDraft.criteria.length}
+            />
+          )}
+          {step !== 'overview' && step !== 'tools' && (
+            <div className="pvs-v9-box" data-testid="settings-why">
+              <Text>
+                <strong>{t('v9.set.why')}</strong>
+              </Text>
+              <Text className="pvs-caption">{t(`v9.set.why.${step}` as StringKey)}</Text>
+            </div>
+          )}
+        </aside>
+        </div>
+      </Stack>
+      </div>
+
+      {/* One Apply/Discard for the whole page. 3.8.7 (v9): a bar at the bottom of every step and tool — the previous page,
+          discard, save, and save and go to the next step —, and on the overview only when something is unsaved. */}
+      {(anyDirty || (step !== 'overview' && step !== 'tools')) && (
+        <div className="pvs-v9-savebar" data-dirty={anyDirty ? 'true' : 'false'} data-testid="settings-savebar">
+          {step !== 'overview' && step !== 'tools' && (
+            <Button variant="default" onClick={() => goTo(prevPage)} data-testid="settings-prev">
+              <Button.Prefix>
+                <ArrowLeftIcon />
+              </Button.Prefix>
+              {prevPage === 'overview' ? t('v9.home') : prevPage === 'tools' ? t('v7.set.tools') : t(`v7.set.step.${prevPage}` as StringKey)}
+            </Button>
+          )}
+          <Text className="pvs-caption pvs-v9-savebar__grow" title={t('settings.independent')}>
             {anyDirty ? t('v7.set.unsaved') : t('settings.willSave.neutral')}
             {anyDirty && access.commercialVisible && (parsedRate !== null || parsedDowntime !== null)
               ? ` · ${t('settings.willSave', {
@@ -984,18 +1033,15 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               disabled={anyDirty && !canSave}
               onClick={() => {
                 if (anyDirty) applyAll();
-                setStep(nextStep as SettingsStep);
+                if (nextStep !== null) goTo(nextStep);
               }}
               data-testid="settings-next"
             >
-              {anyDirty ? t('v8.set.saveNext', { n: formatNumber(stepIndex + 2) }) : t('v8.set.next', { n: formatNumber(stepIndex + 2) })}
+              {t(anyDirty ? 'v9.set.saveNext' : 'v9.set.next', { name: t(`v7.set.step.${nextStep}` as StringKey) })}
             </Button>
           )}
         </div>
-      </div>
-
-      </div>
-
+      )}
     </Stack>
   );
 };

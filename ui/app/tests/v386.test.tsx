@@ -137,21 +137,20 @@ describe('the road of the PoC', () => {
 describe('the PoC Builder and Settings with one side menu (v8.7)', () => {
   it('finds the kits by the Dynatrace feature, with the platform icons', () => {
     const builder = source('ui/app/pages/PocBuilder.tsx');
-    expect(builder).toContain('data-testid={`builder-feature-${item}`}');
+    // 3.8.7 (v9): the features moved from the side menu to the pill menu on top; the test ids and the icons stayed.
+    expect(builder).toContain('testId: `builder-feature-${item}`');
     for (const icon of ['ChartCollectionIcon', 'DocumentStackIcon', 'ServiceLevelObjectivesIcon', 'AutomationsSignetIcon', 'SyntheticMonitoringSignetIcon', 'DynatraceIntelligenceSignetIcon', 'SiteReliabilitySignetIcon', 'FlowIcon', 'ListIcon']) {
       expect(builder).toContain(icon);
     }
     expect(builder).not.toContain('pvs-v7-missions');
   });
 
-  it('opens the Settings step beside the menu, in a panel with the previous step, save and save-and-next', () => {
+  it('keeps the previous step, save and save-and-next on a Settings step', () => {
     const settings = source('ui/app/pages/Settings.tsx');
-    expect(settings).toContain('className="pvs-v8-bld"');
     expect(settings).toContain('data-testid="settings-panel"');
     expect(settings).toContain('data-testid="settings-prev"');
     expect(settings).toContain('data-testid="settings-next"');
     expect(settings).toContain('data-testid="settings-apply-all"');
-    expect(source('ui/app/features/v7/SettingsRail.tsx')).toContain('className="pvs-v8-nav"');
     expect(translate('v8.set.saveNext', 'pt-BR', { n: '4' })).toBe('Salvar e ir para o passo 4 →');
   });
 });
@@ -189,7 +188,7 @@ describe('the rest of the validation', () => {
   });
 
   it('opens What’s new on 3.8.6 and keeps ten', () => {
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i128', published: '2026-11-28' });
+    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i128', published: '2026-11-28' }); // 3.8.7 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     expect(translate('help.whatsNew.i128', 'pt-BR')).toMatch(/^3\.8\.6 — A correção da 3\.8\.5/);
     expect(textFor('help.whatsNew.i128', 'es')).toMatch(/^3\.8\.6 — /);

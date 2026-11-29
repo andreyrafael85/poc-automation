@@ -132,7 +132,8 @@ const KIT_FEATURE = {
   http: 'synthetic',
   pipeline: 'openpipeline',
 };
-/** 3.8.5 (v7): the PoC Builder's kits open in a side panel; since 3.8.6 from the feature menu (the first argument is kept for the callers). */
+/** 3.8.5 (v7): the PoC Builder's kits open in a side panel; since 3.8.6 from the feature menu (the first argument is kept for the callers).
+ * 3.8.7 (v9): the feature is a pill on top and the kit a page of its own; its "Back" button keeps the id `builder-sheet-close`. */
 async function openKit(page, _mission, key) {
   // Wait for the page to settle (the menu is drawn once the plan is read) before the first click.
   await page.getByTestId('builder-menu').waitFor({ timeout: 15000 });
@@ -1131,19 +1132,59 @@ async function runStates({ browser, base }) {
       url: { state: 'seeded' },
       run: async (page) => {
         await page.getByTestId('settings-ready').waitFor({ timeout: 15000 });
+        // 3.8.7 (v9): the pill menu — the overview, the five steps and the tools —, and the overview's step cards.
         const steps = await page.locator('[data-testid^="settings-step-"]').count();
+        const cards = await page.locator('[data-testid^="settings-card-"]').count();
+        await page.getByTestId('settings-card-customer').click({ timeout: 8000 });
         const preview = await page.getByTestId('settings-preview').count();
         const swatches = await page.locator('[data-testid^="settings-brand-"]').count();
         await page.getByTestId('settings-step-automation').click({ timeout: 8000 });
         const su = await page.getByTestId('settings-service-user').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+        await page.getByTestId('settings-step-tools').click({ timeout: 8000 });
         await page.getByTestId('settings-step-budget').click({ timeout: 8000 });
         const budget = await page.getByTestId('settings-budget').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         await page.getByTestId('settings-step-customer').click({ timeout: 8000 });
         await page.getByTestId('settings-brand-orange').click({ timeout: 8000 });
         const dirty = (await page.getByTestId('settings-savebar').getAttribute('data-dirty')) === 'true';
         await page.getByTestId('settings-discard').click({ timeout: 8000 });
-        const ok = steps >= 8 && preview === 1 && swatches >= 10 && su && budget && dirty;
-        return { ok, note: `rail entries: ${steps}; preview: ${preview}; swatches: ${swatches}; automation step: ${su}; budget: ${budget}; save bar dirty after a change: ${dirty}; discarded` };
+        const ok = steps >= 7 && cards >= 7 && preview === 1 && swatches >= 10 && su && budget && dirty;
+        return { ok, note: `menu pills: ${steps}; overview cards: ${cards}; preview: ${preview}; swatches: ${swatches}; automation step: ${su}; budget: ${budget}; save bar dirty after a change: ${dirty}; discarded` };
+      },
+    },
+    // ---- 3.8.7 (v9): the PoC Builder's feature page as a list, a search, and a kit on a page of its own (nothing created) ----
+    {
+      name: 'builder-v9-pages',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 15000 });
+        await page.getByTestId('builder-page-dashboards').waitFor({ timeout: 8000 });
+        await page.getByTestId('builder-view').getByText('List').first().click({ timeout: 8000 });
+        const rows = await page.getByTestId('builder-list').locator('tbody tr').count();
+        await page.getByTestId('builder-search').locator('input').fill('Kubernetes', { timeout: 8000 });
+        const found = await page.getByTestId('builder-list').locator('tbody tr').count();
+        await page.getByTestId('builder-row-open-kubernetes').click({ timeout: 8000 });
+        const kitPage = (await page.getByTestId('builder-kit-page').getAttribute('data-kit', { timeout: 8000 })) ?? '';
+        const about = await page.getByTestId('builder-kit-about').count();
+        const crumbs = (await page.getByTestId('v9-crumbs').textContent()) ?? '';
+        const sheet = await page.getByTestId('builder-sheet').count();
+        return { ok: rows === 10 && found === 1 && kitPage === 'dash-kubernetes' && about === 1 && sheet === 0 && /Dashboards/.test(crumbs), note: `list rows: ${rows}; search "Kubernetes": ${found}; kit page: ${kitPage}; about: ${about}; crumbs "${crumbs}"; side panel: ${sheet}; nothing created` };
+      },
+    },
+    // ---- 3.8.7 (v9): Settings' tools on a page of their own, and a step's bar to the next step ----
+    {
+      name: 'settings-v9-tools',
+      route: '/settings',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('settings-overview').waitFor({ timeout: 15000 });
+        await page.getByTestId('settings-step-tools').click({ timeout: 8000 });
+        const tools = await page.getByTestId('settings-tools').locator('li').count();
+        await page.getByTestId('settings-step-assumptions').click({ timeout: 8000 });
+        const back = (await page.getByTestId('settings-prev').textContent({ timeout: 8000 })) ?? '';
+        await page.getByTestId('settings-step-plan').click({ timeout: 8000 });
+        const next = (await page.getByTestId('settings-next').textContent({ timeout: 8000 })) ?? '';
+        return { ok: tools >= 2 && /Tools/.test(back) && /→/.test(next), note: `tools: ${tools}; back: "${back}"; next: "${next}"` };
       },
     },
     // ---- 3.8.6 (v8.7): the road of the PoC — at most ten milestones, the kick-off first ----
@@ -1167,6 +1208,8 @@ async function runStates({ browser, base }) {
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
+        // 3.8.7 (v9): the Builder opens on its overview; the starter pack is on the Dashboards page.
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 15000 });
         await page.getByTestId('builder-pack').waitFor({ timeout: 15000 });
         const label = (await page.getByTestId('builder-pack-create').textContent({ timeout: 8000 })) ?? '';
         await page.getByTestId('builder-pack-create').click({ timeout: 8000 });
@@ -1230,16 +1273,20 @@ async function runStates({ browser, base }) {
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
+        // 3.8.7 (v9): the overview first — its six figures, the next steps and the logo —, then the Dashboards page.
+        await page.getByTestId('builder-summary').waitFor({ timeout: 15000 });
+        const figures = await page.getByTestId('builder-summary').locator('li').count();
+        const logo = await page.getByTestId('builder-logo').locator('img').count();
+        const path = (await page.getByTestId('builder-next').count()) + (await page.locator('[data-testid^="builder-feature-"]').count()) - 1;
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 8000 });
+        await page.getByTestId('builder-page-dashboards').waitFor({ timeout: 8000 });
         const kits = await page.locator('[data-testid^="builder-kit-"]').count();
-        // 3.8.6 (v8.7): the next step in the top line, the starter pack and the feature menu.
-        const path = await page.getByTestId('builder-next').count() + (await page.locator('[data-testid^="builder-feature-"]').count());
         const pack = await page.getByTestId('builder-pack').count();
         await page.getByTestId('builder-details-infra').click({ timeout: 8000 });
         const create = await page.getByTestId('dash3-create-infra').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-        const logo = await page.getByTestId('builder-logo').locator('img').count();
         await page.getByTestId('dash3-create-infra').scrollIntoViewIfNeeded().catch(() => undefined);
         // 3.8.6: ten dashboard cards (Cloud in place of Capacity) under Dashboards; the next step and nine features.
-        return { ok: kits === 10 && create && logo === 1 && path === 10 && pack === 1, note: `kits under Dashboards: ${kits}; next step + features: ${path}; starter pack: ${pack}; details open: ${create}; logo preview: ${logo}` };
+        return { ok: kits === 10 && create && logo === 1 && path === 10 && pack === 1 && figures === 6, note: `overview figures: ${figures}; kits under Dashboards: ${kits}; next steps + features: ${path}; starter pack: ${pack}; kit page open: ${create}; logo preview: ${logo}` };
       },
     },
     // ---- 3.6.9: the PoC Builder's SLO and workflow kits — their tabs, the services offered, the confirmations ----
@@ -1576,7 +1623,7 @@ async function runStates({ browser, base }) {
     },
     {
       name: 'persistence-seeded-settings',
-      route: '/settings',
+      route: '/settings?tab=customer', // 3.8.7 (v9): Settings opens on its overview; the customer's form is the first step
       url: { state: 'seeded' },
       run: async (page) => {
         const name = await page.getByRole('textbox', { name: /customer or organi[sz]ation|cliente ou organiza/i }).first().inputValue().catch(() => null);
@@ -1586,7 +1633,7 @@ async function runStates({ browser, base }) {
     },
     {
       name: 'persistence-survives-reload',
-      route: '/settings',
+      route: '/settings?tab=customer',
       url: { state: 'seeded' },
       run: async (page) => {
         const box = page.getByRole('textbox', { name: /customer or organi[sz]ation|cliente ou organiza/i }).first();
