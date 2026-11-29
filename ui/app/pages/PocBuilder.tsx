@@ -278,7 +278,16 @@ export const PocBuilder = () => {
         </div>
 
         {openCard !== null ? (
-          <KitPage card={openCard} canCreate={canCreate} onBack={() => setOpen(null)} />
+          <KitPage
+            card={openCard}
+            canCreate={canCreate}
+            onBack={() => setOpen(null)}
+            next={(() => {
+              const own = cards.filter((card) => card.feature === openCard.feature);
+              return own[own.indexOf(openCard) + 1] ?? null;
+            })()}
+            onNext={openKit}
+          />
         ) : page === 'home' ? (
           <Stack gap="section" data-testid="builder-home">
             <Stack gap="group">
@@ -615,7 +624,7 @@ const FeaturePage = (props: {
 };
 
 /** v9: a kit on a page of its own (it opened in a side panel until 3.8.6) — its form, and beside it what it is. */
-const KitPage = ({ card, canCreate, onBack }: { card: KitCard; canCreate: boolean; onBack: () => void }) => {
+const KitPage = ({ card, canCreate, onBack, next, onNext }: { card: KitCard; canCreate: boolean; onBack: () => void; next: KitCard | null; onNext: (key: string) => void }) => {
   const { t } = useTranslation();
   const Icon = FEATURE_ICON[card.feature];
   const needs = card.prereqs.some((pre) => pre.tone === 'warn');
@@ -631,12 +640,6 @@ const KitPage = ({ card, canCreate, onBack }: { card: KitCard; canCreate: boolea
           </Heading>
           <Text className="pvs-caption">{card.why}</Text>
         </div>
-        <Button variant="default" onClick={onBack} data-testid="builder-sheet-close">
-          <Button.Prefix>
-            <ArrowLeftIcon />
-          </Button.Prefix>
-          {t('v9.kit.back', { name: t(`v8.feature.${card.feature}` as StringKey) })}
-        </Button>
       </div>
       <div className="pvs-v9-page">
         <div className="pvs-v9-page__main">{canCreate ? card.render() : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}</div>
@@ -684,6 +687,24 @@ const KitPage = ({ card, canCreate, onBack }: { card: KitCard; canCreate: boolea
           </div>
         </aside>
       </div>
+      {/* 3.8.8 (the owner's validation of 3.8.7): the way back sits at the foot of the kit's page, where the app's page
+          pager was — back to the feature's page, and on to the feature's next kit. */}
+      <nav className="pvs-v9-foot" aria-label={t('v9.kit.footNav')} data-testid="builder-kit-foot">
+        <Button variant="default" onClick={onBack} data-testid="builder-sheet-close">
+          <Button.Prefix>
+            <ArrowLeftIcon />
+          </Button.Prefix>
+          {t('v9.kit.back', { name: t(`v8.feature.${card.feature}` as StringKey) })}
+        </Button>
+        {next !== null && (
+          <Button variant="default" onClick={() => onNext(next.key)} data-testid="builder-kit-next">
+            {t('v9.kit.next', { name: next.title })}
+            <Button.Suffix>
+              <ArrowRightIcon />
+            </Button.Suffix>
+          </Button>
+        )}
+      </nav>
     </Stack>
   );
 };

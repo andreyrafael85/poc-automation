@@ -54,6 +54,13 @@ export const v387Strings = {
   // ------------------------------------------------------------------ a kit's page
   'v9.kit.see': { en: 'See and create', 'pt-BR': 'Ver e criar', es: 'Ver y crear' },
   'v9.kit.update': { en: 'Open and update', 'pt-BR': 'Abrir e atualizar', es: 'Abrir y actualizar' },
+  'v9.kit.footNav': { en: 'Leave this kit', 'pt-BR': 'Sair deste kit', es: 'Salir de este kit' },
+  'v9.kit.next': { en: 'Next kit: {name}', 'pt-BR': 'Próximo kit: {name}', es: 'Siguiente kit: {name}' },
+  'help.whatsNew.i130': {
+    en: '3.8.8 — The fix of 3.8.7, from your validation: the PoC Builder\'s and Settings\' cards no longer cover the row below them — each takes the height of its own content, a row as tall as its tallest card. A kit\'s page has its way back at its foot, "Back to <feature>", beside "Next kit"; and the "Previous / Next" pager left the foot of the app\'s pages — the menu and each page\'s own ways back lead on.',
+    'pt-BR': '3.8.8 — A correção da 3.8.7, pela sua validação: os cartões do PoC Builder e das Configurações não cobrem mais a linha de baixo — cada um tem a altura do próprio conteúdo, e a linha, a do cartão mais alto. A página de um kit tem o caminho de volta no rodapé, "Voltar para <recurso>", ao lado de "Próximo kit"; e o paginador "Anterior / Próxima" saiu do rodapé das páginas do app — o menu e os caminhos de volta de cada página levam adiante.',
+    es: '3.8.8 — La corrección de la 3.8.7, según su validación: las tarjetas del PoC Builder y de la Configuración ya no cubren la fila de abajo — cada una tiene la altura de su propio contenido, y la fila, la de la tarjeta más alta. La página de un kit tiene el camino de vuelta al pie, "Volver a <función>", junto a "Siguiente kit"; y el paginador "Anterior / Siguiente" salió del pie de las páginas de la app — el menú y los caminos de vuelta de cada página llevan adelante.',
+  },
   'v9.kit.back': { en: 'Back to {name}', 'pt-BR': 'Voltar para {name}', es: 'Volver a {name}' },
   'v9.kit.about': { en: 'About this kit', 'pt-BR': 'Sobre este kit', es: 'Sobre este kit' },
   'v9.kit.product': { en: 'What it creates', 'pt-BR': 'O que cria', es: 'Lo que crea' },

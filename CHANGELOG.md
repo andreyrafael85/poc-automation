@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.8.8 — the fix of 3.8.7: cards that fit, the way back at the foot of a kit
+
+- The PoC Builder's and Settings' cards take the height of their own content; a row is as tall as its tallest card
+  (they no longer cover the row below).
+- A kit's page has "Back to <feature>" and "Next kit: <name>" at its foot; the button at the top right left.
+- The "Previous / Next" pager no longer closes the app's pages.
+
 ## 3.8.7 — the PoC Builder and Settings with pill menus on top and whole pages
 
 - The PoC Builder has a row of pill menus — an Overview and the nine Dynatrace features, each with its Strato icon and

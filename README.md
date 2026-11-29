@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.8.7-1496ff)
+![Version](https://img.shields.io/badge/version-3.8.8-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.18-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,14 +27,12 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview — stage 1 of 7 (fictitious company, synthetic data).</em></p>
 
-> **What's new in 3.8.7** — the PoC Builder and Settings in a new design: a **row of pill menus on top**, each menu
-> opening a whole page. The PoC Builder opens on an **overview** — six figures from the PoC plan (kits created,
-> dashboards, SLOs, workflows ready to take to Workflows, synthetic monitors, guardians) and where to pick up —; each
-> Dynatrace feature has its **page**, with the kits as cards or a list, a search and their state; and each **kit opens
-> on a page of its own**, with its form and, beside it, what it creates, what it reads and what has to be ready (the side
-> panel is gone). Settings opens on its **five steps as cards**, each step on a page with the customer's preview beside
-> it and a bar to save and go to the next step; the tools have their own page. Strato tokens and icons throughout. No
-> new scope, no new dependency, 138 catalogued queries.
+> **What's new in 3.8.8** — the fix of 3.8.7: the PoC Builder's and Settings' cards take the height of their own
+> content (they no longer cover the row below), a kit's page has its way back at its foot — "Back to <feature>" beside
+> "Next kit" —, and the "Previous / Next" pager left the foot of the app's pages.
+>
+> **In 3.8.7** the PoC Builder and Settings moved to a row of pill menus on top, each menu a whole page, each kit and
+> each step on a page of its own.
 >
 > **In 3.8.6** the PoC timeline became the road of the PoC (at most ten milestones), and a Cloud dashboard took the place
 > of "Capacity and efficiency".
@@ -62,7 +60,7 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 
 ### The story in seven stages
 
-The side menu follows the arc of a PoC. A pager at the foot of each page leads to the next page of the story and
+The side menu follows the arc of a PoC. The menu leads from one page of the story to the next and
 respects what the current audience may see.
 
 | # | Stage | Pages |
@@ -269,11 +267,11 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.8.7 |
+| Gate | Command | Result for 3.8.8 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,177 passed**, 0 skipped, 153 test files |
+| Unit and component tests | `npm test` | **2,181 passed**, 0 skipped, 154 test files |
 | Query catalog | `npm run docs:catalog` | 138 queries, unchanged |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |
@@ -296,7 +294,7 @@ the console and the layout fit; renders every export (`--exports`) and runs inte
 ├── ui/
 │   ├── main.tsx
 │   └── app/
-│       ├── App.tsx          # Shell: lazy routes, access gate, header, menu, pager
+│       ├── App.tsx          # Shell: lazy routes, access gate, header, menu
 │       ├── config/          # Navigation, access, PoC context, persistence, assumptions
 │       ├── queries/         # The query catalog, parameterised templates, scan metadata
 │       ├── hooks/           # useCatalogQuery — the single door to Grail

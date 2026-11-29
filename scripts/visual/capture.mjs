@@ -1171,6 +1171,29 @@ async function runStates({ browser, base }) {
         return { ok: rows === 10 && found === 1 && kitPage === 'dash-kubernetes' && about === 1 && sheet === 0 && /Dashboards/.test(crumbs), note: `list rows: ${rows}; search "Kubernetes": ${found}; kit page: ${kitPage}; about: ${about}; crumbs "${crumbs}"; side panel: ${sheet}; nothing created` };
       },
     },
+    // ---- 3.8.8 (the owner's validation of 3.8.7: the cards covered the row below): Dashboards as cards, none overlapping ----
+    {
+      name: 'builder-v9-cards',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 15000 });
+        await page.getByTestId('builder-page-dashboards').waitFor({ timeout: 8000 });
+        const boxes = await page.locator('.pvs-v9-cards > li').evaluateAll((items) =>
+          items.map((li) => {
+            const card = li.querySelector('.pvs-v9-card');
+            const a = li.getBoundingClientRect();
+            const b = card ? card.getBoundingClientRect() : a;
+            return { top: a.top, bottom: a.bottom, cardBottom: b.bottom, left: a.left };
+          }),
+        );
+        // A card never reaches past its own list item, and no item starts above the end of the one above it.
+        const spills = boxes.filter((box) => box.cardBottom > box.bottom + 0.5).length;
+        let overlaps = 0;
+        for (const a of boxes) for (const b of boxes) if (a !== b && Math.abs(a.left - b.left) < 2 && b.top > a.top && b.top < a.bottom - 0.5) overlaps += 1;
+        return { ok: boxes.length === 10 && spills === 0 && overlaps === 0, note: `cards: ${boxes.length}; spilling past their row: ${spills}; overlapping: ${overlaps}` };
+      },
+    },
     // ---- 3.8.7 (v9): Settings' tools on a page of their own, and a step's bar to the next step ----
     {
       name: 'settings-v9-tools',
@@ -1232,6 +1255,8 @@ async function runStates({ browser, base }) {
         await page.getByRole('tab', { name: 'App consumption' }).click({ timeout: 8000 });
         await page.getByTestId('consumption-real-total').waitFor({ timeout: 15000 });
         const total = (await page.getByTestId('consumption-real-total').textContent()) ?? '';
+        // 3.8.8: the heaviest queries arrive a moment after the total under the full run's load; wait for the third row.
+        await page.locator('[data-testid="consumption-real-top"] tbody tr').nth(2).waitFor({ timeout: 15000 }).catch(() => undefined);
         const top = await page.locator('[data-testid="consumption-real-top"] tbody tr').count();
         const economy = await page.getByTestId('consumption-economy').count();
         await page.getByTestId('consumption-real').scrollIntoViewIfNeeded();
@@ -1590,10 +1615,15 @@ async function runStates({ browser, base }) {
     {
       name: 'access-customer-executive-view',
       url: { as: 'customer' },
-      run: async (page) => {
+      run: async (page, viewportName) => {
         const ok = await clickFirstVisible(page, page.getByRole('button', { name: /executive view|visão executiva/i }));
-        await page.waitForSelector('nav a', { timeout: 8000 }).catch(() => undefined);
-        const links = await page.locator('nav a').allInnerTexts().catch(() => []);
+        // 3.8.8: the story pager left the pages; on a phone the menu is folded behind its button, so it is opened first.
+        if (viewportName === 'mobile') {
+          await page.getByRole('button', { name: /^sidebar$|expand sidebar|open sidebar|expandir/i }).first().click({ timeout: 8000 }).catch(() => undefined);
+        }
+        await page.waitForSelector('nav a', { state: 'attached', timeout: 8000 }).catch(() => undefined);
+        // 3.8.8: the story pager left the pages, so on a phone (the menu folded) the menu's links are read from the DOM.
+        const links = (await page.locator('nav a').allTextContents().catch(() => [])).map((text) => text.trim()).filter((text) => text !== '');
         const commercial = links.filter((text) => /licens|consum/i.test(text));
         return { ok: ok && links.length > 0 && commercial.length === 0, note: `nav links: ${links.join(' | ')}` };
       },
