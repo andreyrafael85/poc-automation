@@ -19,7 +19,8 @@ describe('the menu while the PoC is prepared (3.7.8)', () => {
   it('stays hidden until the readiness opens the app, with a way back to the guide', () => {
     const app = read('App.tsx');
     expect(app).toMatch(/\{!preparing && \(\s*<PageLayout\.Sidebar/);
-    expect(app).toContain('{!preparing && <StoryPager />}');
+    // 3.8.8: the story pager left the pages (the owner's validation of 3.8.7).
+    expect(app).not.toContain('<StoryPager />');
     expect(read('features/setup/SetupWizard.tsx')).toContain('data-testid="setup-back"');
   });
 });
@@ -96,7 +97,7 @@ describe('the e-mails, richer in Markdown', () => {
 describe('What’s new', () => {
   it('keeps 3.7.8 among the ten', () => {
     // 3.7.9: newer releases come first.
-    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i120')).toBe(true);
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i120')).toBe(false); // 3.8.8: left the ten
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i120').en).toMatch(/^3\.7\.8 — /);
   });

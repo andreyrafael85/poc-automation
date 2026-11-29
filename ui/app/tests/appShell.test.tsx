@@ -94,9 +94,10 @@ describe('app shell', () => {
     expect(focusTarget()).toHaveAttribute('tabindex', '-1');
   });
 
-  it('closes the story with a pager that leads onward', async () => {
+  // 3.8.8 (the owner's validation of 3.8.7): the story pager left the foot of the pages; the menu leads on.
+  it('no longer closes a page with the story pager', async () => {
     renderApp('/coverage');
-    const pager = await screen.findByRole('navigation', { name: 'Continue the story' });
-    expect(within(pager).getAllByRole('link')).toHaveLength(2);
+    await screen.findAllByRole('heading', { level: 1 });
+    expect(screen.queryByRole('navigation', { name: 'Continue the story' })).toBeNull();
   });
 });

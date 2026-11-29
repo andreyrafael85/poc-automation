@@ -17,6 +17,10 @@ import { useTranslation } from '../i18n/useTranslation';
  *
  * Renders nothing for a route outside the story (the URL-only classic problems
  * view) and on the printable report.
+ *
+ * 3.8.8 — RETIRED from the pages (the owner's validation of 3.8.7: "Anterior: … / Próxima: …" at the foot of a page read
+ * as the way back from a kit, which it is not). `App.tsx` no longer renders it; the component and its tests stay for one
+ * release and leave later.
  */
 
 const HIDDEN_PREFIXES = ['/report', '/wrapup'];
