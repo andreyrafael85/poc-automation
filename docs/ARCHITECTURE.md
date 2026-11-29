@@ -1,6 +1,6 @@
 # Architecture
 
-> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.8.6
+> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.8.7
 >
 > The code is the source of truth. This document describes how the app is built and the rules it keeps.
 
@@ -113,7 +113,7 @@ flowchart LR
 | `ui/app/hooks/` | `useCatalogQuery` — the single door to Grail — and hooks built on it |
 | `ui/app/models/` | Pure models: provenance, PoC plan, licensing, RCA, series, maps |
 | `ui/app/engine/` | Visual engine: panels, figures, evidence styles, print styles, `engine/strato/`, `engine/chart/` |
-| `ui/app/features/` | Features by domain: `builder`, `dashboard`, `triage`, `weekly`, `setup`, `wrapup`, `assessment` (with the value cycle), `opportunities` (the 30-60-90 action plan), `consumption` (the app's own reads, economy mode), `operations` (SLOs, alerting, notifications), `platformBuild` (what the customer built), `v7` (the Settings menu and the first-visit guide), `v8` (the side-menu layout the PoC Builder and Settings share, since 3.8.6), `timeline` (the road of the PoC, since 3.8.6), `licensing`, `cockpit`, `rca`, `logs`… |
+| `ui/app/features/` | Features by domain: `builder`, `dashboard`, `triage`, `weekly`, `setup`, `wrapup`, `assessment` (with the value cycle), `opportunities` (the 30-60-90 action plan), `consumption` (the app's own reads, economy mode), `operations` (SLOs, alerting, notifications), `platformBuild` (what the customer built), `v7` (the Settings menu and the first-visit guide), `v8` (the side-menu layout of 3.8.6, styles still shared), `v9` (the pill menus and whole pages of the PoC Builder and Settings, since 3.8.7), `timeline` (the road of the PoC, since 3.8.6), `licensing`, `cockpit`, `rca`, `logs`… |
 | `ui/app/pages/` | One page per route |
 | `ui/app/i18n/` | The typed en / pt-BR / es dictionary, in fragments (`i18n/es/` holds the Spanish of the fragments written before 3.8.5) |
 | `ui/app/tests/` | Vitest + Testing Library |
@@ -163,7 +163,7 @@ The menu groups the pages into **seven stages** that follow the arc of a PoC (`S
 | 6 | | Consumption and events | `/consumption` | How use is spread across capabilities (SE and partner only) |
 | 6 | | Licensing | `/licensing` | Licensing, for the SE and partners, with App consumption: what the app read on the tenant, its heaviest queries and economy mode |
 | 7 | Settings & Build | PoC Builder | `/builder` | What the PoC created on the environment and what else to create |
-| 7 | | Settings | `/settings` | Since 3.8.6 in the PoC Builder's side menu (the step in a panel of a fixed size, with "Save and go to the next step"); since 3.8.5 a preparation path: five steps (customer, plan, automation — with the service user that runs the anomaly detectors —, value and commercial, partner and access) and three tools (assumptions, the read budget, move or start a PoC); the old `?tab=…` addresses still open their step |
+| 7 | | Settings | `/settings` | Since 3.8.7 pill menus on top: an overview of the five steps as cards and a Tools page, each step a page with "Save and go to <next step>"; since 3.8.5 a preparation path: five steps (customer, plan, automation — with the service user that runs the anomaly detectors —, value and commercial, partner and access) and three tools (assumptions, the read budget, move or start a PoC); the old `?tab=…` addresses still open their step |
 
 ### The Autonomous Value Cycle
 

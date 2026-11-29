@@ -246,7 +246,7 @@ describe('v7 (Settings and the PoC Builder)', () => {
 describe("What's new", () => {
   it('keeps 3.8.5 among the ten', () => {
     // 3.8.6: i128 comes first.
-    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i127', published: '2026-11-28' });
+    expect(WHATS_NEW[2]).toEqual({ key: 'help.whatsNew.i127', published: '2026-11-28' });
     expect(WHATS_NEW).toHaveLength(10);
     expect(textFor('help.whatsNew.i127', 'es')).toMatch(/^3\.8\.5 — Español/);
   });

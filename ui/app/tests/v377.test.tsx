@@ -174,7 +174,7 @@ describe('AI Observability', () => {
 describe('What’s new', () => {
   it('keeps 3.7.7 among the ten', () => {
     // 3.7.8: newer releases come first.
-    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i119')).toBe(true);
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i119')).toBe(false); // 3.8.7: left the ten
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i119').en).toMatch(/^3\.7\.7 — /);
   });

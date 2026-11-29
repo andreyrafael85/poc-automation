@@ -47,7 +47,7 @@ describe('the pages', () => {
     const page = read('ui/app/pages/Settings.tsx');
     // 3.8.5 (v7-A): the readiness is the preparation rail's ring.
     expect(read('ui/app/features/v7/SettingsRail.tsx')).toContain('data-testid="settings-ready"');
-    expect(page).toContain('<SettingsRail step={step} onStep={setStep} readiness={readiness} />');
+    expect(page).toContain('<SettingsRail step={step} onStep={goTo} readiness={readiness} />');
     // 3.7.7: the readiness lives in features/setup/readiness.ts (shared with the first-run wizard).
     expect(read('ui/app/features/setup/readiness.ts')).toMatch(/if \(who\.commercialVisible\) steps\.push\(\{ key: 'rate'/);
     expect(page).toContain('useReadiness()');

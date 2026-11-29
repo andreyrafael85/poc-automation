@@ -1,0 +1,553 @@
+/* 3.8.7 — v9 (the owner approved the v9 proposal, docs/v3.4/design/proposta-visual/v9-builder-e-configuracoes.html): the
+   PoC Builder and Settings with a row of pill menus on top, each menu rendering a whole page — the kits and the steps no
+   longer open in a side panel. Strato tokens only (the neutral accent fill of the open pill, the platform's categorical
+   palette for each feature's icon, the Dynatrace turquoise for the next step); weights ≤ 600; text ≥ 12 px. */
+
+/* ---- the breadcrumb pill and the page title ---- */
+.pvs-v9-crumb {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 14px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 999px;
+  background: var(--dt-colors-background-surface-default);
+  font-size: 13px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-crumb button {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  min-height: 24px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.pvs-v9-crumb button:hover {
+  color: var(--dt-colors-text-neutral-default);
+  text-decoration: underline;
+}
+.pvs-v9-crumb button:focus-visible {
+  outline: 2px solid var(--pvs-v6-edge, var(--dt-colors-border-primary-default));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.pvs-v9-crumb [aria-current] {
+  color: var(--dt-colors-text-neutral-default);
+  font-weight: 500;
+}
+.pvs-v9-crumb__sep {
+  color: var(--dt-colors-text-neutral-disabled, var(--dt-colors-text-neutral-subdued));
+}
+.pvs-v9-title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.pvs-v9-title > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+/* The customer's logo beside the overview's title: a small box with the switch to put it on the dashboards. */
+.pvs-v9-title > .pvs-v9-logo {
+  flex: 0 1 auto;
+  max-width: 100%;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 12px;
+  background: var(--dt-colors-background-surface-default);
+}
+.pvs-v9-logo img {
+  max-width: 96px;
+  max-height: 32px;
+  object-fit: contain;
+}
+
+/* ---- the pill menu ---- */
+.pvs-v9-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-v9-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 999px;
+  background: var(--dt-colors-background-surface-default);
+  color: var(--dt-colors-text-neutral-default);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pvs-v9-pill:hover {
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+.pvs-v9-pill:focus-visible {
+  outline: 2px solid var(--pvs-v6-edge, var(--dt-colors-border-primary-default));
+  outline-offset: 2px;
+}
+.pvs-v9-pill__icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--pvs-v8-c, var(--dt-colors-text-neutral-subdued));
+}
+.pvs-v9-pill__icon svg {
+  width: 16px;
+  height: 16px;
+}
+.pvs-v9-pill__n {
+  font-size: 12px;
+  font-weight: 400;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dt-colors-background-container-neutral-default);
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-pill__n[data-tone='ok'] {
+  color: var(--dt-colors-text-success-default);
+}
+.pvs-v9-pill__n[data-tone='warn'] {
+  color: var(--dt-colors-text-warning-default);
+}
+.pvs-v9-pill[aria-current] {
+  background: var(--dt-colors-background-field-neutral-accent);
+  border-color: var(--dt-colors-background-field-neutral-accent);
+  color: var(--dt-colors-text-neutral-on-accent-default);
+}
+.pvs-v9-pill[aria-current] .pvs-v9-pill__icon {
+  color: var(--dt-colors-text-neutral-on-accent-default);
+}
+.pvs-v9-pill[aria-current] .pvs-v9-pill__n {
+  background: transparent;
+  border: 1px solid currentColor;
+  color: var(--dt-colors-text-neutral-on-accent-default);
+}
+.pvs-v9-pills__sep {
+  align-self: center;
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--dt-colors-border-neutral-default);
+}
+
+/* ---- the toolbar of a feature page: cards or list, search, state ---- */
+.pvs-v9-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pvs-v9-tools__search {
+  flex: 0 1 280px;
+  min-width: 180px;
+}
+.pvs-v9-tools__grow {
+  flex: 1;
+}
+
+/* ---- number cards (the overview of the Builder and of Settings) ---- */
+.pvs-v9-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-v9-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 132px;
+  padding: 16px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 14px;
+  background: var(--dt-colors-background-surface-default);
+}
+.pvs-v9-kpi__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-kpi__label svg {
+  width: 16px;
+  height: 16px;
+  color: var(--pvs-v8-c, var(--dt-colors-text-neutral-subdued));
+}
+.pvs-v9-kpi__value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pvs-v9-kpi__value b {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pvs-v9-kpi__unit {
+  margin-left: 6px;
+  font-size: 14px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-kpi__foot {
+  margin-top: auto;
+}
+
+/* ---- the progress bar a measured "n of N" draws ---- */
+.pvs-v9-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dt-colors-background-container-neutral-default);
+  overflow: hidden;
+}
+.pvs-v9-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pvs-v8-c, var(--pvs-v6-edge, var(--dt-colors-charts-categorical-vivid-color-01-default)));
+}
+
+/* ---- the kit cards (three a row) ---- */
+.pvs-v9-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-v9-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 210px;
+  padding: 18px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 16px;
+  background: var(--dt-colors-background-surface-default);
+}
+.pvs-v9-card:hover {
+  border-color: var(--pvs-v8-c, var(--dt-colors-border-neutral-default));
+}
+.pvs-v9-card[data-next='true'] {
+  border-color: var(--pvs-v6-edge);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pvs-v6-edge) 22%, transparent);
+}
+.pvs-v9-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pvs-v9-card__top b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pvs-v9-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 9px;
+  color: var(--pvs-v8-c, var(--dt-colors-text-neutral-subdued));
+}
+.pvs-v9-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.pvs-v9-card__why {
+  font-size: 14px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-card__go {
+  margin-top: auto;
+}
+.pvs-v9-card__go > button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---- the list view ---- */
+.pvs-v9-list {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--dt-colors-background-surface-default);
+  font-size: 14px;
+}
+.pvs-v9-list th {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dt-colors-border-neutral-default);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-list td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dt-colors-border-neutral-default);
+  vertical-align: middle;
+}
+.pvs-v9-list tr:last-child td {
+  border-bottom: 0;
+}
+.pvs-v9-list__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pvs-v9-list__name > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pvs-v9-list__name small {
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+
+/* ---- the page of a kit, a step or a tool: the form and a side column ---- */
+.pvs-v9-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+.pvs-v9-page__main {
+  min-width: 0;
+}
+.pvs-v9-side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.pvs-v9-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 14px;
+  background: var(--dt-colors-background-surface-default);
+}
+.pvs-v9-box dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.pvs-v9-box dt {
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-box dd {
+  margin: 0;
+}
+.pvs-v9-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- Settings: the step cards of the overview ---- */
+.pvs-v9-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-v9-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 184px;
+  padding: 16px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 16px;
+  background: var(--dt-colors-background-surface-default);
+  color: var(--dt-colors-text-neutral-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pvs-v9-step:hover {
+  border-color: var(--dt-colors-border-neutral-accent, var(--dt-colors-text-neutral-subdued));
+}
+.pvs-v9-step:focus-visible {
+  outline: 2px solid var(--pvs-v6-edge, var(--dt-colors-border-primary-default));
+  outline-offset: 2px;
+}
+.pvs-v9-step[data-next='true'] {
+  border-color: var(--pvs-v6-edge);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pvs-v6-edge) 22%, transparent);
+}
+.pvs-v9-step__no {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--dt-colors-background-container-neutral-default);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pvs-v9-step[data-state='done'] .pvs-v9-step__no {
+  color: var(--dt-colors-text-success-default);
+}
+.pvs-v9-step[data-next='true'] .pvs-v9-step__no {
+  background: var(--pvs-v6-edge);
+  color: var(--dt-colors-text-neutral-on-accent-default);
+}
+.pvs-v9-step b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pvs-v9-step ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-step__go {
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dt-colors-text-primary-default);
+}
+
+/* ---- Settings: the save bar stays at the bottom of a step page ---- */
+.pvs-v9-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 14px;
+  background: var(--dt-colors-background-surface-default);
+  box-shadow: var(--dt-box-shadows-surface-floating-rest, 0 -4px 16px color-mix(in srgb, var(--dt-colors-text-neutral-default) 8%, transparent));
+}
+.pvs-v9-savebar__grow {
+  flex: 1;
+  min-width: 160px;
+}
+
+@media (max-width: 1280px) {
+  .pvs-v9-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pvs-v9-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .pvs-v9-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pvs-v9-side {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .pvs-v9-cards,
+  .pvs-v9-kpis,
+  .pvs-v9-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pvs-v9-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+}
+@media print {
+  .pvs-v9-pills,
+  .pvs-v9-savebar {
+    display: none;
+  }
+}
+
+/* ---- Settings: how much of the preparation is ready, beside the way back ---- */
+.pvs-v9-ready {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pvs-v9-ready > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pvs-v9-headrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---- Settings: the customer's preview in the side column stacks its logo above the name (the column is narrow) ---- */
+.pvs-v9-side .pvs-v7-preview__card {
+  display: block;
+}
+.pvs-v9-side .pvs-v7-preview__top {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+}

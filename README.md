@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.8.6-1496ff)
+![Version](https://img.shields.io/badge/version-3.8.7-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.18-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,20 +27,17 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview — stage 1 of 7 (fictitious company, synthetic data).</em></p>
 
-> **What's new in 3.8.6** — the fix of 3.8.5, from its validation. The **PoC Builder** and **Settings** share one
-> layout: a side menu with the nine Dynatrace features and their Strato icons (Dashboards, Notebooks and launchpad,
-> SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability Guardian, OpenPipeline, Inventory and clean-up),
-> each feature's kits in low cards two to a row that open their form in a side panel; in Settings the same menu holds
-> the five preparation steps, each step in a panel of a fixed size with "Save and go to the next step". The PoC
-> timeline becomes **the road of the PoC**: at most ten milestones — the kick-off first, the planned end last, today
-> just before it — chosen by weight from what the PoC really had, with six more held in reserve. A **Cloud**
-> dashboard ("Cloud — integrations and health": it finds whatever of AWS, Azure and Google Cloud is connected and
-> shows the managed services' health signals) takes the place of "Capacity and efficiency". The app-consumption view
-> in Licensing was reorganised, and the credit line in Settings is shorter. No new scope, no new dependency, 138
-> catalogued queries.
+> **What's new in 3.8.7** — the PoC Builder and Settings in a new design: a **row of pill menus on top**, each menu
+> opening a whole page. The PoC Builder opens on an **overview** — six figures from the PoC plan (kits created,
+> dashboards, SLOs, workflows ready to take to Workflows, synthetic monitors, guardians) and where to pick up —; each
+> Dynatrace feature has its **page**, with the kits as cards or a list, a search and their state; and each **kit opens
+> on a page of its own**, with its form and, beside it, what it creates, what it reads and what has to be ready (the side
+> panel is gone). Settings opens on its **five steps as cards**, each step on a page with the customer's preview beside
+> it and a bar to save and go to the next step; the tools have their own page. Strato tokens and icons throughout. No
+> new scope, no new dependency, 138 catalogued queries.
 >
-> **In 3.8.5** Spanish became a third language, Settings a preparation path, the app began to watch its own reads
-> (economy mode, an optional read budget), and Coverage and Platform adoption gained new views.
+> **In 3.8.6** the PoC timeline became the road of the PoC (at most ten milestones), and a Cloud dashboard took the place
+> of "Capacity and efficiency".
 >
 > Earlier releases: see the git history of this repository.
 
@@ -86,17 +83,18 @@ propose, act) shows the rungs demonstrated and the target agreed with the custom
 A setup guide walks the SE through eight readiness steps (customer, logo, scope, dates, success criteria, a
 dashboard, the service user that runs the anomaly detectors, the team's working figures). While the PoC is being
 prepared the menu stays hidden; the whole app opens at six of the eight steps. Settings is laid out as that
-preparation path, in the same side menu as the PoC Builder: five numbered steps (customer, plan, automation, value
-and commercial, partner and access) and three tools (assumptions, the read budget, move or start a PoC); the step
-opens in a panel of a fixed size beside the menu, with a strip showing what the customer sees and "Save and go to
-the next step".
+preparation path, with the same pill menus as the PoC Builder: an overview of five numbered steps (customer, plan,
+automation, value and commercial, partner and access) as cards, the next one highlighted, and a Tools page (assumptions,
+the read budget, move or start a PoC); each step is a page of its own, with what the customer sees beside the form and
+"Save and go to <next step>" at the bottom.
 
 ### The PoC Builder — build on the tenant, one click at a time
 
-The Builder has a **side menu with the Dynatrace features** it builds on, each with its Strato icon — Dashboards,
-Notebooks and launchpad, SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability Guardian, OpenPipeline, and
-Inventory and clean-up. Beside it, the feature's kits are low cards, two to a row — the result, the Dynatrace product
-behind it, what has to be ready and what it reads — and each opens its own form in a side panel. A **recommended
+The Builder has a **row of pill menus with the Dynatrace features** it builds on, each with its Strato icon and its
+count — an Overview, then Dashboards, Notebooks and launchpad, SLOs, Workflows, Synthetic, Anomaly detection, Site
+Reliability Guardian, OpenPipeline, and Inventory and clean-up. Each menu is a whole page: the feature's kits as cards or
+a list, with a search and their state — the result, the Dynatrace product behind it, what has to be ready — and each kit
+opens on a page of its own, its form beside what it creates and reads. A **recommended
 path** of six steps shows what to build next, a **starter pack** creates the four dashboards most PoCs open with
 (only those missing, after one confirmation), and a short guide greets the first visit. Everything the Builder
 creates is listed in an **inventory** with its link, as a timeline, and the **end-of-PoC clean-up** removes what the
@@ -271,11 +269,11 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.8.6 |
+| Gate | Command | Result for 3.8.7 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,169 passed**, 0 skipped, 152 test files |
+| Unit and component tests | `npm test` | **2,177 passed**, 0 skipped, 153 test files |
 | Query catalog | `npm run docs:catalog` | 138 queries, unchanged |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |
