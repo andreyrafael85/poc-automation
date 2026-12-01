@@ -1,10 +1,13 @@
-import React, { useId } from 'react';
+import React from 'react';
 
-import { svgId } from './family';
+import { Sparkline } from '@dynatrace/strato-components/charts';
+import Colors from '@dynatrace/strato-design-tokens/colors';
 
-const W = 120;
+import { useQuietPlotSvgs, WhenSized } from '../../engine/strato/mode';
+
+/** The spark's height, as the app's SVG drew it (`viewBox` 120 × 34). */
 const H = 34;
-const PAD = 3;
+const HOUR = 3_600_000;
 
 export interface SpectrumSparkProps {
   /** The series behind a number, oldest first. Two points or more, or nothing is drawn. */
@@ -14,47 +17,31 @@ export interface SpectrumSparkProps {
 }
 
 /**
- * A sparkline with a gradient area in the nearest `data-spectrum` family (3.2.1 `KpiHero`, shared
- * from 3.2.3 by `ValueCard`). The line keeps its width however wide the card gets, and a flat
- * series is drawn through the middle, not along the floor: it is not a zero.
+ * A sparkline under a number (3.2.1 `KpiHero`, shared from 3.2.3 by `ValueCard`).
+ *
+ * Next release (Strato): the platform's `Sparkline` (area variant) in place of the app's SVG, in the one hue the app's
+ * marks already use (Categorical Vivid 01). The points keep their order and their values; the platform scales the line
+ * to its own range, so a flat series stays a line, never a zero. Not rendered in the Tech Wrapup captures (only
+ * bundle-coupled through `spectrum/index.ts`), so no capture guard is needed.
  */
 export const SpectrumSpark = ({ points, label }: SpectrumSparkProps) => {
-  const id = useId();
+  const plot = React.useRef<HTMLDivElement>(null);
+  useQuietPlotSvgs(plot);
   if (points.length < 2) return null;
-  const area = svgId(id, 'area');
-  const line = svgId(id, 'line');
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = max - min;
-  const stepX = W / (points.length - 1);
-  const y = (value: number) => (span === 0 ? H / 2 : PAD + (H - 2 * PAD) * (1 - (value - min) / span));
-  const coords = points.map((value, index) => ({ x: index * stepX, y: y(value) }));
-  const path = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-  const last = coords[coords.length - 1] ?? { x: 0, y: H / 2 };
-
+  const data = { name: label ?? '', datapoints: points.map((value, index) => ({ start: new Date(index * HOUR), end: new Date((index + 1) * HOUR), value })) };
   return (
-    <svg
-      className="pvs-kpi__spark"
-      viewBox={`0 0 ${W} ${H}`}
-      preserveAspectRatio="none"
+    <div
+      ref={plot}
+      // Next release (Strato): the same block as before (`.pvs-kpi__spark`: full width, 38 px), now holding the platform's chart.
+      className="pvs-kpi__spark pvs-sspark"
+      data-pvs-chart="spark"
       role={label === undefined ? undefined : 'img'}
       aria-label={label}
       aria-hidden={label === undefined ? true : undefined}
     >
-      <defs>
-        <linearGradient id={area} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" className="pvs-sp-area-top" />
-          <stop offset="1" className="pvs-sp-area-bottom" />
-        </linearGradient>
-        {/* User-space units: a flat line has an empty bounding box, and a bounding-box gradient on it would not paint. */}
-        <linearGradient id={line} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={W} y2="0">
-          <stop offset="0" className="pvs-sp-stop-from" />
-          <stop offset="1" className="pvs-sp-stop-to" />
-        </linearGradient>
-      </defs>
-      <path d={`${path} L${W},${H} L0,${H} Z`} fill={`url(#${area})`} stroke="none" />
-      <path d={path} className="pvs-kpi__spark-line" stroke={`url(#${line})`} vectorEffect="non-scaling-stroke" />
-      <path d={`M${last.x.toFixed(1)},${last.y.toFixed(1)}h0`} className="pvs-kpi__spark-dot" vectorEffect="non-scaling-stroke" />
-    </svg>
+      <WhenSized>
+        <Sparkline data={data} variant="area" height={H} color={Colors.Charts.CategoricalVivid.Color01.Default} gapPolicy="gap" />
+      </WhenSized>
+    </div>
   );
 };

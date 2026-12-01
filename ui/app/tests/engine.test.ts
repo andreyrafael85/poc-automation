@@ -60,7 +60,8 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
-      if (entry === 'tests' || entry === 'node_modules') continue;
+      // Next release: pulse-assessment/ is a generated copy of Pulse Assessment; its styling is Pulse's, checked in its own repo.
+      if (entry === 'tests' || entry === 'node_modules' || entry === 'pulse-assessment') continue;
       sourceFiles(path, out);
     } else if (/\.(ts|tsx|css)$/.test(entry)) {
       out.push(path);
@@ -359,7 +360,9 @@ describe('story navigation', () => {
   const storyRouteList = STORY_STAGES.flatMap((stage) => stage.routes);
 
   it('has nine stages (3.7.9: Discoveries and Evidence are one; the Roadmap left)', () => {
-    expect(STORY_STAGES).toHaveLength(9);
+    // Next release: Pulse Assessment is stage 3 and absorbed the Coverage stage, so the menu is back to nine stages.
+    // Next release (the owner: Settings, Bring your data, Assessment, then the PoC Builder): eleven stages.
+    expect(STORY_STAGES).toHaveLength(11);
   });
 
   it('places every page in exactly one stage', () => {
@@ -371,7 +374,9 @@ describe('story navigation', () => {
     // v2 gave each of seven chapters its own colour, which meant nothing. A stage
     // carries only its identity, its words and its pages.
     for (const stage of STORY_STAGES) {
-      expect(Object.keys(stage).sort(), stage.id).toEqual(['blurbKey', 'id', 'labelKey', 'routes']);
+      // Next release: a stage may carry sub-headings (Evidence: Platform, Applications, Security) — words, not hues.
+      expect(Object.keys(stage).filter((key) => key !== 'groups').sort(), stage.id).toEqual(['blurbKey', 'id', 'labelKey', 'routes']);
+      if (stage.groups) expect(stage.groups.flatMap((group) => group.routes), stage.id).toEqual([...stage.routes]);
     }
   });
 

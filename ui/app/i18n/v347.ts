@@ -92,59 +92,6 @@ export const v347Strings = {
     'pt-BR': 'Workflows distintos executados no período, com a linha de sucesso da página Cobertura.',
   },
 
-  // ---------------------------------------------------------------- adoption over time
-  'adopt.trend.title': { en: 'Use over time', 'pt-BR': 'Uso ao longo do tempo' },
-  'adopt.trend.caption': {
-    en: 'Distinct users and browser actions for each day of the window (UTC days), the busiest day marked and weekends shaded. A day without activity counts as zero.',
-    'pt-BR': 'Usuários distintos e ações no navegador em cada dia do período (dias em UTC), com o dia de pico marcado e os fins de semana sombreados. Um dia sem atividade conta como zero.',
-  },
-  'adopt.trend.users': { en: 'Active users per day', 'pt-BR': 'Usuários ativos por dia' },
-  'adopt.trend.actions': { en: 'Actions per day', 'pt-BR': 'Ações por dia' },
-  'adopt.trend.peak': { en: 'Peak: {value} on {day}', 'pt-BR': 'Pico: {value} em {day}' },
-  'adopt.trend.stat.peak': { en: 'Busiest day', 'pt-BR': 'Dia de pico' },
-  'adopt.trend.stat.peakValue': { en: '{day}: {actions} actions by {users} users', 'pt-BR': '{day}: {actions} ações de {users} usuários' },
-  'adopt.trend.stat.active': { en: 'Days with activity', 'pt-BR': 'Dias com atividade' },
-  'adopt.trend.stat.activeValue': { en: '{active} of {days}', 'pt-BR': '{active} de {days}' },
-  'adopt.trend.stat.rhythm': { en: 'Weekdays × weekends', 'pt-BR': 'Dias úteis × fins de semana' },
-  'adopt.trend.stat.rhythmValue': { en: '{weekday} × {weekend} actions a day on average', 'pt-BR': '{weekday} × {weekend} ações por dia, em média' },
-  'adopt.hours.title': { en: 'When people use the platform', 'pt-BR': 'Quando as pessoas usam a plataforma' },
-  'adopt.hours.caption': {
-    en: 'Browser actions by weekday and hour over the window, in your time zone ({tz}).',
-    'pt-BR': 'Ações no navegador por dia da semana e hora no período, no seu fuso horário ({tz}).',
-  },
-  'adopt.hours.cell': { en: '{count} actions — {weekday}, {hour}:00', 'pt-BR': '{count} ações — {weekday}, {hour}h' },
-  'adopt.hours.less': { en: 'less', 'pt-BR': 'menos' },
-  'adopt.hours.more': { en: 'more', 'pt-BR': 'mais' },
-  'adopt.hours.peak': {
-    en: 'Busiest hour: {weekday} at {hour}:00 ({count} actions). Within working hours (Monday to Friday, 08:00–18:59): {pct}% of the actions.',
-    'pt-BR': 'Horário de pico: {weekday} às {hour}h ({count} ações). Dentro do horário comercial (segunda a sexta, 08:00–18:59): {pct}% das ações.',
-  },
-  'adopt.area.title': { en: 'Areas of the platform in use', 'pt-BR': 'Áreas da plataforma em uso' },
-  'adopt.area.caption': {
-    en: 'Actions by area, summed over every app opened. Distinct users do not add up across apps, so each area shows at least the users of its most used app.',
-    'pt-BR': 'Ações por área, somadas sobre todos os apps abertos. Usuários distintos não se somam entre apps, então cada área mostra pelo menos os usuários do seu app mais usado.',
-  },
-  'adopt.area.value': { en: '{actions} actions · {apps} apps · ≥ {users} users', 'pt-BR': '{actions} ações · {apps} apps · ≥ {users} usuários' },
-  'adopt.area.analytics': { en: 'Dashboards & analysis', 'pt-BR': 'Dashboards e análise' },
-  'adopt.area.infrastructure': { en: 'Infrastructure & cloud', 'pt-BR': 'Infraestrutura e nuvem' },
-  'adopt.area.applications': { en: 'Applications & services', 'pt-BR': 'Aplicações e serviços' },
-  'adopt.area.logs': { en: 'Logs', 'pt-BR': 'Logs' },
-  'adopt.area.experience': { en: 'Digital experience', 'pt-BR': 'Experiência digital' },
-  'adopt.area.ai': { en: 'Dynatrace Intelligence', 'pt-BR': 'Dynatrace Intelligence' },
-  'adopt.area.automation': { en: 'Automation & reliability', 'pt-BR': 'Automação e confiabilidade' },
-  'adopt.area.security': { en: 'Security', 'pt-BR': 'Segurança' },
-  'adopt.area.platform': { en: 'Platform & administration', 'pt-BR': 'Plataforma e administração' },
-  'adopt.area.other': { en: 'Other Dynatrace apps', 'pt-BR': 'Outros apps Dynatrace' },
-  'adopt.area.custom': { en: 'Custom apps', 'pt-BR': 'Apps próprios' },
-  'catalog.purpose.adopt.platform.trend': {
-    en: 'Distinct browser users and their actions for each day of the window, so the page draws how use rises and falls over time and names the busiest day. A day without a row had no browser activity. Counted only; no user is named.',
-    'pt-BR': 'Usuários distintos no navegador e suas ações em cada dia do período, para a página desenhar como o uso sobe e desce ao longo do tempo e apontar o dia de pico. Um dia sem linha não teve atividade no navegador. Somente contagens; nenhum usuário é nomeado.',
-  },
-  'catalog.purpose.adopt.platform.hours': {
-    en: "Browser actions for each hour of the window, so the page shows on which weekdays and at which hours the platform is used, folded into the viewer's own time zone. At most one row per hour. Counted only; no user is named.",
-    'pt-BR': 'Ações no navegador em cada hora do período, para a página mostrar em que dias da semana e horários a plataforma é usada, no fuso de quem lê. No máximo uma linha por hora. Somente contagens; nenhum usuário é nomeado.',
-  },
-
   // ---------------------------------------------------------------- What's new
   'help.whatsNew.i80': {
     en: '3.4.7 — the maturity journey rebuilt: four pillars (visibility, context, experience and business, AI and automation) advance together, with higher lines at every step, so reaching Visionary takes time; activity-style rings and a spectrum of the five steps show where the environment stands, in positive words with the next steps with Dynatrace. Platform adoption gains use over time (users and actions per day, the peak marked), when people use the platform (weekday × hour) and the areas of the platform in use.',

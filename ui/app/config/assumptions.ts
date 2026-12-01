@@ -31,7 +31,6 @@ export type AssumptionGroup =
   | 'problems'
   | 'findings'
   | 'assessment'
-  | 'adoption'
   | 'maturity'
   | 'consumption'
   | 'services'
@@ -121,16 +120,6 @@ export const ASSUMPTIONS = {
   'assessment.band.good': convention('assessment', 60, 'pct'),
   'assessment.band.excellent': convention('assessment', 80, 'pct'),
 
-  // --------------------------------------------------------------- adoption
-  // 3.4.4: the targets of the Dynatrace Platform Adoption (DPA) v1.5.0 score, as published in its dashboard.
-  'adoption.dpa.users': { ...convention('adoption', 100, 'count'), origin: 'industry' },
-  'adoption.dpa.apps': { ...convention('adoption', 84, 'count'), origin: 'industry' },
-  'adoption.dpa.appsShare': { ...convention('adoption', 80, 'pct'), origin: 'industry' },
-  'adoption.dpa.aiCalls': { ...convention('adoption', 1000, 'count'), origin: 'industry' },
-  'adoption.dpa.analyzerCalls': { ...convention('adoption', 100, 'count'), origin: 'industry' },
-  'adoption.dpa.apiCalls': { ...convention('adoption', 1000, 'count'), origin: 'industry' },
-  'adoption.dpa.stickiness': { ...convention('adoption', 25, 'pct'), origin: 'industry' },
-  'adoption.dpa.powerUsers': { ...convention('adoption', 30, 'count'), origin: 'industry' },
 
   // ---------------------------------------------------------------- maturity
   // 3.4.7: the lines of the maturity journey's four pillars, rising step by step (owner's review of 3.4.6).
@@ -210,7 +199,6 @@ export const ASSUMPTION_GROUPS: readonly AssumptionGroup[] = [
   'problems',
   'findings',
   'assessment',
-  'adoption',
   'maturity',
   'consumption',
   'services',

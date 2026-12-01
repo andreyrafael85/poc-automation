@@ -6,6 +6,7 @@ import { AppRoot } from '@dynatrace/strato-components/core';
 import { MemoryRouter } from 'react-router-dom';
 
 import { StudioHeader } from '../components/StudioHeader';
+import { APP_DISPLAY_NAME } from '../config/appInfo';
 import { StudioProvider, useStudio } from '../config/StudioContext';
 import { NAVIGATION } from '../config/navigation';
 import { LOCALES } from '../i18n/strings';
@@ -111,6 +112,22 @@ describe('StudioHeader', () => {
   it('exposes a refresh control', () => {
     renderHeader();
     expect(screen.getByRole('button', { name: /Refresh/i })).toBeInTheDocument();
+  });
+
+  // Next release (Strato): the app name is the header's home link, through the router, to "/".
+  it('links the app name home', () => {
+    renderHeader();
+    const home = screen.getByRole('link', { name: new RegExp(APP_DISPLAY_NAME.replace(/\./g, '\\.')) });
+    expect(home.getAttribute('href')).toBe('/');
+  });
+
+  // Next release (Strato): the pickers are named by aria-label, with no visible label that can wrap mid-word.
+  it('names both pickers without a visible label', () => {
+    const { container } = renderHeader();
+    expect(container.querySelector('[aria-label="Language"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Window"]')).not.toBeNull();
+    expect(screen.queryByText('Language')).not.toBeInTheDocument();
+    expect(screen.queryByText('Window')).not.toBeInTheDocument();
   });
 });
 

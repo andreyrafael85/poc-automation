@@ -153,7 +153,14 @@ describe('cost discipline', () => {
     for (const scope of required) expect(declared, scope).toContain(scope);
     // TD-08 (3.3.2): the incident's logs, the trail and the print evidence are catalog entries now,
     // so every storage scope the app reads is a catalog scope.
-    const unused = [...declared].filter((scope) => scope.startsWith('storage:') && !required.has(scope));
+    // Next release: Pulse Assessment (ui/app/pulse-assessment) reads with its own queries; the scopes it needs are listed in
+    // its generated kit.json, and they must be declared too. A storage scope used by neither is still a finding.
+    const kit = JSON.parse(readFileSync(join(dir, 'ui', 'app', 'pulse-assessment', 'kit.json'), 'utf8')) as {
+      scopes: { name: string }[];
+    };
+    const pulse = new Set(kit.scopes.map((scope) => scope.name));
+    for (const scope of pulse) expect(declared, `Pulse Assessment: ${scope}`).toContain(scope);
+    const unused = [...declared].filter((scope) => scope.startsWith('storage:') && !required.has(scope) && !pulse.has(scope));
     expect(unused).toEqual([]);
     for (const entry of ALL_QUERIES) {
       if (/\bsmartscape(Nodes|Edges)\b/.test(entry.dql)) {

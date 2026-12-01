@@ -1,7 +1,9 @@
 import React from 'react';
 
+import { MultiMeterBarChart } from '@dynatrace/strato-components/charts';
 import { Text } from '@dynatrace/strato-components/typography';
 
+import { WhenSized } from '../../engine/strato/mode';
 import { useTranslation } from '../../i18n/useTranslation';
 import { localizeSentinel } from '../../utils/sentinels';
 import { CHART_PALETTE } from '../../design/palette';
@@ -29,8 +31,8 @@ interface ShareBarProps {
  * The bar reads the proportions at a glance; the legend below gives every
  * segment its label, its figure and its share, in order, so no segment is
  * identifiable by colour alone. Only the bar is an image: the legend stays a real
- * list, because it is where a screen-reader user reads the data. Colours come from the categorical role palette,
- * and a hairline separates neighbouring segments.
+ * list, because it is where a screen-reader user reads the data. Colours come from the categorical role palette.
+ * Next release (Strato): the bar is the platform's `MultiMeterBarChart` (segments, tooltip); the legend is unchanged.
  */
 export const ShareBar = ({ segments, ariaLabel }: ShareBarProps) => {
   const { t } = useTranslation();
@@ -40,18 +42,24 @@ export const ShareBar = ({ segments, ariaLabel }: ShareBarProps) => {
 
   return (
     <div className="pvs-share">
-      <div className="pvs-share__bar" role="img" aria-label={ariaLabel}>
-        {ranked.map((segment, index) => (
-          <div
-            key={segment.key}
-            className="pvs-share__seg"
-            title={`${localizeSentinel(segment.label, t)}: ${segment.display}`}
-            style={{
-              width: `${(segment.value / total) * 100}%`,
-              backgroundColor: colors[index % colors.length],
-            }}
-          />
-        ))}
+      {/* Next release (Strato): the platform's MultiMeterBarChart in place of the app's divs — the same segments, in the
+          same order (largest first) and colours, each its share of the whole (0–100). Only the bar is an image; the
+          legend below stays the real list. Not rendered in the Tech Wrapup captures, so no capture guard is needed. */}
+      <div className="pvs-share__meter" role="img" aria-label={ariaLabel} data-pvs-chart="share" style={{ width: '100%' }}>
+        <WhenSized>
+          <MultiMeterBarChart min={0} max={100} size="size16" formatter={(value: number) => `${decimal(value, 1)}%`}>
+            {ranked.map((segment, index) => (
+              <MultiMeterBarChart.Segment
+                key={segment.key}
+                name={localizeSentinel(segment.label, t)}
+                value={(segment.value / total) * 100}
+                color={colors[index % colors.length]}
+              />
+            ))}
+            <MultiMeterBarChart.Legend hidden />
+            <MultiMeterBarChart.Toolbar hidden />
+          </MultiMeterBarChart>
+        </WhenSized>
       </div>
 
       <ul className="pvs-legend-list">

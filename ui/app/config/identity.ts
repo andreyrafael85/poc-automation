@@ -24,13 +24,52 @@ export const DYNATRACE_DOMAIN = `@${SE_EMAIL_DOMAIN}`;
 
 const PLACEHOLDER = /^dt\.missing\./;
 
+type Details = { id?: unknown; name?: unknown; email?: unknown };
+
+/**
+ * Local development only (`dt-app dev` on localhost): the app runs outside the platform shell, so the SDK answers with
+ * `dt.missing.*`. The dev server proxies the platform with the developer's own SSO session, and the platform's user
+ * endpoint says who that is. `loadDevIdentity` reads it once before the app renders; in the shell it does nothing.
+ */
+let devDetails: Details | undefined;
+
+/** How long the local-dev identity read may hold the first render. */
+export const DEV_IDENTITY_TIMEOUT_MS = 4000;
+
+const isLocalDev = () => typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+export async function loadDevIdentity(): Promise<void> {
+  if (!isLocalDev()) return;
+  try {
+    const current = getCurrentUserDetails();
+    if (typeof current.email === 'string' && !PLACEHOLDER.test(current.email)) return;
+  } catch {
+    // no shell: fall through to the SSO session
+  }
+  // The app renders only after this read, so it never waits on it for long: the dev proxy has been seen to hold this
+  // request open with no answer (a blank page for good). After the limit the identity stays unknown, as before.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), DEV_IDENTITY_TIMEOUT_MS);
+  try {
+    const response = await fetch('/platform/metadata/v1/user', { credentials: 'include', signal: abort.signal });
+    if (!response.ok) return;
+    const user = (await response.json()) as { userId?: unknown; userName?: unknown; emailAddress?: unknown };
+    devDetails = { id: user.userId, name: user.userName, email: user.emailAddress };
+  } catch {
+    // stays unknown, as before
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function readIdentity(): Identity {
-  let details: { id?: unknown; name?: unknown; email?: unknown };
+  let details: Details;
   try {
     details = getCurrentUserDetails();
   } catch {
     details = {};
   }
+  if (devDetails && (typeof details.email !== 'string' || PLACEHOLDER.test(details.email))) details = devDetails;
   const email = typeof details.email === 'string' ? details.email.trim().toLowerCase() : '';
   const known = email !== '' && !PLACEHOLDER.test(email) && email.includes('@');
   const name = typeof details.name === 'string' && !PLACEHOLDER.test(details.name) ? details.name.trim() : '';

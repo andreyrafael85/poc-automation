@@ -8,7 +8,7 @@ import { WHATS_NEW } from '../components/HelpPanels';
 import { NAVIGATION, STORY_STAGES } from '../config/navigation';
 import type { AssessmentSignals } from '../features/assessment/findings';
 import { ValueCycle } from '../features/assessment/ValueCycle';
-import { CYCLE_LINKS, parseAutonomyTarget, RING_LINKS, valueCycle, type CycleExtras } from '../features/assessment/valueCycle';
+import { CYCLE_LINKS, parseAutonomyTarget, RING_LINKS, valueCycle, type CycleExtras } from '../features/assessment/valueCycleModel';
 import { ALL_KEYS, entryFor } from '../i18n/strings';
 import { parsePocPlan } from '../models/pocPlan';
 import { EN_TEXT } from '../features/insights/deriveInsights';
@@ -82,9 +82,13 @@ describe('the Autonomous Value Cycle (3.7.9)', () => {
 
   it('replaces the journey on the Coverage page, its card, the guide and the Tech Wrapup', () => {
     const page = read('pages/Assessment.tsx');
-    expect(page).toContain('<ValueCycle');
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): the page shows the framework as a guide; the ring itself
+    // stays in the Tech Wrapup deck (captures.tsx), which changes only with the owner's authorization.
+    expect(page).toContain('<ValueCycleGuide');
     expect(page).not.toContain('<MaturityJourney');
-    expect(page).toContain("label: t('cycle.kpi.label')");
+    // Next release: the KPI card sat in the at-a-glance panel, which Pulse Assessment owns now; the page links there.
+    expect(page).not.toContain("label: t('cycle.kpi.label')");
+    expect(page).not.toContain('asm-pulse-links');
     expect(read('features/assessment/personas.ts')).toContain("'asm.persona.fig.valueEvents'");
     expect(read('features/wrapup/assessmentSection.ts')).toContain("t('tw.asm.k.valueEvents')");
     expect(read('features/wrapup/captures.tsx')).toContain("captureId: 'assessment.cycle'");
@@ -100,10 +104,18 @@ describe('the Autonomous Value Cycle (3.7.9)', () => {
 });
 
 describe('the menu in nine stages, and the Roadmap as the 30-60-90 action plan', () => {
-  it('keeps Coverage and Platform adoption in stage 3, joins Discoveries and Evidence, and has no Roadmap page', () => {
-    expect(STORY_STAGES.map((stage) => stage.id)).toEqual(['context', 'objectives', 'coverage', 'evidence', 'impact', 'value', 'recommendations', 'next', 'manage']);
-    expect(STORY_STAGES.find((stage) => stage.id === 'coverage')?.routes).toEqual(['/coverage', '/adoption']);
-    expect(STORY_STAGES.find((stage) => stage.id === 'evidence')?.routes).toEqual(expect.arrayContaining(['/problems', '/rca', '/topology', '/services', '/ai-observability', '/competitor']));
+  it('keeps Coverage in the Assessment stage (Platform adoption is Pulse\'s), joins Discoveries and Evidence, and has no Roadmap page', () => {
+    // Next release: nine stages; Assessment (stage 3) holds Pulse's four pages, then Coverage (the Value cycle); Platform adoption left (Pulse scores adoption, no duplicate page).
+    // Next release (menu in the order a partner runs the PoC): Preparation first, Intelligence & automation and Result as stages of their own.
+    // Next release (the owner): Bring your data after Settings, and Evolve (the PoC Builder) after the Assessment.
+    expect(STORY_STAGES.map((stage) => stage.id)).toEqual(['manage', 'data', 'assessment', 'evolve', 'context', 'objectives', 'evidence', 'intelligence', 'result', 'recommendations', 'next']);
+    expect(STORY_STAGES.find((stage) => stage.id === 'assessment')?.routes.slice(-1)).toEqual(['/coverage']);
+    expect(NAVIGATION.some((section) => section.route === '/adoption')).toBe(false);
+    // Next release: Evidence reads the platform and the applications; Dynatrace Intelligence and RCA moved to their own
+    // stage with Automation, and the overlap with other tools to Next steps.
+    expect(STORY_STAGES.find((stage) => stage.id === 'evidence')?.routes).toEqual(expect.arrayContaining(['/topology', '/services', '/ai-observability']));
+    expect(STORY_STAGES.find((stage) => stage.id === 'intelligence')?.routes).toEqual(['/problems', '/rca', '/automation']);
+    expect(STORY_STAGES.find((stage) => stage.id === 'next')?.routes).toContain('/competitor');
     expect(NAVIGATION.some((section) => section.route === '/roadmap')).toBe(false);
     expect(entryFor('stage.evidence')['pt-BR']).toBe('Evidências');
   });

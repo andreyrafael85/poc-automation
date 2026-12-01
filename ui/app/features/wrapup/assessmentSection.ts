@@ -1,7 +1,7 @@
 import type { Translation } from '../../i18n/useTranslation';
 import { CAPABILITY_LABEL } from '../assessment/adoption';
 import { DOMAIN_LABEL } from '../assessment/DomainList';
-import { LINK_KEY, LINK_ONWARD, RING_LINKS } from '../assessment/valueCycle';
+import { LINK_KEY, LINK_ONWARD, RING_LINKS } from '../assessment/valueCycleModel';
 import { priorityOf } from '../assessment/findings';
 import type { Assessment } from '../assessment/useAssessment';
 import type { WrapupKpi, WrapupSection } from './deck';

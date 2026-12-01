@@ -167,7 +167,7 @@ The menu groups the pages into **nine stages** that follow the arc of a PoC (`ST
 
 ### The Autonomous Value Cycle
 
-On the Coverage page (`ui/app/features/assessment/valueCycle.ts`, `ValueCycle.tsx`) the cycle tells what the PoC
+On the Coverage page (`ui/app/features/assessment/valueCycleModel.ts`, `ValueCycle.tsx`) the cycle tells what the PoC
 already delivered. Around a **Foundation**, five links feed each other — **Context, Cause, Impact, Action,
 Prevention** — and Prevention feeds the Context again. Each link holds **value events**: an event is *demonstrated*
 when a read the app already does proves it (nothing new is queried), the *next wave* when the read answered and does

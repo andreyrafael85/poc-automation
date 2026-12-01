@@ -91,7 +91,9 @@ describe('the heat map', () => {
 describe('the summary', () => {
   it('is one grid, without the list that repeated the radar labels', () => {
     const page = read('ui/app/pages/Assessment.tsx');
-    expect(page).toContain('className="pvs-asm-glance"');
+    // Next release: the at-a-glance grid (KPIs, radar, wins and gaps) is Pulse Assessment's; the Summary tab links there.
+    expect(page).not.toContain('className="pvs-asm-glance"');
+    expect(page).toContain('<ValueCycleGuide');
     expect(page).not.toContain("t('asm.radar.bands')");
   });
 });

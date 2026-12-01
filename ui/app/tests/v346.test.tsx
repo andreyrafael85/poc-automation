@@ -178,7 +178,11 @@ describe('wiring', () => {
 
   it('puts the plan in the actions section and lets only the SE and the partner edit it', () => {
     const page = read('ui/app/pages/Assessment.tsx');
-    expect(page).toContain('<ActionPlanTable');
-    expect(page).toContain('editable={technical}');
+    // Next release: the action plan sat on the findings, which Pulse Assessment owns now; the page links there.
+    expect(page).not.toContain('<ActionPlanTable');
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): the page's action plan is the value cycle guide (its next
+    // steps and every stage), printed as the PoC's action plan.
+    expect(page).toContain('<ValueCycleGuide');
+    expect(read('ui/app/features/assessment/ActionPlanTable.tsx')).toContain('editable');
   });
 });

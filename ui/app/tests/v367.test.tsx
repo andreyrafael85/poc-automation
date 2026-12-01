@@ -128,7 +128,7 @@ describe('the PoC Builder', () => {
         </MemoryRouter>
       </AppRoot>,
     );
-    await user.click(screen.getByRole('tab', { name: 'Notebook and launchpad' }));
+    await user.click(screen.getByRole('tab', { name: '00 · Notebook and launchpad' }));
     expect(screen.getByTestId('builder-doc-notebook')).toBeTruthy();
     expect(screen.getByTestId('builder-doc-launchpad')).toBeTruthy();
     await user.click(screen.getByTestId('builder-create-notebook'));

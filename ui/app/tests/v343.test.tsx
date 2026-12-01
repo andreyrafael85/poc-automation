@@ -148,10 +148,13 @@ describe('the heat map and the radar', () => {
 describe('the page', () => {
   it('has seven tabs that all print (five, plus "What is mapped" since 3.4.12 and "Depth map" since 3.6.4), and no longer repeats the Technologies page', () => {
     const page = read('ui/app/pages/Assessment.tsx');
-    expect((page.match(/<Tab title=/g) ?? []).length).toBe(7);
-    expect((page.match(/keepMounted/g) ?? []).length).toBe(7);
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): one page around the value cycle guide, no tabs.
+    expect(page).not.toContain('<Tab title=');
+    for (const gone of ["t('asm.tab.coverage')", "t('asm.tab.findings')", "t('asm.tab.history')"]) expect(page).not.toContain(gone);
     expect(page).not.toContain("t('p.asm.discovery.title')");
-    expect(page).toContain('<ImpactHeatmap');
+    // Next release: the impact matrix sat on the findings, which Pulse Assessment owns now; the page links there.
+    expect(page).not.toContain('<ImpactHeatmap');
+    expect(page).toContain('<ValueCycleGuide');
     const css = read('ui/app/features/assessment/assessment.css');
     expect(css).toContain(".pvs-asm-tabs [role='tabpanel'][hidden]");
     expect(css).toContain(".pvs-adopt__item[data-state='not-detected']");

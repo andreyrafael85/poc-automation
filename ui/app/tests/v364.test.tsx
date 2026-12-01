@@ -82,7 +82,10 @@ describe('the depth map', () => {
     expect(groups[0]?.byMode).toEqual({ FULL_STACK: 30, INFRASTRUCTURE: 8, DISCOVERY: 0, UNKNOWN: 0 });
     expect(groups[1]?.byMode.UNKNOWN).toBe(5);
     expect(modeOf('infrastructure')).toBe('INFRASTRUCTURE');
-    expect(read('ui/app/pages/Assessment.tsx')).toContain("<Tab title={t('asm.tab.depth')} keepMounted>");
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): the depth map moved to Infrastructure, linked from the
+    // value-cycle step it proves ("application hosts in full-stack").
+    expect(read('ui/app/pages/InfrastructureAndCloud.tsx')).toContain('<div id="depth-map" data-testid="infra-depth-map">');
+    expect(read('ui/app/features/valueCycle/framework.ts')).toContain("route: '/infrastructure#depth-map'");
   });
 });
 

@@ -1,0 +1,112 @@
+// @ts-nocheck -- generated copy of Pulse Assessment; type-checked in the Pulse repo.
+// ui/app/ai/assistIntent.ts
+//
+// Native Dynatrace Intelligence conversation starters.
+//
+// Implements the official pattern from the Dynatrace Developer guide
+// "Conversation starters" (Develop > Guides > Dynatrace Intelligence):
+// instead of embedding our own chat, we fire an INTENT to the native
+// Dynatrace Assist app (dynatrace.davis.copilot / ask-question). The
+// Assist UI opens in a platform modal with our prompt prefilled and our
+// assessment data attached as hidden supplementary context.
+//
+// Why this matters for the agentic architecture ─────────────────────────
+// Per the guide: conversation starters currently run in non-agentic mode,
+// but "in upcoming releases this will be changed to allow it to run in
+// agentic mode when allowed on the tenant". By using the native intent
+// surface (rather than the raw SDK conversation call), the Pulse app
+// automatically inherits agentic mode when the tenant enables it — no
+// code change needed.
+//
+// Payload contract (from the guide) ─────────────────────────────────────
+//   prompt        required, visible to the user, ≤ 10K chars
+//   execute       true → sent immediately; false → user edits first
+//   contexts[]:
+//     supplementary       hidden, ≤ 100K chars (our assessment data)
+//     instruction         hidden, ≤ 2.5K chars (tone + naming rules)
+//     document-retrieval  "dynatrace" (RAG on DT docs) | "disabled"
+//     origin-app          our app id → shows the Pulse icon in Assist
+//
+// Availability ──────────────────────────────────────────────────────────
+// Dynatrace Assist may be disabled on the tenant or denied to the user.
+// The guide's rule: call listAvailableSkills() and only show conversation
+// starter triggers when the response includes the "conversation" skill.
+
+import { useEffect, useState } from "react";
+import { sendIntent } from "@dynatrace-sdk/navigation";
+import { getAppId } from "@dynatrace-sdk/app-environment";
+import { publicClient } from "@dynatrace-sdk/client-davis-copilot";
+import { buildAssessmentContext, buildInstruction, type ReportContext } from "./reportPrompt";
+
+/** Native Assist app + intent ids (from the Conversation starters guide). */
+export const DAVIS_COPILOT_APP_ID = "dynatrace.davis.copilot";
+export const ASK_QUESTION_INTENT_ID = "ask-question";
+
+/** The running app's id — sent as origin-app so Assist shows its icon. Read
+ *  from the platform, so Pulse embedded in another app reports that app. */
+export const ORIGIN_APP_ID = (() => { try { return getAppId() || "my.pulse.assessment"; } catch { return "my.pulse.assessment"; } })();
+
+export interface OpenAssistOptions {
+  /** The visible question (conversation starter body or user-typed text). */
+  prompt: string;
+  /** Full assessment context — becomes the hidden supplementary. */
+  ctx: ReportContext;
+  /** true → auto-send; false → user reviews/edits in the Assist UI first.
+   *  Default false, per the guide's guidance for prefilled prompts. */
+  execute?: boolean;
+  /** Extra hidden context appended after the assessment data — e.g. a
+   *  declared project and its prior AI analysis (Projects page). */
+  extraContext?: string;
+}
+
+/** Why an intent could not be dispatched, in words the UI can show. */
+export interface AssistIntentError {
+  message: string;
+  hint: string;
+}
+
+/**
+ * Open the native Dynatrace Assist with a conversation starter.
+ * The platform renders the Assist modal; follow-ups, history, and (future)
+ * agentic execution are handled natively.
+ *
+ * Returns null on success, or a describable error. The common failure is
+ * running under `dt-app dev`: the local dev server hosts the app DETACHED
+ * from the Dynatrace shell, and intents require the embedded runtime —
+ * so this only works on a deployed app inside the platform UI.
+ */
+export function openDynatraceAssist({ prompt, ctx, execute = false, extraContext }: OpenAssistOptions): AssistIntentError | null {
+  const supplementary =
+    buildAssessmentContext(ctx) + (extraContext ? `\n\n${extraContext}` : "");
+  try {
+    sendIntent(
+      {
+        prompt: prompt.slice(0, 10_000),
+        execute,
+        contexts: [
+          { type: "supplementary", value: supplementary.slice(0, 100_000) },
+          // One instruction for every AI surface (../ai/reportPrompt.ts): the
+          // Assist conversation follows the same rules as the embedded answers.
+          { type: "instruction", value: buildInstruction(ctx).slice(0, 2_500) },
+          { type: "document-retrieval", value: "dynatrace" },
+          { type: "origin-app", value: ORIGIN_APP_ID },
+        ],
+      },
+      { recommendedAppId: DAVIS_COPILOT_APP_ID, recommendedIntentId: ASK_QUESTION_INTENT_ID },
+    );
+    return null;
+  } catch (err) {
+    const message = (err as Error)?.message ?? String(err);
+    if (/detached/i.test(message)) {
+      return {
+        message: "Intents are not available on the local dev server.",
+        hint: "The app runs detached from the Dynatrace shell under `dt-app dev`, and intents need the embedded runtime. Use Generate PDF here, or open the deployed app in the tenant to hand the question to Assist.",
+      };
+    }
+    return {
+      message: message.slice(0, 200),
+      hint: "The intent could not be dispatched to the Dynatrace Assist app.",
+    };
+  }
+}
+

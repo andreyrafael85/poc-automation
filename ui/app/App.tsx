@@ -3,7 +3,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ProgressCircle } from '@dynatrace/strato-components/content';
 import { Flex, PageLayout } from '@dynatrace/strato-components/layouts';
 import { Text } from '@dynatrace/strato-components/typography';
-import { Navigate, NavigationType, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { Navigate, NavigationType, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 
 import { setMeterPage } from './features/consumption/sessionMeter';
 
@@ -42,7 +42,6 @@ const PocTimeline = lazy(async () => ({
 const ExecutiveSummary = lazy(async () => ({
   default: (await import('./pages/ExecutiveSummary')).ExecutiveSummary,
 }));
-const PlatformAdoption = lazy(async () => ({ default: (await import('./pages/PlatformAdoption')).PlatformAdoption }));
 const AiObservability = lazy(async () => ({ default: (await import('./pages/AiObservability')).AiObservability }));
 const Assessment = lazy(async () => ({ default: (await import('./pages/Assessment')).Assessment }));
 const AiInsightsCenter = lazy(async () => ({
@@ -101,6 +100,9 @@ const DigitalExperience = lazy(async () => ({
 const ImprovementOpportunities = lazy(async () => ({
   default: (await import('./pages/ImprovementOpportunities')).ImprovementOpportunities,
 }));
+// Pulse Assessment (next release): its engine and every screen, as the Assessment stage's pages (one route tree under /pulse).
+const PulseAssessment = lazy(async () => ({ default: (await import('./pages/PulseAssessment')).PulseAssessment }));
+const BringYourData = lazy(async () => ({ default: (await import('./pages/BringYourData')).BringYourData }));
 const Settings = lazy(async () => ({ default: (await import('./pages/Settings')).Settings }));
 
 const PageFallback = () => {
@@ -172,6 +174,17 @@ const Shell = () => {
   const preparing =
     access.canWork && !executiveMode && !readiness.ready && ['saved', 'saving', 'conflict'].includes(persistence.status);
   const setupOpen = SETUP_OPEN_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  // Next release (the owner: "a página inicial deve ser o cadastro das informações"): the SE and the partner open the app
+  // on Settings, where the PoC's information is registered. Decided once, when the session says who the viewer is, and
+  // only for the app's own start page: a link to any page, and the Overview reached later from the menu, are kept. The
+  // customer and executive mode still open on the Overview (Settings is not theirs).
+  const navigate = useNavigate();
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || access.level === 'loading') return;
+    opened.current = true;
+    if (pathname === '/' && access.canWork && !executiveMode) void navigate('/settings', { replace: true });
+  }, [access.level, access.canWork, executiveMode, pathname, navigate]);
 
   return (
     <PresentationProvider>
@@ -196,8 +209,11 @@ const Shell = () => {
       </PageLayout.Header>
       {/* 3.7.8 (the owner: "habilitar o menu somente depois de atingir os níveis de preenchimento"): while the PoC is being
           prepared the menu stays hidden; the wizard and the banner lead to Settings and the PoC Builder. */}
+      {/* Next release (request: "menu não deve sobrepor a tela, utilizar menu Strato"): Strato's own sidebar, docked beside
+          the page at every width (breakpoint 0: it never turns into an overlay drawer below 960px); it still collapses
+          with its own button. */}
       {!preparing && (
-        <PageLayout.Sidebar label={t('shell.nav.label')} defaultWidth={296} minWidth={248} maxWidth={420}>
+        <PageLayout.Sidebar label={t('shell.nav.label')} defaultWidth={296} minWidth={248} maxWidth={420} breakpoint={0}>
           <StageNav />
         </PageLayout.Sidebar>
       )}
@@ -226,7 +242,8 @@ const Shell = () => {
                   <Route path="/report" element={<SeReport />} />
                   {/* 3.4.12: the Assessment and Coverage are one page, "Coverage"; old links still land there. */}
                   <Route path="/assessment" element={<ToCoverage />} />
-                  <Route path="/adoption" element={<PlatformAdoption />} />
+                  {/* Next release ("não quero páginas e dados duplicados"): platform adoption is Pulse's — its score and most used apps. */}
+                  <Route path="/adoption" element={<Navigate to="/pulse/summary" replace />} />
                   <Route path="/ai-observability" element={<AiObservability />} />
                   <Route path="/coverage" element={<Assessment />} />
                   <Route path="/problems" element={<AiInsightsCenter />} />
@@ -254,7 +271,9 @@ const Shell = () => {
                   {/* 3.7.9: the Roadmap page became the 30-60-90 action plan, a tab of Opportunities. */}
                   <Route path="/roadmap" element={<Navigate to={{ pathname: '/opportunities', search: '?tab=plan' }} replace />} />
                   <Route path="/settings" element={<SettingsRoute />} />
+                  <Route path="/data" element={<BringYourData />} />
                   <Route path="/builder" element={<PocBuilder />} />
+                  <Route path="/pulse/*" element={<PulseAssessment />} />
                   {/* 3.3.0: an address this app does not have renders a page that says so, instead
                       of an empty content area that looks like a page that failed to load. */}
                   <Route path="*" element={<NotFoundPage />} />

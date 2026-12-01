@@ -30,7 +30,8 @@ describe('the manifest', () => {
     // Workflows app saves the triage workflow through its intent, with the SE's own permissions.
     expect([...scopes.keys()].some((name) => name.startsWith('automation:'))).toBe(false);
     // 3.7.3: the two synthetic scopes of the HTTP monitors; 3.7.4: settings:objects:write; 3.7.6: settings:objects:read (owner's orders of 2026-11-23).
-    expect(manifest.app.scopes).toHaveLength(25);
+    // Next release: + the three scopes of Pulse Assessment (docs/PERMISSIONS.md).
+    expect(manifest.app.scopes).toHaveLength(28);
   });
 });
 
@@ -64,7 +65,8 @@ describe('the SLOs', () => {
 describe('the problem-triage workflow', () => {
   it('is handed to the Workflows app by its intent, never written by this app', () => {
     const source = read('ui/app/features/builder/pocAutomation.ts');
-    expect(source).toContain('sendIntent(');
+    // Next release: through its intent's link, in a new tab (another app always opens in a new tab).
+    expect(source).toContain('openIntentInNewTab(');
     expect(source).not.toContain('/platform/automation/');
   });
 

@@ -13,6 +13,8 @@ import type { CapacityClass } from '../../models/capacity';
  * shows its first cards and the rest behind "more"; the table below the map keeps every host.
  */
 export interface CapacityMapHost {
+  /** The host's entity id: two hosts can share a display name (seen on GRU), so the id is the key. */
+  id?: string;
   name: string;
   peakCpuPct: number | null;
   peakMemPct: number | null;
@@ -73,7 +75,7 @@ const ClassGroup = ({ cls, hosts, color, words }: { cls: CapacityClass; hosts: C
       </div>
       <ul className="pvs-capmap__grid">
         {shown.map((host) => (
-          <li key={host.name} className="pvs-capmap__card" style={{ '--pvs-capmap-edge': color } as React.CSSProperties}>
+          <li key={host.id ?? host.name} className="pvs-capmap__card" style={{ '--pvs-capmap-edge': color } as React.CSSProperties}>
             <Text className="pvs-capmap__name" title={host.name}>
               {host.name}
             </Text>

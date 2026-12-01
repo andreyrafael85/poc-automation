@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pulse Assessment no PoC Automation — análise</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+  :root { --ink:#1b1b22; --muted:#5b5b6b; --line:#dcdce4; --accent:#1963d2; --bad:#c4233a; --warn:#b26b00; --good:#2a7a3b; --panel:#f5f6fa; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.42; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 4px; letter-spacing: -.01em; }
+  h2 { font-size: 13pt; margin: 18px 0 6px; padding-top: 8px; border-top: 1px solid var(--line); break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 12px 0 4px; break-after: avoid; }
+  p { margin: 4px 0 8px; }
+  .sub { color: var(--muted); font-size: 9pt; }
+  .cover { padding: 6px 0 10px; border-bottom: 3px solid var(--accent); margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 8.6pt; break-inside: auto; }
+  th, td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  th { background: var(--panel); font-weight: 600; }
+  tr { break-inside: avoid; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pill { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 7.8pt; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+  .crit { color: var(--bad); } .high { color: var(--bad); } .med { color: var(--warn); } .low { color: var(--good); }
+  ul, ol { margin: 4px 0 8px; padding-left: 18px; } li { margin: 2px 0; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; break-inside: avoid; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.2pt; background: var(--panel); padding: 0 3px; border-radius: 3px; }
+  .foot { color: var(--muted); font-size: 8pt; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 6px; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Pulse Assessment no PoC Automation</h1>
+  <div class="sub">Análise de consistência de dados, performance, custo e esforço duplicado · PoC Automation 3.7.8 + Pulse Assessment 3.0.16 · 23/11/2026</div>
+  <div class="sub">Análise feita sobre o código, sem consulta a tenant de cliente. Custos estimados a partir das medições de laboratório e de um ambiente de referência de produção (~20 mil hosts, OneAgent + OpenTelemetry).</div>
+</div>
+
+<h2>1. Resumo</h2>
+<div class="box">
+  <p><strong>Recomendação:</strong> o Pulse assume a parte de <em>avaliação de uso da plataforma</em> (nota de cobertura, histórico, lacunas e ações); o PoC continua dono das <em>evidências, do valor e dos entregáveis</em>, que passam a consumir o resultado do Pulse.</p>
+  <p><strong>Antes da troca:</strong> corrigir no Pulse o isolamento do histórico, a contagem de objetos criados pelo PoC Builder e o controle de custo (teto de leitura, execução única, cache por usuário).</p>
+</div>
+<table>
+  <tr><th>#</th><th>Achado</th><th>Impacto</th></tr>
+  <tr><td>1</td><td>Histórico do Pulse não é limpo pelo "New PoC" e é compartilhado com o app Pulse instalado; a retenção apaga snapshots do dia</td><td><span class="pill crit">Crítico</span></td></tr>
+  <tr><td>2</td><td>Mesmo fato com números diferentes nas duas partes (problemas e % com causa raiz, adoção, cobertura de infra/logs/RUM, hosts)</td><td><span class="pill high">Alto</span></td></tr>
+  <tr><td>3</td><td>Objetos criados pelo PoC Builder (SLOs, detectores, pipeline, workflows) aumentam a nota do cliente</td><td><span class="pill high">Alto</span></td></tr>
+  <tr><td>4</td><td>Voltar ao Assessment executa o Pulse inteiro de novo (~150 consultas), sem cancelar a anterior</td><td><span class="pill high">Alto</span></td></tr>
+  <tr><td>5</td><td>Cache do Pulse com nome fixo no ambiente: só o primeiro usuário se beneficia</td><td><span class="pill high">Alto</span></td></tr>
+  <tr><td>6</td><td>Pulse não envia teto de leitura ao Grail: ~60 consultas sem limite, leitura agrupada até 500 GB</td><td><span class="pill high">Alto</span></td></tr>
+  <tr><td>7</td><td>Consumo do Pulse fora do medidor do PoC, mas faturado como o PoC</td><td><span class="pill med">Médio</span></td></tr>
+  <tr><td>8</td><td>Dois motores de avaliação, dois históricos, dois planos de ação, dois motores de recomendação</td><td><span class="pill med">Médio</span></td></tr>
+  <tr><td>9</td><td>Nomes repetidos: dois "Dynatrace Intelligence"</td><td><span class="pill low">Baixo</span></td></tr>
+</table>
+<p class="sub">Ponto positivo: o Pulse só é baixado quando o Assessment é aberto; não pesa no restante do PoC.</p>
+
+<h2>2. O que o PoC não vê sem o Pulse</h2>
+<p>O PoC mostra <strong>o que existe e como se comporta</strong>. O Pulse mostra <strong>se a plataforma está sendo usada do jeito certo</strong>.</p>
+<h3>Capacidades que o PoC não lê</h3>
+<ul>
+  <li><strong>FinOps &amp; Sustainability:</strong> custo de nuvem ingerido, gasto com dono, desconto de compromisso, carbono por host e namespace, hosts ociosos.</li>
+  <li><strong>Software Delivery:</strong> eventos de deploy e CI/CD, validação de release (Site Reliability Guardian), workflows de pipeline.</li>
+  <li><strong>Threat Observability:</strong> detection findings, fontes externas de detecção, workflows de segurança.</li>
+  <li><strong>Platform Governance:</strong> versão do OneAgent, mascaramento (logs, spans, RUM, Session Replay), retenção por bucket, aprovação humana e ITSM nos workflows, baselines adaptativos, auditoria consultada.</li>
+</ul>
+<h3>Profundidade que só o Pulse lê</h3>
+<table>
+  <tr><th>Área</th><th>PoC vê</th><th>Só o Pulse vê</th></tr>
+  <tr><td>AI</td><td>tokens e chamadas</td><td>agentes, tool-calls, guardrails, prompts, rastreio de custo, provedores</td></tr>
+  <tr><td>Segurança de aplicação</td><td>vulnerabilidades abertas</td><td>RVA ativo, Runtime Application Protection, Security Posture Management, findings de terceiros, avaliação Davis</td></tr>
+  <tr><td>Logs</td><td>volume, níveis, % com contexto</td><td>correlação trace/span, logging estruturado, múltiplas fontes, eventos de log, pipelines</td></tr>
+  <tr><td>Business events</td><td>volume</td><td>receita, ligação com sessão e trace, contexto de serviço, provedores</td></tr>
+  <tr><td>Experiência digital</td><td>scorecard, Core Web Vitals</td><td>cobertura por app, synthetic por local e disponibilidade, mobile</td></tr>
+  <tr><td>Infra</td><td>inventário, capacidade</td><td>enriquecimento de nuvem, limites de container, monitoramento de restart</td></tr>
+</table>
+<h3>Leituras exclusivas do Pulse</h3>
+<ul>
+  <li>Níveis Foundation, Best practice e Excellence: "está configurado como a Dynatrace recomenda?".</li>
+  <li>Automação e uso de Assist, MCP e dtctl por capacidade; adoção por capacidade.</li>
+  <li>Vereditos: sem audiência, subalimentada, superficial, apagada.</li>
+  <li>Listas de lacuna (quais hosts, serviços, apps), ação por critério com link oficial, detecção da fonte (OneAgent, OpenTelemetry, misto), evolução e relatório FinOps.</li>
+</ul>
+
+<h2>3. O que está duplicado</h2>
+<table>
+  <tr><th>Função</th><th>PoC</th><th>Pulse</th><th>Recomendação</th></tr>
+  <tr><td>Nota de cobertura</td><td>Coverage: índice por domínio, jornada de maturidade</td><td>Overview, Overall score</td><td>Pulse. PoC mantém "What is mapped" e "Depth map"</td></tr>
+  <tr><td>Histórico</td><td>Before and after</td><td>Evolution</td><td>Evolution</td></tr>
+  <tr><td>Plano de ação</td><td>dono, prazo, estado</td><td>ações por critério</td><td>Juntar: ações do Pulse com dono, prazo e estado do PoC</td></tr>
+  <tr><td>Recomendações</td><td>Opportunities, Roadmap</td><td>vereditos e ações</td><td>Opportunities lê as lacunas do Pulse</td></tr>
+  <tr><td>Adoção</td><td>Platform adoption</td><td>adoção por capacidade</td><td>Manter as duas visões, uma leitura</td></tr>
+  <tr><td>Custo do app</td><td>medidor da sessão, Consumption</td><td>Run details</td><td>Um só custo do app</td></tr>
+  <tr><td>Relatórios</td><td>SE Report, deck, PDF de Coverage</td><td>PDFs geral, plano, critérios, FinOps</td><td>Deck e SE Report usam o resultado do Pulse; PDF de Coverage sai</td></tr>
+  <tr><td>Nome</td><td>página "Dynatrace Intelligence"</td><td>barra "Dynatrace Intelligence"</td><td>Renomear a página do PoC</td></tr>
+</table>
+<h3>Leituras repetidas</h3>
+<ul>
+  <li>Problemas dos últimos 7 dias relidos em 6 a 10 páginas por visita (Overview, Timeline, Executive, Dynatrace Intelligence, Value, SE Report), sem cache entre páginas.</li>
+  <li>Pulse inteiro a cada volta ao Assessment e para cada usuário além do primeiro.</li>
+  <li>Entidades, problemas, adoção, bizevents e logs lidos pelos dois apps.</li>
+  <li>Histórico do Pulse: até 90 documentos baixados sempre que a seção abre.</li>
+</ul>
+
+<h2>4. Consistência de dados</h2>
+<p>Causas comuns: janela padrão de 24 h no PoC e 2 h no Pulse (até a contagem de hosts muda) e arredondamento diferente (PoC arredonda, Pulse trunca).</p>
+<table>
+  <tr><th>Fato</th><th>PoC</th><th>Pulse</th><th>Risco</th><th>Fonte única</th></tr>
+  <tr><td>Problemas e % com causa raiz</td><td>conta registros, 7 e 15 dias</td><td>problemas únicos, 72 h</td><td><span class="pill high">Alto</span></td><td>Pulse (definição); PoC mantém janelas visíveis</td></tr>
+  <tr><td>Usuários ativos</td><td>separa usuários Dynatrace</td><td>conta o SE e o próprio PoC</td><td><span class="pill high">Alto</span></td><td>PoC</td></tr>
+  <tr><td>Cobertura de infra</td><td>full-stack + infra ÷ hosts com modo</td><td>hosts com métrica ÷ todos</td><td><span class="pill high">Alto</span></td><td>Pulse; PoC renomeia</td></tr>
+  <tr><td>Cobertura de logs</td><td>% de registros com serviço</td><td>% de serviços com logs</td><td><span class="pill high">Alto</span></td><td>Nomes distintos</td></tr>
+  <tr><td>Experiência digital</td><td>só usuários reais, por frontend</td><td>inclui sintético, por aplicação</td><td><span class="pill high">Alto</span></td><td>Pulse com filtro de usuário real</td></tr>
+  <tr><td>Objetos do PoC Builder</td><td>criados pelo SE</td><td>contados como do cliente</td><td><span class="pill high">Alto</span></td><td>Pulse os ignora</td></tr>
+  <tr><td>Hosts, serviços, Kubernetes, workflows, vulnerabilidades</td><td colspan="2">janelas, filtros e dimensões diferentes</td><td><span class="pill med">Médio</span></td><td>Uma regra por fato</td></tr>
+</table>
+
+<h2>5. Performance e custo</h2>
+<table>
+  <tr><th>Achado</th><th>Efeito</th><th>Correção</th></tr>
+  <tr><td>Motor do Pulse reexecuta ao voltar para o Assessment, sem cancelar</td><td>leitura paga de novo, às vezes 2×</td><td>Executar uma vez por sessão; cancelar ao sair</td></tr>
+  <tr><td>Cache com nome fixo no ambiente; parcial volta como completo</td><td>só o 1º usuário tem cache</td><td>Cache por usuário; manter a marca de parcial</td></tr>
+  <tr><td>Sem teto de leitura; leitura agrupada até 500 GB</td><td>custo sem limite em ambiente grande</td><td>Teto por consulta, teto da leitura agrupada e orçamento por execução</td></tr>
+  <tr><td>Desiste da consulta após 30 s sem cancelar</td><td>Grail continua lendo; resultado perdido</td><td>Cancelar ao desistir</td></tr>
+  <tr><td>Histórico compartilhado com o app Pulse; apaga o snapshot do dia</td><td>deleções em tenant compartilhado</td><td>Histórico próprio; atualizar em vez de apagar</td></tr>
+  <tr><td>Consumo do Pulse fora do medidor e do pré-voo do PoC</td><td>painel de consumo incoerente</td><td>Somar as leituras do Pulse ao medidor</td></tr>
+</table>
+
+<h2>6. Estimativa de consumo por página (ambiente de referência)</h2>
+<p class="sub">Premissas: logs do ambiente ~2 mil vezes os do laboratório (toda leitura de logs bate no teto); problemas, segurança e eventos 10× o laboratório, limitados ao teto; métricas, entidades e Smartscape ~0. Preço de lista de consulta US$ 0,0035 por GiB. Lido não é cobrado: no ambiente de referência, em 48 h, ~1,25 milhão de GiB lidos resultaram em ~229 GiB cobrados.</p>
+<table>
+  <tr><th>Página</th><th class="n">Consultas que leem Grail</th><th class="n">Estimado (GiB)</th><th class="n">Pior caso (GiB)</th><th class="n">US$ estimado</th></tr>
+  <tr><td><strong>Assessment (Pulse, 4 páginas, uma execução)</strong></td><td class="n">~150</td><td class="n"><strong>~340</strong></td><td class="n">sem teto</td><td class="n"><strong>1,19</strong></td></tr>
+  <tr><td>PoC Builder</td><td class="n">18</td><td class="n">77</td><td class="n">369</td><td class="n">0,27</td></tr>
+  <tr><td>Executive summary</td><td class="n">17</td><td class="n">75</td><td class="n">386</td><td class="n">0,26</td></tr>
+  <tr><td>SE Report</td><td class="n">17</td><td class="n">59</td><td class="n">371</td><td class="n">0,21</td></tr>
+  <tr><td>PoC timeline</td><td class="n">11</td><td class="n">51</td><td class="n">243</td><td class="n">0,18</td></tr>
+  <tr><td>Dynatrace Intelligence</td><td class="n">13</td><td class="n">47</td><td class="n">303</td><td class="n">0,16</td></tr>
+  <tr><td>Overview / Coverage</td><td class="n">13</td><td class="n">43</td><td class="n">256</td><td class="n">0,15</td></tr>
+  <tr><td>AIOps &amp; RCA</td><td class="n">6</td><td class="n">38</td><td class="n">180</td><td class="n">0,13</td></tr>
+  <tr><td>Value &amp; ROI</td><td class="n">6</td><td class="n">37</td><td class="n">165</td><td class="n">0,13</td></tr>
+  <tr><td>Logs &amp; data quality</td><td class="n">3</td><td class="n">28</td><td class="n">48</td><td class="n">0,10</td></tr>
+  <tr><td>Licensing</td><td class="n">7</td><td class="n">18</td><td class="n">106</td><td class="n">0,06</td></tr>
+  <tr><td>Digital experience</td><td class="n">3</td><td class="n">13</td><td class="n">75</td><td class="n">0,04</td></tr>
+  <tr><td>Opportunities / Roadmap</td><td class="n">4</td><td class="n">10</td><td class="n">54</td><td class="n">0,03</td></tr>
+  <tr><td>Topology, Services, Infrastructure, Kubernetes, Automation</td><td class="n">2</td><td class="n">9</td><td class="n">50</td><td class="n">0,03</td></tr>
+  <tr><td>Security</td><td class="n">4</td><td class="n">8</td><td class="n">100</td><td class="n">0,03</td></tr>
+  <tr><td>Cloud, Technologies, Competitor, Consumption</td><td class="n">1</td><td class="n">5</td><td class="n">25</td><td class="n">0,02</td></tr>
+  <tr><td>Business events</td><td class="n">1</td><td class="n">2</td><td class="n">2</td><td class="n">0,01</td></tr>
+  <tr><td>Platform adoption, AI Observability</td><td class="n">0</td><td class="n">~0</td><td class="n">0</td><td class="n">0</td></tr>
+</table>
+<ul>
+  <li><strong>Tour completo do PoC (sem o Pulse):</strong> ~60 GiB (faixa 45 a 90 GiB), ~US$ 0,21. No laboratório, o próprio app mediu 5,25 GiB.</li>
+  <li><strong>O Pulse sozinho custa mais que o tour inteiro do PoC</strong>, e hoje se repete a cada volta ao Assessment e para cada usuário além do primeiro.</li>
+  <li>A tabela por página tende a superestimar: conta toda consulta que a página pode disparar. O total do tour é o número mais confiável. O fator 10× para problemas e eventos é a maior incerteza; o pior caso cobre.</li>
+  <li>Números reais, sem consultar o ambiente: abrir as páginas e capturar o HAR do navegador, que traz os bytes lidos de cada consulta.</li>
+</ul>
+
+<h2>7. Recomendação: quem controla o quê</h2>
+<div class="grid2">
+  <div class="box">
+    <h3 style="margin-top:0">O Pulse passa a controlar</h3>
+    <ul>
+      <li>Nota de cobertura e avaliação por capacidade</li>
+      <li>Histórico (Evolution)</li>
+      <li>Lacunas e ações recomendadas</li>
+      <li>Governança, FinOps, Software Delivery, Threat</li>
+      <li>Adoção por capacidade</li>
+      <li>Definições de cobertura e de % com causa raiz</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3 style="margin-top:0">O PoC continua controlando</h3>
+    <ul>
+      <li>Evidências e descobertas (Services, Infra, Kubernetes, Logs, Automation, AI, Problems, RCA, Security, Topology)</li>
+      <li>Timeline, Value &amp; ROI, Executive summary</li>
+      <li>PoC Builder, Settings, acesso, idiomas, Licensing</li>
+      <li>SE Report e deck, mostrando o resultado do Pulse</li>
+      <li>Adoção da plataforma e vulnerabilidades (regras do PoC)</li>
+    </ul>
+  </div>
+</div>
+
+<h2>8. Plano em fases</h2>
+<table>
+  <tr><th>Fase</th><th>O que</th><th>Onde</th></tr>
+  <tr><td><strong>1. Proteger dados e custo</strong></td><td>Histórico isolado por PoC e sem deleção automática; ignorar objetos do PoC Builder; teto de leitura em toda consulta; executar uma vez por sessão; cache por usuário; excluir o SE e o PoC da adoção; consumo do Pulse no medidor</td><td>Pulse (regerar o kit)</td></tr>
+  <tr><td><strong>2. Um número por fato</strong></td><td>Deck, SE Report, Executive summary e Opportunities leem o resultado do Pulse; PoC alinha definições de problemas, cobertura e workflows; renomear "Dynatrace Intelligence"</td><td>PoC + Pulse</td></tr>
+  <tr><td><strong>3. Um motor só</strong></td><td>Sai da Coverage do PoC a nota, a maturidade, os achados, o histórico e o PDF; ficam "What is mapped" e "Depth map"; achados sem equivalente viram critérios do Pulse</td><td>PoC (com aprovação do dono do repositório)</td></tr>
+</table>
+
+<div class="foot">Fontes: código do PoC Automation (branch feat/pulse-assessment-section) e do Pulse Assessment (branch feat/pulse-coverage-kit); catálogo de consultas do PoC (docs/QUERY-CATALOG.md); medições de custo do Pulse (docs/QUERY-COST.md). Nenhum tenant de cliente foi consultado para esta análise.</div>
+</body>
+</html>

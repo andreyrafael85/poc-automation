@@ -6,7 +6,7 @@ import { AppRoot } from '@dynatrace/strato-components/core';
 import { MemoryRouter } from 'react-router-dom';
 
 import { FlowMap, type FlowMapNode } from '../components/spectrum/FlowMap';
-import { SpectrumArea } from '../components/spectrum/SpectrumArea';
+import { SpectrumArea, toAreaSeries } from '../components/spectrum/SpectrumArea';
 import { ThresholdGauge } from '../components/spectrum/ThresholdGauge';
 import { databaseGlyph, vendorGlyph } from '../components/spectrum/brandFor';
 import { inventoryDetail } from '../components/spectrum/entityTiles';
@@ -99,18 +99,25 @@ describe('SpectrumArea', () => {
       />,
     );
 
-  it('breaks the line at a missing bin instead of drawing it as a zero', () => {
-    const { container } = area();
-    // Two runs (100, 200) and (400): two line paths, one area (a single point has no area).
-    expect(container.querySelectorAll('.pvs-area__line')).toHaveLength(2);
-    expect(container.querySelectorAll('path[fill^="url("]')).toHaveLength(1);
-  });
-
-  it('labels the axis from zero to a round number with the caller’s unit, and marks the peak', () => {
-    const { container } = area();
-    const ticks = Array.from(container.querySelectorAll('.pvs-area__ytick')).map((node) => node.textContent);
-    expect(ticks).toEqual(['0 req', '125 req', '250 req', '375 req', '500 req']);
-    expect(container.querySelector('.pvs-area__peak-label')?.textContent).toBe('400 req');
+  // Next release (Strato): SpectrumArea draws the platform's TimeseriesChart (area); the app's SVG paths, ticks and peak
+  // label are gone. The gap is the platform's `gapPolicy="gap"` over the measured bins only (`toAreaSeries`).
+  // it('breaks the line at a missing bin instead of drawing it as a zero', () => {
+  //   const { container } = area();
+  //   // Two runs (100, 200) and (400): two line paths, one area (a single point has no area).
+  //   expect(container.querySelectorAll('.pvs-area__line')).toHaveLength(2);
+  //   expect(container.querySelectorAll('path[fill^="url("]')).toHaveLength(1);
+  // });
+  //
+  // it('labels the axis from zero to a round number with the caller’s unit, and marks the peak', () => {
+  //   const { container } = area();
+  //   const ticks = Array.from(container.querySelectorAll('.pvs-area__ytick')).map((node) => node.textContent);
+  //   expect(ticks).toEqual(['0 req', '125 req', '250 req', '375 req', '500 req']);
+  //   expect(container.querySelector('.pvs-area__peak-label')?.textContent).toBe('400 req');
+  // });
+  it('hands the platform only the measured bins, so a missing bin is a gap and never a zero', () => {
+    const series = toAreaSeries('Requests', points);
+    expect(series.datapoints.map((point) => point.value)).toEqual([100, 200, 400]);
+    expect(area().container.querySelector('[data-pvs-chart="area"]')).not.toBeNull();
   });
 
   it('names what it shows and its summary for assistive technology', () => {
@@ -119,8 +126,9 @@ describe('SpectrumArea', () => {
   });
 
   it('draws nothing for fewer than two points or no measured value', () => {
-    expect(area({ points: points.slice(0, 1) }).container.querySelector('.pvs-area')).toBeNull();
-    expect(area({ points: [{ t: 0, v: null }, { t: 1, v: null }] }).container.querySelector('.pvs-area')).toBeNull();
+    // Next release (Strato): the block is `.pvs-sarea` (was `.pvs-area`).
+    expect(area({ points: points.slice(0, 1) }).container.querySelector('.pvs-sarea')).toBeNull();
+    expect(area({ points: [{ t: 0, v: null }, { t: 1, v: null }] }).container.querySelector('.pvs-sarea')).toBeNull();
   });
 });
 

@@ -69,6 +69,21 @@ The two workflow actions (`poc-triage`, `poc-weekly`) declare no scope of their 
 actor's** permissions and read only query-catalog entries, using the storage scopes above; the weekly action writes
 its notebook with the actor's `document:documents:write`.
 
+## Pulse Assessment (next release)
+
+The Assessment stage carries Pulse Assessment's pages (`/pulse`, generated into `ui/app/pulse-assessment/`). Pulse
+reads with its own queries, not the catalog, and needs every scope listed in its `kit.json`. Three are new to this
+app:
+
+| Scope | Why |
+| --- | --- |
+| `storage:spans:read` | Pulse's tracing criteria (service coverage, root-cause and trace-based checks) read spans. |
+| `davis-copilot:conversations:execute` | Pulse's smart report and page reading call Dynatrace Assist. |
+| `app-engine:apps:run` | Pulse reads the installed app names for its platform-adoption view. |
+
+`tests/catalog.test.ts` checks both lists: every catalog scope and every Pulse scope is declared, and a storage scope
+used by neither is still refused.
+
 ## Content security policy
 
 One addition: `img-src blob:`, so the real-proofs thumbnails, editor and crop dialog can show the SE's own

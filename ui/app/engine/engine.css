@@ -44,7 +44,9 @@
   container-name: pvs-page;
   box-sizing: border-box;
   width: 100%;
-  max-width: 1560px;
+  /* Next release (Strato): a data app uses the full content width (foundations/layout keeps centred widths for
+     reading-heavy pages); the side padding stays on the spacing tokens. */
+  max-width: none;
   margin-inline: auto;
   padding: var(--pvs-gap-section);
   display: flex;
@@ -484,26 +486,28 @@
   border-radius: var(--dt-borders-radius-container-subdued);
   color: var(--dt-colors-text-neutral-default);
   text-decoration: none;
-  transition: background var(--pvs-time) var(--pvs-ease);
+  /* Next release (request: "essa seleção animada não parece ser do Strato"): no transition on the menu's selection. */
 }
 
-/* 3.5.2: the page's functional icon, subdued; the current page's in the primary colour. */
+/* 3.5.2: the page's functional icon, subdued; the current page's in the primary colour.
+   Next release (Strato): the icon is 16px through its `size="small"` prop, so the CSS svg override is gone. */
 .pvs-nav__icon {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: var(--dt-spacings-size-20);
+  height: var(--dt-spacings-size-20);
   color: var(--dt-colors-text-neutral-subdued);
-}
-
-.pvs-nav__icon svg {
-  width: 16px;
-  height: 16px;
 }
 
 .pvs-nav__link[aria-current='page'] .pvs-nav__icon {
   color: var(--dt-colors-text-primary-default);
+}
+
+/* Next release: a stage with a single page is that page, aligned and sized as the stage headings. */
+.pvs-nav__single {
+  padding-left: var(--dt-spacings-size-8);
+  font-size: var(--dt-typography-heading-level-6-size);
 }
 
 .pvs-nav__link:hover {
@@ -513,7 +517,8 @@
 .pvs-nav__link[aria-current='page'] {
   background: var(--dt-colors-background-container-primary-default);
   color: var(--dt-colors-text-primary-default);
-  font-weight: 600;
+  /* Next release (Strato): weight from the typography tokens. */
+  font-weight: var(--dt-typography-text-base-emphasized-weight);
   box-shadow: inset var(--dt-borders-width-emphasized) 0 0 var(--dt-colors-border-primary-accent);
 }
 

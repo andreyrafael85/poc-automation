@@ -61,9 +61,10 @@
   gap: var(--dt-spacings-size-12);
   margin-bottom: var(--dt-spacings-size-16);
   padding: var(--dt-spacings-size-8) var(--dt-spacings-size-16);
-  border: 1px solid var(--dt-colors-border-primary-default);
+  /* Next release (Strato): no coloured backgrounds outside Strato components — a neutral banner. */
+  border: 1px solid var(--dt-colors-border-neutral-default);
   border-radius: var(--dt-borders-radius-container-default);
-  background: var(--dt-colors-background-container-primary-default);
+  background: var(--dt-colors-background-container-neutral-subdued);
 }
 
 .pvs-setup-banner .pvs-sticks {

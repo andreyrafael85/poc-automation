@@ -146,25 +146,22 @@ describe('ShareBar', () => {
     expect(shares).toEqual(['70.0%', '20.0%', '10.0%']);
   });
 
-  it('draws segment widths that add up to the whole', () => {
-    const { container } = wrap(<ShareBar segments={segments} ariaLabel="Split" />);
-    const widths = Array.from(container.querySelectorAll<HTMLElement>('.pvs-share__seg')).map((el) =>
-      parseFloat(el.style.width),
-    );
-    expect(widths.reduce((sum, w) => sum + w, 0)).toBeCloseTo(100, 5);
-  });
+  // Next release (Strato): the bar is the platform's MultiMeterBarChart; the app's `.pvs-share__seg` divs are gone.
 
   it('keeps the legend readable to assistive technology: only the bar is an image', () => {
     const { container } = wrap(<ShareBar segments={segments} ariaLabel="Split" />);
     const image = screen.getByRole('img', { name: 'Split' });
-    expect(image.className).toContain('pvs-share__bar');
+    // Next release (Strato): the image is the meter's block (was `.pvs-share__bar`).
+    expect(image.className).toContain('pvs-share__meter');
     expect(image.contains(container.querySelector('.pvs-legend-list'))).toBe(false);
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('gives every segment a distinct colour from the categorical palette', () => {
+  // Next release (Strato): the segments are the platform's (MultiMeterBarChart.Segment, coloured from the same
+  // categorical palette); their colours are no longer inline styles of the app's divs. The legend swatches still are.
+  it('gives every legend swatch a distinct colour from the categorical palette', () => {
     const { container } = wrap(<ShareBar segments={segments} ariaLabel="Split" />);
-    const colours = Array.from(container.querySelectorAll<HTMLElement>('.pvs-share__seg')).map((el) => el.style.backgroundColor);
+    const colours = Array.from(container.querySelectorAll<HTMLElement>('.pvs-legend-list .pvs-swatch')).map((el) => el.style.background);
     expect(new Set(colours).size).toBe(3);
     colours.forEach((colour) => expect(colour).toContain('var(--dt-colors-'));
   });

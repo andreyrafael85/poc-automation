@@ -62,46 +62,28 @@
     display: flex;
   }
 
-  /* Without their text labels the selects are squeezed to a bare arrow; keep room for
-     the current value — "English" and "Last 24 hours", not "Engl…" and "Last…". The app name
-     in the strip yields the room (it is truncated first, and the Help menu carries it). */
-  .pvs-hdr__group [data-dt-component='Select'] {
-    min-width: calc(var(--dt-spacings-size-64) + var(--dt-spacings-size-40));
-  }
-
-  .pvs-hdr__group--window [data-dt-component='Select'] {
-    min-width: calc(var(--dt-spacings-size-64) * 2 + var(--dt-spacings-size-16));
-  }
-
-  .pvs-hdr__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
-/* 3.2.6: "Internal view" — commercial data is on screen (SE or partner, outside executive mode). */
-.pvs-hdr__internal {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dt-spacings-size-4);
-  padding: var(--dt-spacings-size-2) var(--dt-spacings-size-8);
-  border: 1px solid var(--dt-colors-border-neutral-default);
-  border-radius: 999px;
-  color: var(--dt-colors-text-neutral-default);
-  background: var(--dt-colors-background-container-neutral-subdued);
+/*
+ * Next release (Strato): the language and window selects are named by `aria-label` at every width, so
+ * no visible label can break mid-word ("Langu age", "Windo w"). Without a label beside them they keep
+ * room for the current value — "English" and "Last 24 hours", not "Engl…" and "Last…"; the app name in
+ * the strip yields the room (it is truncated first). The groups themselves never shrink.
+ */
+.pvs-hdr__group {
+  flex-shrink: 0;
+}
+
+.pvs-hdr__group [data-dt-component='Select'] {
+  min-width: calc(var(--dt-spacings-size-64) + var(--dt-spacings-size-40));
+}
+
+.pvs-hdr__group--window [data-dt-component='Select'] {
+  min-width: calc(var(--dt-spacings-size-64) * 2 + var(--dt-spacings-size-16));
+}
+
+/* Next release (Strato): the one visible label left in the strip, "Executive mode", never breaks inside a word. */
+.pvs-hdr__label {
   white-space: nowrap;
-}
-
-.pvs-hdr__internal svg {
-  width: 14px;
-  height: 14px;
-}
-
-.pvs-hdr__internal-label {
-  font-size: var(--dt-typography-text-small-default-size);
+  flex-shrink: 0;
 }

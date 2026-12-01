@@ -6,7 +6,7 @@ import { Checkbox } from '@dynatrace/strato-components/forms';
 import { Tab, Tabs } from '@dynatrace/strato-components/navigation';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
 import { ExternalLinkIcon } from '@dynatrace/strato-icons';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 
 import { SectionIntro } from '../components/SectionIntro';
 import { useAccess } from '../config/AccessContext';
@@ -19,6 +19,10 @@ import { CleanupPanel, createdItems, MonitorKit, SloKit, WeeklyKit, WorkflowKit 
 import { AnomalyKit, OpenPipelineKit } from '../features/builder/PocSettingsKits';
 import { listSlos, wholeSloIds } from '../features/builder/pocAutomation';
 import { PocDocumentKit } from '../features/builder/PocDocumentKit';
+import { LINK_KEY, type CycleLink } from '../features/assessment/valueCycleModel';
+import type { BuilderKit } from '../features/valueCycle/framework';
+import { builderRecommendations, stageOfKit } from '../features/valueCycle/guide';
+import { useGuide } from '../features/valueCycle/useGuide';
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { CUT_SLO_ID } from '../models/pocPlan';
@@ -36,6 +40,12 @@ import type { PocDashboardRef } from '../models/pocPlan';
  */
 
 type KitKey = SpecialtyId;
+type TabKey = BuilderKit | 'ledger';
+
+/** Next release (the owner: "as recomendações do Builder precisam ser com base no framework"): the tabs follow the value
+ *  cycle's stages — what founds the PoC first, what prevents last —, each named with its stage, and the register last. */
+const TAB_ORDER: readonly TabKey[] = ['documents', 'dashboards', 'openpipeline', 'workflows', 'anomaly', 'synthetic', 'slos', 'ledger'];
+const STAGE_NUMBER = { foundation: '00', context: '01', cause: '02', impact: '03', action: '04', prevention: '05' } as const;
 
 interface Kit {
   key: KitKey;
@@ -61,6 +71,18 @@ export const PocBuilder = () => {
   const [includeLogo, setIncludeLogo] = useState(true);
   const [logoSrc, setLogoSrc] = useState<string | null>(null);
   const [open, setOpen] = useState<KitKey | null>(null);
+  const [search, setSearch] = useSearchParams();
+  const asked = TAB_ORDER.indexOf(search.get('kit') as TabKey);
+  const tab = asked < 0 ? 0 : asked;
+  const selectTab = (index: number) => {
+    const next = new URLSearchParams(search);
+    next.set('kit', TAB_ORDER[index] ?? 'documents');
+    setSearch(next, { replace: true });
+  };
+  const { guide } = useGuide();
+  const recommended = builderRecommendations(guide);
+  const stageName = (stage: CycleLink) => `${STAGE_NUMBER[stage]} ${t(LINK_KEY[stage].name)}`;
+  const tabTitle = (key: TabKey, title: string) => (key === 'ledger' ? title : `${STAGE_NUMBER[stageOfKit(key)]} · ${title}`);
 
   useEffect(() => {
     let live = true;
@@ -166,8 +188,51 @@ export const PocBuilder = () => {
           </div>
         </Panel>
 
-        <Tabs defaultIndex={0}>
-          <Tab title={t('builder.tab.dashboards', { n: formatNumber(kits.length) })} keepMounted>
+        <Panel pad="roomy" data-testid="builder-recommended">
+          <Stack gap="group">
+            <div className="pvs-builder__rec-head">
+              <Heading level={4} as="h2">
+                <span title={t('builder.rec.tip')}>{t('builder.rec.title')}</span>
+              </Heading>
+              <Link as={RouterLink} to="/coverage" className="pvs-caption">
+                {t('builder.rec.toCycle')}
+              </Link>
+            </div>
+            {recommended.length === 0 ? (
+              <Text className="pvs-muted">{t('builder.rec.none')}</Text>
+            ) : (
+              <ol className="pvs-builder__rec">
+                {recommended.map(({ kit, reading }) => (
+                  <li key={kit} data-testid={`builder-rec-${kit}`}>
+                    <div className="pvs-builder__rec-step">
+                      <Text className="pvs-caption">{stageName(reading.step.stage)}</Text>
+                      <Text>{t(reading.step.text)}</Text>
+                    </div>
+                    <Button variant={TAB_ORDER[tab] === kit ? 'default' : 'emphasized'} onClick={() => selectTab(TAB_ORDER.indexOf(kit))} data-testid={`builder-rec-open-${kit}`}>
+                      {t('builder.rec.open')}
+                    </Button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Stack>
+        </Panel>
+
+        <Tabs selectedIndex={tab} onChange={selectTab}>
+          {/* 3.7.4 (the owner: "vamos separar os assuntos"): one tab per subject; next release: in the framework's order. */}
+          <Tab title={tabTitle('documents', t('builder.tab.documents'))} keepMounted>
+            <Stack gap="section" className="pvs-tabpane">
+              {canCreate ? (
+                <div className="pvs-doc-kits">
+                  <PocDocumentKit type="notebook" />
+                  <PocDocumentKit type="launchpad" />
+                </div>
+              ) : (
+                <Text className="pvs-caption">{t('builder.seOnly')}</Text>
+              )}
+            </Stack>
+          </Tab>
+          <Tab title={tabTitle('dashboards', t('builder.tab.dashboards', { n: formatNumber(kits.length) }))} keepMounted>
             <Stack gap="section" className="pvs-tabpane">
               <ul className="pvs-kits" aria-label={t('builder.tab.dashboards', { n: formatNumber(kits.length) })}>
                 {kits.map((kit) => {
@@ -217,25 +282,12 @@ export const PocBuilder = () => {
               {canCreate && open !== null && <SpecialtyCard key={open} id={open} evidence={evidence} />}
             </Stack>
           </Tab>
-          <Tab title={t('builder.tab.documents')} keepMounted>
+          <Tab title={tabTitle('openpipeline', t('builder.tab.openpipeline'))} keepMounted>
             <Stack gap="section" className="pvs-tabpane">
-              {canCreate ? (
-                <div className="pvs-doc-kits">
-                  <PocDocumentKit type="notebook" />
-                  <PocDocumentKit type="launchpad" />
-                </div>
-              ) : (
-                <Text className="pvs-caption">{t('builder.seOnly')}</Text>
-              )}
+              {canCreate ? <OpenPipelineKit /> : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
             </Stack>
           </Tab>
-          {/* 3.7.4 (the owner: "vamos separar os assuntos"): one tab per subject. */}
-          <Tab title={t('builder.tab.slos')} keepMounted>
-            <Stack gap="section" className="pvs-tabpane">
-              {canCreate ? <SloKit /> : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
-            </Stack>
-          </Tab>
-          <Tab title={t('builder.tab.workflows')} keepMounted>
+          <Tab title={tabTitle('workflows', t('builder.tab.workflows'))} keepMounted>
             <Stack gap="section" className="pvs-tabpane">
               {canCreate ? (
                 <div className="pvs-doc-kits">
@@ -247,7 +299,12 @@ export const PocBuilder = () => {
               )}
             </Stack>
           </Tab>
-          <Tab title={t('builder.tab.synthetic')} keepMounted>
+          <Tab title={tabTitle('anomaly', t('builder.tab.anomaly'))} keepMounted>
+            <Stack gap="section" className="pvs-tabpane">
+              {canCreate ? <AnomalyKit /> : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
+            </Stack>
+          </Tab>
+          <Tab title={tabTitle('synthetic', t('builder.tab.synthetic'))} keepMounted>
             <Stack gap="section" className="pvs-tabpane">
               {canCreate ? (
                 <>
@@ -260,17 +317,12 @@ export const PocBuilder = () => {
               )}
             </Stack>
           </Tab>
-          <Tab title={t('builder.tab.openpipeline')} keepMounted>
+          <Tab title={tabTitle('slos', t('builder.tab.slos'))} keepMounted>
             <Stack gap="section" className="pvs-tabpane">
-              {canCreate ? <OpenPipelineKit /> : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
+              {canCreate ? <SloKit /> : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
             </Stack>
           </Tab>
-          <Tab title={t('builder.tab.anomaly')} keepMounted>
-            <Stack gap="section" className="pvs-tabpane">
-              {canCreate ? <AnomalyKit /> : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
-            </Stack>
-          </Tab>
-          <Tab title={t('builder.tab.ledger')} keepMounted>
+          <Tab title={tabTitle('ledger', t('builder.tab.ledger'))} keepMounted>
             <Stack gap="group" className="pvs-tabpane">
               <Stack gap="tight">
                 <Heading level={4} as="h2">

@@ -5,8 +5,8 @@
 
 ## Summary
 
-- **128 queries** across 15 domains
-- **92 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
+- **122 queries** across 15 domains
+- **86 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
 - **11.7 GB** across 23 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
@@ -25,6 +25,8 @@ documented. No query was allowed to back a visualization before this ran.
 | Query | Domain | Shape | Scope required | Window | Scan ceiling | Recorded scan | Duration | Rows | Outcome |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `cov.inventory` | coverage | table | `storage:entities:read` | selector | — | 0 B | — | 10 | ok |
+| `cov.telemetry` | coverage | table | `storage:metrics:read` | selector | 1 GB | 0 B | 1673 ms | 1 | ok |
+| `infra.network` | infrastructure | table | `storage:smartscape:read` | selector | 1 GB | 0 B | 1140 ms | 1 | ok |
 | `cov.buckets` | coverage | table | `storage:buckets:read` | selector | — | 0 B | — | 39 | ok |
 | `cov.hosts.breakdown` | coverage | table | `storage:entities:read` | selector | — | 0 B | 211 ms | 7 | ok |
 | `cov.hosts.table` | infrastructure | table | `storage:entities:read` | selector | — | 0 B | — | 67 | ok |
@@ -144,14 +146,6 @@ documented. No query was allowed to back a visualization before this ran.
 | `slo.availability` | services | timeseries | `storage:metrics:read` | timeframe.caller.slo | 1 GB | 0 B | 177 ms | 1 | ok |
 | `slo.performance` | services | timeseries | `storage:metrics:read` | timeframe.caller.slo | 1 GB | 0 B | 177 ms | 1 | ok |
 | `triage.problem` | problems | table | `storage:events:read` | timeframe.caller.triage | 1 GB | 21.0 MB | 47 ms | 1 | ok |
-| `adopt.platform.total` | automation | scalar | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 978 ms | 1 | ok |
-| `adopt.platform.daily` | automation | scalar | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 670 ms | 1 | ok |
-| `adopt.platform.apps` | automation | table | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 1752 ms | 49 | ok |
-| `adopt.platform.breadth` | automation | table | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 586 ms | 4 | ok |
-| `adopt.platform.trend` | automation | table | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 294 ms | 25 | ok |
-| `adopt.platform.hours` | automation | table | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 206 ms | 243 | ok |
-| `adopt.ai.skills` | automation | table | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 665 ms | 4 | ok |
-| `adopt.ai.total` | automation | scalar | `storage:system:read` | timeframe.pinned.30d | 2 GB | 0 B | 533 ms | 1 | ok |
 
 ## Detail by domain
 
@@ -264,165 +258,6 @@ fetch dt.system.events
 **Validation.** 2026-11-03 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
 **Notes.** Validated live on the validation tenant from 28 Sep: 8 daily bins aligned to UTC midnight, ~6,500 workflow executions a day (~5,600 succeeded) and ~23.4 GB of logs ingested a day; the last bin partial. Log volume only — no price is applied. 0 bytes scanned. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).
-
-#### `adopt.platform.total`
-
-**Purpose.** How the platform is used by people and by integrations: distinct users in the browser (and how many of them belong to the Dynatrace organisation), distinct apps opened, browser actions, API calls and calls to Dynatrace Intelligence and its analyzers. Counted only; no user is named.
-
-**Shape.** scalar · **Visualization.** Summary band and the adoption index · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY"
-| filter `user.id` != "UNKNOWN" and `user.id` != "system"
-| summarize { users = countDistinctExact(if(`request.source` == "BROWSER", `user.id`)),
-    dynatraceUsers = countDistinctExact(if(`request.source` == "BROWSER" and user.organization == "DYNATRACE", `user.id`)),
-    apps = countDistinctExact(if(`request.source` == "BROWSER" and `dt.app.id` != "dynatrace.appshell" and `dt.app.id` != "dynatrace.launcher", `dt.app.id`)),
-    browserActions = countIf(`request.source` == "BROWSER"),
-    apiCalls = countIf(`request.source` == "OTHER"),
-    aiCalls = countIf(contains(toString(resource), "/davis/")),
-    analyzerCalls = countIf(contains(toString(resource), "/davis/analyzer")) }
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval: 16 browser users (13 of the Dynatrace organisation), 49 apps, 82,616 browser actions, 9,155 API calls, 2,016 Davis calls, 573 analyzer calls. 0 scanned bytes.
-
-#### `adopt.platform.daily`
-
-**Purpose.** Distinct browser users per day, averaged over the days with activity, so stickiness (daily ÷ monthly users) is a measured ratio. Counted only; no user is named.
-
-**Shape.** scalar · **Visualization.** Stickiness figure · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"
-| filter `user.id` != "UNKNOWN" and `user.id` != "system"
-| fieldsAdd day = formatTimestamp(timestamp, format: "yyyy-MM-dd")
-| summarize { dau = countDistinctExact(`user.id`) }, by: { day }
-| summarize { avgDau = avg(toDouble(dau)), activeDays = count() }
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval: 4.36 users a day on average over 25 active days. 0 scanned bytes.
-
-#### `adopt.platform.apps`
-
-**Purpose.** Every app opened in the browser, with its actions and distinct users, so the page shows which parts of the platform the teams use. The list is bounded by the apps installed, not cut. Counted only; no user is named.
-
-**Shape.** table · **Visualization.** Bars of the apps in use · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"
-| filter `user.id` != "UNKNOWN" and `user.id` != "system"
-| filter isNotNull(`dt.app.id`) and `dt.app.id` != "dynatrace.appshell" and `dt.app.id` != "dynatrace.launcher"
-| summarize { actions = count(), users = countDistinctExact(`user.id`) }, by: { app = `dt.app.id` }
-| sort actions desc
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 49 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval: 49 apps; the most used were Notebooks (20,069 actions, 8 users) and Dashboards (12,040, 10). 0 scanned bytes.
-
-#### `adopt.platform.breadth`
-
-**Purpose.** How many distinct apps each user opened, grouped 1, 2–3, 4–6 and 7 or more, so the page shows how broadly people use the platform; 7 or more is a power user in the DPA method. Counted only; no user is named.
-
-**Shape.** table · **Visualization.** Bars of users by breadth · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"
-| filter `user.id` != "UNKNOWN" and `user.id` != "system"
-| filter isNotNull(`dt.app.id`) and `dt.app.id` != "dynatrace.appshell" and `dt.app.id` != "dynatrace.launcher"
-| summarize { appCount = countDistinctExact(`dt.app.id`) }, by: { `user.id` }
-| fieldsAdd segment = if(appCount == 1, "1", else: if(appCount <= 3, "2-3", else: if(appCount <= 6, "4-6", else: "7+")))
-| summarize { users = count() }, by: { segment }
-| sort segment asc
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 4 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval: 1 / 3 / 4 / 8 users with 1, 2–3, 4–6 and 7+ apps. 0 scanned bytes.
-
-#### `adopt.platform.trend`
-
-**Purpose.** Distinct browser users and their actions for each day of the window, so the page draws how use rises and falls over time and names the busiest day. A day without a row had no browser activity. Counted only; no user is named.
-
-**Shape.** table · **Visualization.** Daily line of users and actions · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"
-| filter `user.id` != "UNKNOWN" and `user.id` != "system"
-| summarize { users = countDistinctExact(`user.id`), actions = count() }, by: { day = bin(timestamp, 1d) }
-| sort day asc
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 25 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval (3.4.7): 25 days with activity, the busiest 10,717 actions by 7 users; at most one row per day of the window. 0 scanned bytes.
-
-#### `adopt.platform.hours`
-
-**Purpose.** Browser actions for each hour of the window, so the page shows on which weekdays and at which hours the platform is used, folded into the viewer's own time zone. At most one row per hour. Counted only; no user is named.
-
-**Shape.** table · **Visualization.** Weekday × hour heat map · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"
-| filter `user.id` != "UNKNOWN" and `user.id` != "system"
-| summarize { actions = count() }, by: { hour = bin(timestamp, 1h) }
-| sort hour asc
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 243 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval (3.4.7): 243 hours with activity out of 720; at most 720 rows, under the platform's 1,000-record default. 0 scanned bytes.
-
-#### `adopt.ai.skills`
-
-**Purpose.** Dynatrace Intelligence by skill (Assist chat, natural-language queries, explanations, document search…): invocations, successes and distinct users of each. The list is bounded by the skills the platform offers. Counted only; no user is named.
-
-**Shape.** table · **Visualization.** Bars by skill · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "GENAI_EVENT" and event.type == "GenAI Skill Invocation"
-| summarize { invocations = count(), succeeded = countIf(status == "SUCCESSFUL"), users = countDistinctExact(user_email) }, by: { skill }
-| sort invocations desc
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 4 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval: nl2dql 318 (307 succeeded, 3 users), operator 314 (313, 6), chat 144 (144, 6), document-search 1. 0 scanned bytes.
-
-#### `adopt.ai.total`
-
-**Purpose.** How much the teams use Dynatrace Intelligence (Assist, natural-language queries, explanations): invocations, how many succeeded, failed or were blocked, how many distinct users and skills, and the feedback given. Counted only; no user is named.
-
-**Shape.** scalar · **Visualization.** Summary tiles · **Window.** timeframe.pinned.30d
-
-```dql
-fetch dt.system.events
-| filter event.kind == "GENAI_EVENT"
-| summarize { invocations = countIf(event.type == "GenAI Skill Invocation"),
-    succeeded = countIf(event.type == "GenAI Skill Invocation" and status == "SUCCESSFUL"),
-    failed = countIf(event.type == "GenAI Skill Invocation" and status == "FAILED"),
-    blocked = countIf(event.type == "GenAI Skill Invocation" and status == "BLOCKED"),
-    users = countDistinctExact(if(event.type == "GenAI Skill Invocation", user_email)),
-    skills = countDistinctExact(if(event.type == "GenAI Skill Invocation", skill)),
-    feedback = countIf(event.type == "GenAI Feedback"),
-    positive = countIf(event.type == "GenAI Feedback" and feedback.type == "positive"),
-    negative = countIf(event.type == "GenAI Feedback" and feedback.type == "negative") }
-```
-
-**Validation.** 2026-11-18 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
-
-**Notes.** Validated live on the validation tenant over 30 days, with the owner's approval: 777 invocations (765 succeeded, 11 failed, 1 blocked), 7 users, 4 skills, no feedback yet. 0 scanned bytes (dt.system.events is not billed by scan).
 
 ### business
 
@@ -720,6 +555,26 @@ fetch dt.entity.host | summarize value = count() | fieldsAdd category = "Hosts"
 
 **Notes.** Returned 8 categories plus the synthetic split. Mobile applications legitimately 0 - rendered as an explicit gap, never as a zero KPI. 3.2.3: synthetic monitors counted only browser monitors; on the validation tenant 67 = 42 browser + 25 HTTP (dt.entity.http_check). Entity model, 0 bytes. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, entity model, 32 runs).
 
+#### `cov.telemetry`
+
+**Purpose.** Where the telemetry comes from: hosts reported by OneAgent, hosts and Kubernetes nodes reported only through OpenTelemetry, and those both report — so an OpenTelemetry-fed estate is counted, not missed.
+
+**Shape.** table · **Visualization.** KPI tile · **Window.** follows the app selector
+
+```dql
+timeseries v = avg(dt.host.cpu.usage), by:{dt.entity.host} | fields k = splitString(lower(entityName(dt.entity.host)), ".")[0], src = "oa"
+| append [timeseries v = avg(system.cpu.time), by:{host.name, k8s.node.name, dt.entity.host} | filter isNull(dt.entity.host) | fields k = splitString(lower(coalesce(k8s.node.name, host.name)), ".")[0], src = "otel"]
+| append [timeseries v = avg(system.cpu.utilization), by:{host.name, k8s.node.name, dt.entity.host} | filter isNull(dt.entity.host) | fields k = splitString(lower(coalesce(k8s.node.name, host.name)), ".")[0], src = "otel"]
+| append [timeseries v = avg(system.memory.utilization), by:{host.name, k8s.node.name, dt.entity.host} | filter isNull(dt.entity.host) | fields k = splitString(lower(coalesce(k8s.node.name, host.name)), ".")[0], src = "otel"]
+| append [timeseries v = avg(k8s.node.cpu.usage), by:{k8s.node.name} | fields k = splitString(lower(k8s.node.name), ".")[0], src = "otel"]
+| filter isNotNull(k) | summarize s = collectDistinct(src), by:{k}
+| summarize oneAgent = countIf(in("oa", s)), otelOnly = countIf(not(in("oa", s))), shared = countIf(in("oa", s) and in("otel", s))
+```
+
+**Validation.** 2026-11-23 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Validated over 24 h at 0 B: 23 hosts with the OneAgent host metric, 2 reported only through OpenTelemetry, 0 by both (a mixed estate). The same figures Pulse Assessment shows on that tenant.
+
 #### `cov.buckets`
 
 **Purpose.** Retention, volume and readability per bucket. `has_access` is the authoritative source for the permission column of the coverage matrix.
@@ -1014,6 +869,26 @@ timeseries { reqs = sum(dt.frontend.request.count), errs = sum(dt.frontend.error
 **Notes.** A7 over W, 1 minute: errors per minute peak 81 at 22:54 against a median of 3. TD-08 (3.3.2): the rendered text is unchanged, byte for byte, from the 3.3.1 builder B7 validated on 2026-10-05. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, metrics).
 
 ### infrastructure
+
+#### `infra.network`
+
+**Purpose.** The network layer: network devices and their interfaces, how many of them report metrics and status, and the network flow records the environment stores — so the network is part of the estate, not left out of it.
+
+**Shape.** table · **Visualization.** KPI tiles · **Window.** follows the app selector
+
+```dql
+smartscapeNodes "EXT_NETWORK_DEVICE" | summarize devices = count()
+| append [timeseries v = avg(com.dynatrace.extension.network_device.cpu_usage), by:{dt.smartscape.ext_network_device} | summarize devicesReporting = count()]
+| append [smartscapeNodes "EXT_NETWORK_INTERFACE" | summarize interfaces = count()]
+| append [timeseries v = avg(com.dynatrace.extension.network_device.if.status), by:{dt.smartscape.ext_network_interface} | summarize interfacesReporting = count()]
+| append [fetch dt.system.buckets | filter name == "default_network_flows" | summarize flowRecords = sum(records)]
+| summarize devices = sum(devices), devicesReporting = sum(devicesReporting), interfaces = sum(interfaces),
+    interfacesReporting = sum(interfacesReporting), flowRecords = sum(flowRecords)
+```
+
+**Validation.** 2026-11-23 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Validated at 0 B on two tenants: one with SNMP monitoring (25 devices, 10 reporting metrics; 734 interfaces, 724 with status; 17.7 million flow records stored) and one without (every figure 0, shown as a gap, never hidden).
 
 #### `cov.hosts.table`
 
