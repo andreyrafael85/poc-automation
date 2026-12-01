@@ -5,7 +5,7 @@ import { useInRouterContext, useLocation } from 'react-router-dom';
 
 import { Callout } from '../engine';
 import { ProductSignet } from './ProductSignet';
-import { STORY_STAGES, stageOf } from '../config/navigation';
+import { STORY_STAGES, sectionFor, stageOf } from '../config/navigation';
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 
@@ -53,6 +53,10 @@ export const StageCrumb = () => {
   const located = stageOf(pathname);
   if (located === undefined) return null;
   const total = STORY_STAGES.length;
+  // A stage with one page is that page in the menu (the owner: "categoria é apenas para mais de 1 página"), so the
+  // crumb names it the same way: "Stage 1 of 11 · Settings", never a stage name the menu no longer shows.
+  const only = located.stage.routes.length === 1 ? sectionFor(located.stage.routes[0] ?? '') : undefined;
+  const name = only !== undefined ? t(only.labelKey) : t(located.stage.labelKey);
 
   return (
     <div className="pvs-frame__crumb">
@@ -60,7 +64,7 @@ export const StageCrumb = () => {
         {located.position}
       </span>
       <p className="pvs-eyebrow">
-        {t('shell.stageOf', { n: located.position, total })} · {t(located.stage.labelKey)}
+        {t('shell.stageOf', { n: located.position, total })} · {name}
       </p>
     </div>
   );

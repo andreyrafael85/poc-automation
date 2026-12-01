@@ -25,6 +25,11 @@ const SE: Identity = { id: 'u1', name: 'Sam Engineer', email: `sam${DYNATRACE_DO
 vi.mock('@dynatrace-sdk/react-hooks', () => ({
   useDql: () => ({ data: undefined, error: undefined, isLoading: true, refetch: () => undefined }),
 }));
+// Next release: the Value cycle page reads Pulse Assessment's saved readings (Document Store). Like the query above, a
+// listing that never answers keeps it loading — no request leaves jsdom.
+vi.mock('@dynatrace-sdk/client-document', () => ({
+  documentsClient: { listDocuments: () => new Promise(() => undefined), downloadDocumentContent: () => new Promise(() => undefined) },
+}));
 
 const renderApp = (route = '/coverage') =>
   render(
@@ -84,9 +89,11 @@ describe('app shell', () => {
 
     fireEvent.click(within(nav).getByRole('link', { name: 'Topology' }));
 
-    await waitFor(() => expect(document.activeElement).toBe(focusTarget()));
+    // The next page is a lazy chunk and the router waits for it before it moves (as the h1 test above): under jsdom the
+    // import can take more than a second.
+    await waitFor(() => expect(document.activeElement).toBe(focusTarget()), { timeout: 10_000 });
     expect(within(nav).getByRole('link', { current: 'page' })).toHaveAttribute('href', '/topology');
-  });
+  }, 15_000);
 
   it('keeps the focus target out of the tab order but focusable by script', async () => {
     renderApp();

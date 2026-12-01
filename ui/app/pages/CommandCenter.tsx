@@ -2,7 +2,7 @@ import React from 'react';
 
 import { Heading, Text } from '@dynatrace/strato-components/typography';
 
-import { ApplicationsIcon, CheckmarkIcon, ServicesIcon, TechnologiesIcon, WarningIcon } from '@dynatrace/strato-icons';
+import { ApplicationsIcon, CheckmarkIcon, NetworkIcon, ServicesIcon, TechnologiesIcon, UploadIcon, WarningIcon } from '@dynatrace/strato-icons';
 
 import { StageCrumb } from '../components/SectionIntro';
 import { EnvironmentFlow } from '../components/spectrum';
@@ -17,7 +17,7 @@ import { EntityModelNotice } from '../components/EntityModelNotice';
 import { DqlDisclosure } from '../components/DqlDisclosure';
 import { PillarSummary } from '../features/pillars/PillarSummary';
 import { KeyDiscoveries } from '../features/discoveries/KeyDiscoveries';
-import { Scorecard } from '../features/scorecard/Scorecard';
+import { PulseSummary } from '../components/PulseSummary';
 import { OverviewCockpit } from '../features/cockpit/OverviewCockpit';
 import { Panel, Stack } from '../engine';
 import { useQueryScope, useStudio } from '../config/StudioContext';
@@ -76,6 +76,10 @@ export const CommandCenter = () => {
   const windowLabel = t(`timeframe.${resolvedTimeframe.expression}` as StringKey);
 
   const inventory = useCatalogQuery('cov.inventory', scope);
+  // Next release: OpenTelemetry as a source — hosts and nodes only OpenTelemetry reports are counted, not missed.
+  const telemetry = useCatalogQuery('cov.telemetry', scope);
+  // Next release: the network layer (SNMP devices) joins the inventory when the environment has one.
+  const network = useCatalogQuery('infra.network', scope);
   const problems = useCatalogQuery('prob.summary', scope);
   const serviceTotals = useCatalogQuery('svc.ranking.total', scope);
   // 3.5.3: the environment flow's hot layers read the capacity verdicts the cockpit already reads (one cached answer).
@@ -357,6 +361,41 @@ export const CommandCenter = () => {
                 delta={deltaFor(category)}
               />
             ))}
+            {network.outcome === 'ok' && network.records[0] !== undefined && (num(network.records[0], 'devices') ?? 0) > 0 && (
+              <StratoKpi
+                key="network"
+                size="sm"
+                label={t('network.devices')}
+                badge={<NetworkIcon />}
+                fact={factFrom(network, num(network.records[0], 'devices'))}
+                value={num(network.records[0], 'devices')}
+                formatter={(value) => formatNumber(value)}
+                caption={t('network.devicesDetail', { reporting: formatNumber(num(network.records[0], 'devicesReporting') ?? 0) })}
+              />
+            )}
+            {telemetry.outcome === 'ok' && telemetry.records[0] !== undefined && (() => {
+              const record = telemetry.records[0];
+              const oneAgent = num(record, 'oneAgent') ?? 0;
+              const otelOnly = num(record, 'otelOnly') ?? 0;
+              const shared = num(record, 'shared') ?? 0;
+              const strategy = oneAgent === 0 && otelOnly > 0 ? 'otel' : oneAgent > 0 && otelOnly > 0 ? 'mixed' : 'oneagent';
+              return (
+                <StratoKpi
+                  key="telemetry"
+                  size="sm"
+                  label={t('telemetry.tile.label')}
+                  badge={<UploadIcon />}
+                  fact={factFrom(telemetry, otelOnly)}
+                  value={otelOnly}
+                  formatter={(value) => formatNumber(value)}
+                  caption={t('telemetry.tile.caption', {
+                    strategy: t(`telemetry.strategy.${strategy}` as StringKey),
+                    oneAgent: formatNumber(oneAgent),
+                    shared: formatNumber(shared),
+                  })}
+                />
+              );
+            })()}
           </StratoKpiRow>
           {anyDelta && <Text className="pvs-caption">{t('v6.delta.day0Note')}</Text>}
           {/* 3.3.9: the window and the query once for the row (every tile reads cov.inventory). */}
@@ -380,7 +419,8 @@ export const CommandCenter = () => {
 
       <PillarSummary />
 
-      <Scorecard />
+      {/* Next release: the last Pulse Assessment reading, in place of the PoC Value Scorecard (one grade, not two). */}
+      <PulseSummary />
 
       <DqlDisclosure
         entries={[

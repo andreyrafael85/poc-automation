@@ -4,11 +4,22 @@ import { Chip, InformationOverlay } from '@dynatrace/strato-components/content';
 import { Select, Switch } from '@dynatrace/strato-components/forms';
 import { AppHeader, Flex, HelpMenu } from '@dynatrace/strato-components/layouts';
 import { Paragraph, Text } from '@dynatrace/strato-components/typography';
-import { LockIcon, RefreshIcon, AccountIcon, PlayIcon, WarningIcon, WhatsNewIcon } from '@dynatrace/strato-icons';
+import {
+  AccountIcon,
+  LockIcon,
+  LoginIcon,
+  LogoutIcon,
+  PlayIcon,
+  RefreshIcon,
+  WarningIcon,
+  WhatsNewIcon,
+} from '@dynatrace/strato-icons';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { useAccess } from '../config/AccessContext';
 import { useStudio } from '../config/StudioContext';
 import {
+  APP_DISPLAY_NAME,
   OFFICIAL_REFERENCES,
   feedbackMailto,
   installedVersion,
@@ -31,7 +42,7 @@ const WHATS_NEW_SEEN_KEY = 'pvs.whatsNew.seenVersion';
  * what applies to the whole session, in the order a presenter reaches for it:
  * engagement, audience (executive mode), window, language, refresh, help.
  *
- * The timeframe selector is restricted to the app's presets. An unbounded custom
+ * The window picker is restricted to the app's presets. An unbounded custom
  * window would let a single click scan far more data than intended, and the
  * widest preset the app offers is 30 days.
  *
@@ -42,6 +53,12 @@ const WHATS_NEW_SEEN_KEY = 'pvs.whatsNew.seenVersion';
  * Help uses Strato's own `HelpMenu` — the platform's pattern for an app's help
  * entry point — with the app's guide, methodology, data sources, release notes
  * and About opening in a `Sheet`.
+ *
+ * Next release (Strato): the window stays a `Select`, not Strato's `TimeframeSelector`. In 3.18 the
+ * selector's overlay always renders a custom from/to editor and the platform-wide "recent timeframes"
+ * list (`TimeframeSelectorOverlay`, no prop turns either off), so it would offer windows that are not
+ * presets — which `StudioContext.setTimeframe` rejects by design (only `now-<n><unit>` presets, max 30
+ * days). The picker would snap back silently; the Select offers exactly the presets and nothing else.
  */
 
 /**
@@ -75,6 +92,7 @@ const ExecutiveToggle = ({
 };
 
 export const StudioHeader = () => {
+  const navigate = useNavigate();
   const presentation = usePresentation();
   const {
     timeframe,
@@ -116,6 +134,11 @@ export const StudioHeader = () => {
   return (
     <>
       <AppHeader>
+        {/* Next release (Strato): the app name is the header's home link, through the router, to "/". */}
+        <AppHeader.Navigation>
+          <AppHeader.Logo as={Link} to="/" appName={APP_DISPLAY_NAME} />
+        </AppHeader.Navigation>
+
         {/*
           Direct children, not a wrapping `Flex`: AppHeader folds only its *direct*
           `ActionButton`s into the "more actions" menu when the strip does not fit,
@@ -145,7 +168,8 @@ export const StudioHeader = () => {
 
           {(persistence.status === 'forbidden' || persistence.status === 'error' || persistence.status === 'conflict') && (
             // The configuration is not being kept: said in the header, on every page, not only in Settings.
-            <Chip className="pvs-hdr__customer" color="neutral" variant="accent" size="condensed">
+            // Next release (Strato): a warning, so the chip carries Strato's warning colour, not neutral.
+            <Chip className="pvs-hdr__customer" color="warning" variant="accent" size="condensed">
               <Chip.Prefix>
                 <WarningIcon aria-hidden="true" />
               </Chip.Prefix>
@@ -174,13 +198,24 @@ export const StudioHeader = () => {
           {/* 3.2.6: commercial data is part of the SE's and partner's working view; the chip says so,
               and executive mode — the presentation mode — puts it away before a screen is shared. */}
           {access.canWork && !executiveMode && (
-            // A plain tag rather than a Strato Chip: the Chip draws its content twice (one copy to
-            // measure), which duplicated the ids inside it (3.2.6 harness).
-            <span className="pvs-hdr__internal pvs-hdr__commercial" title={t('access.internal.help')}>
-              <LockIcon aria-hidden="true" />
-              <Text className="pvs-hdr__internal-label">{t('access.internal.chip')}</Text>
-              <span className="pvs-sr-only">{t('access.internal.help')}</span>
-            </span>
+            // Next release (Strato): a Strato Chip again. Strato 3.18 renders a chip's content once (the
+            // 3.2.6 double render is gone), but it gives every value child the same id, so the label and
+            // its spoken explanation travel as one child and nothing inside carries an id.
+            <Chip
+              className="pvs-hdr__commercial"
+              color="neutral"
+              variant="accent"
+              size="condensed"
+              title={t('access.internal.help')}
+            >
+              <Chip.Prefix>
+                <LockIcon aria-hidden="true" />
+              </Chip.Prefix>
+              <span>
+                {t('access.internal.chip')}
+                <span className="pvs-sr-only">{t('access.internal.help')}</span>
+              </span>
+            </Chip>
           )}
 
           <ExecutiveToggle where="strip" executiveMode={executiveMode} setExecutiveMode={setExecutiveMode} />
@@ -205,16 +240,15 @@ export const StudioHeader = () => {
 
           {/* Language applies to every section at once, so a customer never sees
               a half-translated screen while navigating. */}
-          <Flex className="pvs-hdr__group" alignItems="center" gap={4}>
-            <Text className="pvs-hdr__label" id="locale-label">
-              {t('shell.language')}
-            </Text>
+          {/* Next release (Strato): named by `aria-label`, as Strato's header controls are; a visible
+              label beside it broke mid-word ("Langu age") when the strip was tight. */}
+          <Flex className="pvs-hdr__group pvs-hdr__group--locale" alignItems="center">
             <Select
               value={locale}
               onChange={(value) => {
                 if (typeof value === 'string') setLocale(value);
               }}
-              aria-labelledby="locale-label"
+              aria-label={t('shell.language')}
             >
               {/* Options are only valid inside Select.Content. Without the
                   wrapper the Select renders its empty state instead. */}
@@ -228,16 +262,14 @@ export const StudioHeader = () => {
             </Select>
           </Flex>
 
-          <Flex className="pvs-hdr__group pvs-hdr__group--window" alignItems="center" gap={4}>
-            <Text className="pvs-hdr__label" id="window-label">
-              {t('shell.window')}
-            </Text>
+          {/* Next release (Strato): named by `aria-label` too ("Windo w" no more). */}
+          <Flex className="pvs-hdr__group pvs-hdr__group--window" alignItems="center">
             <Select
               value={timeframe}
               onChange={(value) => {
                 if (typeof value === 'string') setTimeframe(value);
               }}
-              aria-labelledby="window-label"
+              aria-label={t('shell.window')}
             >
               <Select.Content>
                 {TIMEFRAME_PRESETS.map((preset) => (
@@ -250,37 +282,14 @@ export const StudioHeader = () => {
             </Select>
           </Flex>
 
-          <HelpMenu
-            entries={{
-              whatsNew: { onSelect: openWhatsNew },
-              getStarted: { onSelect: () => setPanel('guide') },
-              documentation: [
-                { label: t('help.methodology'), onSelect: () => setPanel('methodology') },
-                { label: t('help.assumptions'), onSelect: () => setPanel('assumptions') },
-                { label: t('help.sources'), onSelect: () => setPanel('sources') },
-                {
-                  label: t('help.docs.dqlBestPractices'),
-                  href: OFFICIAL_REFERENCES.dqlBestPractices,
-                  target: '_blank',
-                },
-                {
-                  label: t('help.docs.logsBestPractices'),
-                  href: OFFICIAL_REFERENCES.logsBestPractices,
-                  target: '_blank',
-                },
-              ],
-              feedback: { href: feedbackMailto(version) },
-              about: { onSelect: () => setPanel('about') },
-            }}
-          />
-
           {access.level === 'customer' && (
-            <AppHeader.ActionButton prefixIcon={<LockIcon />} onClick={access.leaveRestrictedView}>
+            // Next release (Strato): Login / Logout icons for signing in and out, not the lock.
+            <AppHeader.ActionButton prefixIcon={<LoginIcon />} onClick={access.leaveRestrictedView}>
               {t('access.signIn')}
             </AppHeader.ActionButton>
           )}
           {access.level === 'partner' && (
-            <AppHeader.ActionButton prefixIcon={<LockIcon />} onClick={() => void access.lock()}>
+            <AppHeader.ActionButton prefixIcon={<LogoutIcon />} onClick={() => void access.lock()}>
               {t('access.signOut')}
             </AppHeader.ActionButton>
           )}
@@ -302,6 +311,35 @@ export const StudioHeader = () => {
             {t('shell.refresh')}
           </AppHeader.ActionButton>
         </AppHeader.ActionItems>
+
+        {/* Next release (Strato): the HelpMenu sits in `AppHeader.Menus`, where the AppHeader docs place it. */}
+        <AppHeader.Menus>
+          <HelpMenu
+            entries={{
+              whatsNew: { onSelect: openWhatsNew },
+              getStarted: { onSelect: () => setPanel('guide') },
+              documentation: [
+                // Next release: the Pulse Assessment guide is documentation, so it lives here, not in the side menu.
+                { label: t('nav.pulseGuide'), onSelect: () => { void navigate('/pulse/guide'); } },
+                { label: t('help.methodology'), onSelect: () => setPanel('methodology') },
+                { label: t('help.assumptions'), onSelect: () => setPanel('assumptions') },
+                { label: t('help.sources'), onSelect: () => setPanel('sources') },
+                {
+                  label: t('help.docs.dqlBestPractices'),
+                  href: OFFICIAL_REFERENCES.dqlBestPractices,
+                  target: '_blank',
+                },
+                {
+                  label: t('help.docs.logsBestPractices'),
+                  href: OFFICIAL_REFERENCES.logsBestPractices,
+                  target: '_blank',
+                },
+              ],
+              feedback: { href: feedbackMailto(version) },
+              about: { onSelect: () => setPanel('about') },
+            }}
+          />
+        </AppHeader.Menus>
       </AppHeader>
 
       {/*

@@ -71,15 +71,28 @@ describe('StageNav', () => {
     }
   });
 
-  it('groups the pages into the nine stages, numbered in order', () => {
+  it('groups the pages into the nine stages, in order, as collapsible groups', () => {
     renderNav();
     const nav = screen.getByRole('navigation', { name: 'The story of this PoC' });
-    const groups = within(nav).getAllByRole('group');
-    expect(groups).toHaveLength(STORY_STAGES.length);
+    // Next release: the search box is a group too, so count the stage groups by their heading.
+    const groups = within(nav).getAllByRole('group').filter((group) => (group.getAttribute('aria-labelledby') ?? '').startsWith('pvs-stage-'));
+    // Next release (the owner: "categoria é apenas para mais de 1 página"): only stages with more than one page are
+    // groups; a single-page stage is a direct link to its page, with no heading above it.
+    const multi = STORY_STAGES.filter((stage) => stage.routes.length > 1);
+    expect(groups).toHaveLength(multi.length);
+    for (const stage of STORY_STAGES.filter((entry) => entry.routes.length === 1)) {
+      expect(within(nav).getAllByRole('link').some((link) => link.getAttribute('href') === stage.routes[0]), stage.id).toBe(true);
+    }
+    expect(within(nav).queryByRole('button', { name: /Bring your data/ })).not.toBeInTheDocument();
+    expect(within(nav).getAllByText('Bring your data')).toHaveLength(1);
+    // Next release (the Infrastructure & Operations explorer model): no numbers in the menu — each group is a button
+    // with the stage's name and aria-expanded; the page crumb keeps the stage number.
     groups.forEach((group, index) => {
-      // The number is part of the visible text, so position never depends on colour.
-      expect(group.textContent ?? '', `stage ${index + 1}`).toMatch(new RegExp(`^${index + 1}`));
+      const header = within(group).getByRole('button');
+      expect(header).toHaveAttribute('aria-expanded', 'true');
+      expect(header.textContent ?? '', `stage ${index + 1}`).not.toMatch(/^\d/);
     });
+    expect(within(nav).getByRole('searchbox', { name: 'Search pages' })).toBeInTheDocument();
   });
 
   it('marks the current page with aria-current', () => {
@@ -91,14 +104,18 @@ describe('StageNav', () => {
 
   it('translates stage names and page names together', async () => {
     renderNav();
-    expect(screen.getByText('Coverage achieved')).toBeInTheDocument();
+    // Next release: the Coverage stage joined Assessment (its name is the same in both locales), so the check reads Evidence and the Value cycle page.
+    expect(screen.getByText('Evidence')).toBeInTheDocument();
+    expect(screen.getByText('Value cycle')).toBeInTheDocument();
     expect(screen.getAllByText('Overview').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'to-pt' }));
 
-    expect(await screen.findByText('Cobertura alcançada')).toBeInTheDocument();
+    expect(await screen.findByText('Evidências')).toBeInTheDocument();
+    expect(screen.getByText('Ciclo de valor')).toBeInTheDocument();
     expect(screen.getAllByText('Visão geral').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Coverage achieved')).not.toBeInTheDocument();
+    expect(screen.queryByText('Evidence')).not.toBeInTheDocument();
+    expect(screen.queryByText('Value cycle')).not.toBeInTheDocument();
     expect(screen.queryByText('Overview')).not.toBeInTheDocument();
   });
 
@@ -123,17 +140,43 @@ describe('StageNav', () => {
     }
   });
 
+  it('expands and collapses every group with one control', () => {
+    // Next release (request: "permitir expandir e recolher tudo de uma vez só").
+    window.localStorage.removeItem('pvs.nav.collapsed');
+    renderNav();
+    const nav = screen.getByRole('navigation', { name: 'The story of this PoC' });
+    const titles = () => within(nav).getAllByRole('button').filter((button) => button.hasAttribute('aria-expanded'));
+    const toggle = within(nav).getByTestId('nav-toggle-all');
+    // All open: the control collapses everything.
+    expect(toggle).toHaveAccessibleName('Collapse all');
+    fireEvent.click(toggle);
+    for (const title of titles()) expect(title).toHaveAttribute('aria-expanded', 'false');
+    // Any closed: the control opens everything.
+    expect(toggle).toHaveAccessibleName('Expand all');
+    fireEvent.click(toggle);
+    for (const title of titles()) expect(title).toHaveAttribute('aria-expanded', 'true');
+    window.localStorage.removeItem('pvs.nav.collapsed');
+  });
+
   it('omits a stage whose pages are all technical instead of leaving an empty heading', async () => {
     renderNav();
-    // 3.7.9: Evidence keeps pages for every audience; "Settings & Build" holds only pages executive mode hides.
-    expect(screen.getByText('Settings & Build')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'to-exec' }));
+    // 3.7.9: Evidence keeps pages for every audience; the settings stage holds only pages executive mode hides.
+    // Next release (menu in the order a partner runs the PoC): it is "Preparation" and opens the menu.
+    // Next release: Preparation holds only Settings, so the menu shows the Settings link itself.
     const nav = screen.getByRole('navigation', { name: 'The story of this PoC' });
+    expect(within(nav).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'to-exec' }));
     await within(nav).findByText('Technical pages are hidden in executive mode.');
-    expect(within(nav).queryByText('Settings & Build')).not.toBeInTheDocument();
-    expect(within(nav).getByText('Evidence')).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
+    // Evidence keeps only Cloud in executive mode: one page, so the menu shows that page and no Evidence heading.
+    expect(within(nav).getByRole('link', { name: 'Cloud' })).toBeInTheDocument();
+    expect(within(nav).queryByText('Evidence')).not.toBeInTheDocument();
   });
 });
+
+// The page after Coverage in story order: the first page of the Evidence stage.
+// Next release: the PoC Builder (Evolve) follows the assessment it acts on.
+const NEXT_AFTER_COVERAGE = STORY_STAGES.find((stage) => stage.id === 'evolve')?.routes[0] ?? '';
 
 describe('StoryPager', () => {
   it('offers the previous and next page in story order', () => {
@@ -141,15 +184,18 @@ describe('StoryPager', () => {
     const pager = screen.getByRole('navigation', { name: 'Continue the story' });
     const links = within(pager).getAllByRole('link');
     // 3.4.12: the Assessment and Coverage are one page, which opens the Coverage stage after the timeline.
-    // 3.7.9: the Coverage stage holds Coverage and Platform adoption.
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/timeline', '/adoption']);
+    // 3.7.9: the Coverage stage holds Coverage and Platform adoption. Next release: Platform adoption left (Pulse's).
+    // Next release: Pulse Assessment's stage comes between the timeline and Coverage.
+    // Evolution stays under Assessment, so Coverage follows it.
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/pulse/compare', NEXT_AFTER_COVERAGE]);
     expect(sectionFor('/assessment')).toBeUndefined();
-    expect(links[0]).toHaveTextContent(`Previous: ${sectionFor('/timeline')?.label ?? ''}`);
-    expect(links[1]).toHaveTextContent('Next: Platform adoption');
+    expect(links[0]).toHaveTextContent(`Previous: ${sectionFor('/pulse/compare')?.label ?? ''}`);
+    expect(links[1]).toHaveTextContent(`Next: ${sectionFor(NEXT_AFTER_COVERAGE)?.label ?? ''}`);
   });
 
   it('has no previous link on the first page', () => {
-    renderNav('/');
+    // Next release (menu in the order a partner runs the PoC): the story starts with Preparation (Settings).
+    renderNav('/settings');
     const pager = screen.getByRole('navigation', { name: 'Continue the story' });
     const links = within(pager).getAllByRole('link');
     expect(links).toHaveLength(1);

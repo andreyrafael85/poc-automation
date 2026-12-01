@@ -363,12 +363,14 @@ describe('SectionIntro', () => {
       '/coverage',
     );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByText('Stage 3 of 9 · Coverage achieved')).toBeInTheDocument();
+    // Next release: /coverage (the Value cycle) sits in stage 3, Assessment, of nine.
+    expect(screen.getByText('Stage 3 of 11 · Assessment')).toBeInTheDocument();
   });
 
   it('has no crumb on a route outside the story', () => {
-    wrap(<SectionIntro titleKey="p.cov.title" questionKey="p.cov.question" />, '/wrapup');
-    expect(screen.queryByText(/Stage \d+ of 10/)).not.toBeInTheDocument();
+    wrap(<SectionIntro titleKey="p.cov.title" questionKey="p.cov.question" />, '/not-in-the-story');
+    // Next release: nine stages; any stage count is matched so the check does not go stale.
+    expect(screen.queryByText(/Stage \d+ of \d+/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
@@ -416,7 +418,8 @@ describe('SectionIntro', () => {
       '/coverage',
     );
     fireEvent.click(screen.getByRole('button', { name: 'pt' }));
-    expect(await screen.findByText('Etapa 3 de 9 · Cobertura alcançada')).toBeInTheDocument();
+    // Next release: /coverage sits in stage 3, Assessment (same word in pt-BR), of nine.
+    expect(await screen.findByText('Etapa 3 de 11 · Assessment')).toBeInTheDocument();
   });
 });
 

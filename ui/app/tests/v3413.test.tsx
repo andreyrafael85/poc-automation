@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { EXECUTIVE_HIDDEN_ROUTES } from '../config/navigation';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -85,9 +86,11 @@ describe('where it lives', () => {
 });
 
 describe('Settings → Prerequisites', () => {
-  it('replaces the consumption tab, for the SE and the partner only', () => {
-    const settings = read('ui/app/pages/Settings.tsx');
-    expect(settings).toContain("{access.canWork && (\n          <Tab title={t('settings.tab.prerequisites')} keepMounted>\n            <PrerequisitesGuide />");
+  it('left Settings for its own section, Bring your data, for the SE and the partner only', () => {
+    // Next release (the owner: a "Traga seus dados" section after Settings): the guide moved, its content unchanged.
+    expect(read('ui/app/pages/Settings.tsx')).not.toContain('<PrerequisitesGuide />');
+    expect(read('ui/app/pages/BringYourData.tsx')).toContain('<PrerequisitesGuide />');
+    expect(EXECUTIVE_HIDDEN_ROUTES.has('/data')).toBe(true);
   });
 
   it('links every line to a docs.dynatrace.com page and keeps the figures the documentation gives', () => {
@@ -114,4 +117,34 @@ describe('Settings → Prerequisites', () => {
     for (const address of EXAMPLE_ADDRESSES) expect(address).toMatch(/^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/);
   });
 
+});
+
+describe('Bring your data', () => {
+  it("opens the platform's own onboarding in Hub, on the tenant the app runs on", async () => {
+    const { HUB_APP_ID, HUB_ONBOARDING_PAGE } = await import('../pages/BringYourData');
+    expect(HUB_APP_ID).toBe('dynatrace.hub');
+    expect(HUB_ONBOARDING_PAGE).toBe('/browse/onboarding');
+    const page = read('ui/app/pages/BringYourData.tsx');
+    expect(page).toContain('openAppInNewTab(HUB_APP_ID, HUB_ONBOARDING_PAGE)');
+    expect(page).not.toMatch(/\.apps\.dynatrace\.com/);
+  });
+});
+
+describe('another app always opens in a new tab', () => {
+  it("never hands the current tab to another app: no openApp, openDocument or sendIntent outside Pulse's generated copy", async () => {
+    const { readdirSync, statSync } = await import('node:fs');
+    const root = join(process.cwd(), 'ui/app');
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (name === 'tests' || name === 'pulse-assessment' || name === 'node_modules') continue;
+        if (statSync(path).isDirectory()) walk(path);
+        else if (/\.tsx?$/.test(name)) files.push(path);
+      }
+    };
+    walk(root);
+    for (const file of files) expect(readFileSync(file, 'utf8'), file).not.toMatch(/\b(openApp|openDocument|sendIntent)\(/);
+    expect(read('ui/app/utils/newTab.ts')).toContain("window.open(url, '_blank', 'noopener,noreferrer')");
+  });
 });

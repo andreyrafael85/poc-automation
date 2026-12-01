@@ -31,10 +31,12 @@ describe('the v6 look, wave 1', () => {
     expect(css).not.toMatch(/:root\[data-theme='light'\]/);
   });
 
-  it('draws the menu with small uppercase stage headings and the current page on a turquoise edge', () => {
+  it('draws the menu with collapsible stage groups and the current page on a primary-accent edge', () => {
     const css = read('ui/app/engine/v6.css');
-    expect(css).toMatch(/\.pvs-nav__stage-title \{[^}]*text-transform: uppercase;/);
-    expect(css).toMatch(/\.pvs-nav__link\[aria-current='page'\] \{[^}]*box-shadow: inset 2px 0 0 var\(--pvs-v6-edge\);/);
+    // Next release (the Infrastructure & Operations explorer model): stage headings are sentence-case group buttons.
+    expect(css).toMatch(/\.pvs-nav__stage-title \{[^}]*text-transform: none;/);
+    // Next release (Strato): the current page's edge is the emphasized border width in the primary accent, no animation.
+    expect(css).toMatch(/\.pvs-nav__link\[aria-current='page'\] \{[^}]*box-shadow: inset var\(--dt-borders-width-emphasized\) 0 0 var\(--dt-colors-border-primary-accent\);/);
   });
 
   it('puts the card’s icon in a box at its right and keeps the cards flat', () => {

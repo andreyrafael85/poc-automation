@@ -138,7 +138,10 @@ describe('the guide on the page', () => {
 
   it('replaces the 3.4.1 guide on the Assessment, for the SE and the partner only', () => {
     const page = read('ui/app/pages/Assessment.tsx');
-    expect(page).toContain('<PersonaGuide');
-    expect(page).toContain('{technical && guideRows.length > 0 && (');
+    // Next release: the persona guide sat on the findings, which Pulse Assessment owns now; the page links there instead.
+    expect(page).not.toContain('<PersonaGuide');
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): the page is the value cycle guide, its steps for the SE and
+    // the partner only.
+    expect(page).toContain('customerView={!technical}');
   });
 });

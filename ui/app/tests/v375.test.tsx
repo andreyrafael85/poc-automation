@@ -65,8 +65,9 @@ describe('the status hex map', () => {
         heads={{ cls: 'Class', count: 'Hosts', share: 'Share' }}
       />,
     );
-    expect(container.querySelectorAll('polygon.pvs-hexmap__hex')).toHaveLength(3);
-    expect(container.querySelector('polygon title')?.textContent).toBe('host-1 · High');
+    // Next release (Strato): the hexagons are the platform's HoneycombChart (drawn by the platform, not the app's SVG).
+    // expect(container.querySelectorAll('polygon.pvs-hexmap__hex')).toHaveLength(3);
+    // expect(container.querySelector('polygon title')?.textContent).toBe('host-1 · High');
     const rows = [...container.querySelectorAll('.pvs-hexmap__legend tbody tr')].map((row) => row.textContent);
     // A class with no item is left out of the legend.
     expect(rows).toEqual(['High133%', 'None267%']);
@@ -107,14 +108,27 @@ describe('the app’s donut', () => {
 });
 
 describe('the heat map and the flat pieces', () => {
-  it('outlines the busiest hour', () => {
+  // Next release (Strato): the heat map is the platform's XYChart RectSeries, which has no per-cell outline; the busiest
+  // hour is no longer outlined. The legend's swatches take the chart's five tones.
+  // it('outlines the busiest hour', () => {
+  //   const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+  //   (grid[1] as number[])[9] = 5;
+  //   (grid[2] as number[])[10] = 2;
+  //   const { container } = render(
+  //     <HourHeatmap grid={grid} weekdays={['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']} caption="c" cellLabel={(count) => String(count)} legend={{ less: 'less', more: 'more' }} />,
+  //   );
+  //   expect(container.querySelectorAll('[data-peak="true"]')).toHaveLength(1);
+  // });
+  it('draws the heat map on the platform and keeps the five-step legend', () => {
     const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
     (grid[1] as number[])[9] = 5;
-    (grid[2] as number[])[10] = 2;
     const { container } = render(
-      <HourHeatmap grid={grid} weekdays={['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']} caption="c" cellLabel={(count) => String(count)} legend={{ less: 'less', more: 'more' }} />,
+      <AppRoot>
+        <HourHeatmap grid={grid} weekdays={['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']} caption="c" cellLabel={(count) => String(count)} legend={{ less: 'less', more: 'more' }} />
+      </AppRoot>,
     );
-    expect(container.querySelectorAll('[data-peak="true"]')).toHaveLength(1);
+    expect(container.querySelectorAll('.pvs-whenmap__swatch')).toHaveLength(5);
+    expect(container.querySelector('.pvs-sr-only table')?.textContent).toContain('5');
   });
 
   it('draws the banners flat with a thin brand strip, square icon boxes and the old tiles without a rail', () => {

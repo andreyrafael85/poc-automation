@@ -197,6 +197,80 @@ const catalogEntries = {
     ),
   },
 
+  // Next release: where the telemetry comes from (request: "validar se o app POC considera otel como fonte de dados,
+  // pois isso vai ser cada vez mais comum"). The same probe Pulse Assessment runs (hooks/usePreflight.ts detectTelemetry):
+  // hosts reporting the OneAgent host metric against hosts and Kubernetes nodes seen only in OpenTelemetry metrics,
+  // matched by short lower-case name so a host both report counts once, on the OneAgent side. Metrics only (0 B).
+  'cov.telemetry': {
+    id: 'cov.telemetry',
+    domain: 'coverage',
+    purpose:
+      'Where the telemetry comes from: hosts reported by OneAgent, hosts and Kubernetes nodes reported only through ' +
+      'OpenTelemetry, and those both report — so an OpenTelemetry-fed estate is counted, not missed.',
+    dql: [
+      'timeseries v = avg(dt.host.cpu.usage), by:{dt.entity.host} | fields k = splitString(lower(entityName(dt.entity.host)), ".")[0], src = "oa"',
+      ...['system.cpu.time', 'system.cpu.utilization', 'system.memory.utilization'].map(
+        (metric) =>
+          `| append [timeseries v = avg(${metric}), by:{host.name, k8s.node.name, dt.entity.host} | filter isNull(dt.entity.host) | fields k = splitString(lower(coalesce(k8s.node.name, host.name)), ".")[0], src = "otel"]`,
+      ),
+      '| append [timeseries v = avg(k8s.node.cpu.usage), by:{k8s.node.name} | fields k = splitString(lower(k8s.node.name), ".")[0], src = "otel"]',
+      '| filter isNotNull(k) | summarize s = collectDistinct(src), by:{k}',
+      '| summarize oneAgent = countIf(in("oa", s)), otelOnly = countIf(not(in("oa", s))), shared = countIf(in("oa", s) and in("otel", s))',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'KPI tile',
+    requiredScope: 'storage:metrics:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-23',
+      environmentId: ENV,
+      durationMs: 1673,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes:
+        'Validated over 24 h at 0 B: 23 hosts with the OneAgent host metric, 2 reported only through OpenTelemetry, 0 by both ' +
+        '(a mixed estate). The same figures Pulse Assessment shows on that tenant.',
+    },
+  },
+
+  // Next release (request: rede "dentro de infra"): the network layer as Infrastructure & Operations shows it —
+  // SNMP network devices and their interfaces (Smartscape), which of them report metrics, and the network flows the
+  // environment stores (bucket metadata). Smartscape, metrics and bucket metadata only: 0 B.
+  'infra.network': {
+    id: 'infra.network',
+    domain: 'infrastructure',
+    purpose:
+      'The network layer: network devices and their interfaces, how many of them report metrics and status, and the ' +
+      'network flow records the environment stores — so the network is part of the estate, not left out of it.',
+    dql: [
+      'smartscapeNodes "EXT_NETWORK_DEVICE" | summarize devices = count()',
+      '| append [timeseries v = avg(com.dynatrace.extension.network_device.cpu_usage), by:{dt.smartscape.ext_network_device} | summarize devicesReporting = count()]',
+      '| append [smartscapeNodes "EXT_NETWORK_INTERFACE" | summarize interfaces = count()]',
+      '| append [timeseries v = avg(com.dynatrace.extension.network_device.if.status), by:{dt.smartscape.ext_network_interface} | summarize interfacesReporting = count()]',
+      '| append [fetch dt.system.buckets | filter name == "default_network_flows" | summarize flowRecords = sum(records)]',
+      '| summarize devices = sum(devices), devicesReporting = sum(devicesReporting), interfaces = sum(interfaces),',
+      '    interfacesReporting = sum(interfacesReporting), flowRecords = sum(flowRecords)',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'KPI tiles',
+    requiredScope: 'storage:smartscape:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-23',
+      environmentId: ENV,
+      durationMs: 1140,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes:
+        'Validated at 0 B on two tenants: one with SNMP monitoring (25 devices, 10 reporting metrics; 734 interfaces, 724 with ' +
+        'status; 17.7 million flow records stored) and one without (every figure 0, shown as a gap, never hidden).',
+    },
+  },
+
   'cov.buckets': {
     id: 'cov.buckets',
     domain: 'coverage',
@@ -3011,274 +3085,13 @@ const catalogEntries = {
   ...TEMPLATE_ENTRIES,
 
 
-  // ---------------------------------------------------------------- 3.4.4
-  // Platform adoption (owner's order of 2026-11-18, the "Dynatrace Intelligence feature adoption" and
-  // "Dynatrace Platform Adoption v1.5.0" dashboards composed into one page). Every read is a count from
-  // `dt.system.events`: `user.id` and `user_email` are counted, never returned. Validated with the
-  // owner's approval on 2026-11-18, each at 0 scanned bytes (`docs/v3.4/ADOCAO-CONSULTAS-VALIDADAS.md`).
-  'adopt.platform.total': {
-    id: 'adopt.platform.total',
-    domain: 'automation',
-    purpose:
-      'How the platform is used by people and by integrations: distinct users in the browser (and how many of ' +
-      'them belong to the Dynatrace organisation), distinct apps opened, browser actions, API calls and calls to ' +
-      'Dynatrace Intelligence and its analyzers. Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY"',
-      '| filter `user.id` != "UNKNOWN" and `user.id` != "system"',
-      '| summarize { users = countDistinctExact(if(`request.source` == "BROWSER", `user.id`)),',
-      '    dynatraceUsers = countDistinctExact(if(`request.source` == "BROWSER" and user.organization == "DYNATRACE", `user.id`)),',
-      '    apps = countDistinctExact(if(`request.source` == "BROWSER" and `dt.app.id` != "dynatrace.appshell" and `dt.app.id` != "dynatrace.launcher", `dt.app.id`)),',
-      '    browserActions = countIf(`request.source` == "BROWSER"),',
-      '    apiCalls = countIf(`request.source` == "OTHER"),',
-      '    aiCalls = countIf(contains(toString(resource), "/davis/")),',
-      '    analyzerCalls = countIf(contains(toString(resource), "/davis/analyzer")) }',
-    ].join('\n'),
-    shape: 'scalar',
-    visualization: 'Summary band and the adoption index',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2 },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 978,
-      scannedBytesOnDemand: 0,
-      records: 1,
-      outcome: 'ok' as const,
-      notes:
-        'Validated live on the validation tenant over 30 days, with the owner\'s approval: 16 browser users (13 of the ' +
-        'Dynatrace organisation), 49 apps, 82,616 browser actions, 9,155 API calls, 2,016 Davis calls, 573 analyzer calls. 0 scanned bytes.',
-    },
-  },
 
-  'adopt.platform.daily': {
-    id: 'adopt.platform.daily',
-    domain: 'automation',
-    purpose:
-      'Distinct browser users per day, averaged over the days with activity, so stickiness (daily ÷ monthly ' +
-      'users) is a measured ratio. Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"',
-      '| filter `user.id` != "UNKNOWN" and `user.id` != "system"',
-      '| fieldsAdd day = formatTimestamp(timestamp, format: "yyyy-MM-dd")',
-      '| summarize { dau = countDistinctExact(`user.id`) }, by: { day }',
-      '| summarize { avgDau = avg(toDouble(dau)), activeDays = count() }',
-    ].join('\n'),
-    shape: 'scalar',
-    visualization: 'Stickiness figure',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2 },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 670,
-      scannedBytesOnDemand: 0,
-      records: 1,
-      outcome: 'ok' as const,
-      notes: 'Validated live on the validation tenant over 30 days, with the owner\'s approval: 4.36 users a day on average over 25 active days. 0 scanned bytes.',
-    },
-  },
 
-  'adopt.platform.apps': {
-    id: 'adopt.platform.apps',
-    domain: 'automation',
-    purpose:
-      'Every app opened in the browser, with its actions and distinct users, so the page shows which parts of the ' +
-      'platform the teams use. The list is bounded by the apps installed, not cut. Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"',
-      '| filter `user.id` != "UNKNOWN" and `user.id` != "system"',
-      '| filter isNotNull(`dt.app.id`) and `dt.app.id` != "dynatrace.appshell" and `dt.app.id` != "dynatrace.launcher"',
-      '| summarize { actions = count(), users = countDistinctExact(`user.id`) }, by: { app = `dt.app.id` }',
-      '| sort actions desc',
-    ].join('\n'),
-    shape: 'table',
-    visualization: 'Bars of the apps in use',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2, maxResultRecords: BOUNDED_LIST_CEILING },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 1752,
-      scannedBytesOnDemand: 0,
-      records: 49,
-      outcome: 'ok' as const,
-      notes:
-        'Validated live on the validation tenant over 30 days, with the owner\'s approval: 49 apps; the most used were ' +
-        'Notebooks (20,069 actions, 8 users) and Dashboards (12,040, 10). 0 scanned bytes.',
-    },
-  },
 
-  'adopt.platform.breadth': {
-    id: 'adopt.platform.breadth',
-    domain: 'automation',
-    purpose:
-      'How many distinct apps each user opened, grouped 1, 2–3, 4–6 and 7 or more, so the page shows how broadly ' +
-      'people use the platform; 7 or more is a power user in the DPA method. Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"',
-      '| filter `user.id` != "UNKNOWN" and `user.id` != "system"',
-      '| filter isNotNull(`dt.app.id`) and `dt.app.id` != "dynatrace.appshell" and `dt.app.id` != "dynatrace.launcher"',
-      '| summarize { appCount = countDistinctExact(`dt.app.id`) }, by: { `user.id` }',
-      '| fieldsAdd segment = if(appCount == 1, "1", else: if(appCount <= 3, "2-3", else: if(appCount <= 6, "4-6", else: "7+")))',
-      '| summarize { users = count() }, by: { segment }',
-      '| sort segment asc',
-    ].join('\n'),
-    shape: 'table',
-    visualization: 'Bars of users by breadth',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2 },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 586,
-      scannedBytesOnDemand: 0,
-      records: 4,
-      outcome: 'ok' as const,
-      notes: 'Validated live on the validation tenant over 30 days, with the owner\'s approval: 1 / 3 / 4 / 8 users with 1, 2–3, 4–6 and 7+ apps. 0 scanned bytes.',
-    },
-  },
 
-  'adopt.platform.trend': {
-    id: 'adopt.platform.trend',
-    domain: 'automation',
-    purpose:
-      'Distinct browser users and their actions for each day of the window, so the page draws how use rises and ' +
-      'falls over time and names the busiest day. A day without a row had no browser activity. Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"',
-      '| filter `user.id` != "UNKNOWN" and `user.id` != "system"',
-      '| summarize { users = countDistinctExact(`user.id`), actions = count() }, by: { day = bin(timestamp, 1d) }',
-      '| sort day asc',
-    ].join('\n'),
-    shape: 'table',
-    visualization: 'Daily line of users and actions',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2 },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 294,
-      scannedBytesOnDemand: 0,
-      records: 25,
-      outcome: 'ok' as const,
-      notes:
-        'Validated live on the validation tenant over 30 days, with the owner\'s approval (3.4.7): 25 days with activity, ' +
-        'the busiest 10,717 actions by 7 users; at most one row per day of the window. 0 scanned bytes.',
-    },
-  },
 
-  'adopt.platform.hours': {
-    id: 'adopt.platform.hours',
-    domain: 'automation',
-    purpose:
-      'Browser actions for each hour of the window, so the page shows on which weekdays and at which hours the ' +
-      'platform is used, folded into the viewer\'s own time zone. At most one row per hour. Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "AUDIT_EVENT" and event.provider == "API_GATEWAY" and `request.source` == "BROWSER"',
-      '| filter `user.id` != "UNKNOWN" and `user.id` != "system"',
-      '| summarize { actions = count() }, by: { hour = bin(timestamp, 1h) }',
-      '| sort hour asc',
-    ].join('\n'),
-    shape: 'table',
-    visualization: 'Weekday × hour heat map',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2 },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 206,
-      scannedBytesOnDemand: 0,
-      records: 243,
-      outcome: 'ok' as const,
-      notes:
-        'Validated live on the validation tenant over 30 days, with the owner\'s approval (3.4.7): 243 hours with ' +
-        'activity out of 720; at most 720 rows, under the platform\'s 1,000-record default. 0 scanned bytes.',
-    },
-  },
 
-  'adopt.ai.skills': {
-    id: 'adopt.ai.skills',
-    domain: 'automation',
-    purpose:
-      'Dynatrace Intelligence by skill (Assist chat, natural-language queries, explanations, document search…): ' +
-      'invocations, successes and distinct users of each. The list is bounded by the skills the platform offers. ' +
-      'Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "GENAI_EVENT" and event.type == "GenAI Skill Invocation"',
-      '| summarize { invocations = count(), succeeded = countIf(status == "SUCCESSFUL"), users = countDistinctExact(user_email) }, by: { skill }',
-      '| sort invocations desc',
-    ].join('\n'),
-    shape: 'table',
-    visualization: 'Bars by skill',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2, maxResultRecords: BOUNDED_LIST_CEILING },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 665,
-      scannedBytesOnDemand: 0,
-      records: 4,
-      outcome: 'ok' as const,
-      notes:
-        'Validated live on the validation tenant over 30 days, with the owner\'s approval: nl2dql 318 (307 succeeded, 3 users), ' +
-        'operator 314 (313, 6), chat 144 (144, 6), document-search 1. 0 scanned bytes.',
-    },
-  },
 
-  // Dynatrace Intelligence (Davis AI / Assist) in use: from the owner's adoption dashboards of
-  // 2026-11-18, aggregated so no user is ever named — `user_email` is only counted, never returned.
-  'adopt.ai.total': {
-    id: 'adopt.ai.total',
-    domain: 'automation',
-    purpose:
-      'How much the teams use Dynatrace Intelligence (Assist, natural-language queries, explanations): ' +
-      'invocations, how many succeeded, failed or were blocked, how many distinct users and skills, and the ' +
-      'feedback given. Counted only; no user is named.',
-    dql: [
-      'fetch dt.system.events',
-      '| filter event.kind == "GENAI_EVENT"',
-      '| summarize { invocations = countIf(event.type == "GenAI Skill Invocation"),',
-      '    succeeded = countIf(event.type == "GenAI Skill Invocation" and status == "SUCCESSFUL"),',
-      '    failed = countIf(event.type == "GenAI Skill Invocation" and status == "FAILED"),',
-      '    blocked = countIf(event.type == "GenAI Skill Invocation" and status == "BLOCKED"),',
-      '    users = countDistinctExact(if(event.type == "GenAI Skill Invocation", user_email)),',
-      '    skills = countDistinctExact(if(event.type == "GenAI Skill Invocation", skill)),',
-      '    feedback = countIf(event.type == "GenAI Feedback"),',
-      '    positive = countIf(event.type == "GenAI Feedback" and feedback.type == "positive"),',
-      '    negative = countIf(event.type == "GenAI Feedback" and feedback.type == "negative") }',
-    ].join('\n'),
-    shape: 'scalar',
-    visualization: 'Summary tiles',
-    requiredScope: 'storage:system:read',
-    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
-    guards: { scanLimitGbytes: 2 },
-    validation: {
-      validatedOn: '2026-11-18',
-      environmentId: ENV,
-      durationMs: 533,
-      scannedBytesOnDemand: 0,
-      records: 1,
-      outcome: 'ok' as const,
-      notes:
-        'Validated live on the validation tenant over 30 days, with the owner\'s approval: 777 invocations (765 succeeded, ' +
-        '11 failed, 1 blocked), 7 users, 4 skills, no feedback yet. 0 scanned bytes (dt.system.events is not billed by scan).',
-    },
-  },
 
 } satisfies Record<string, CatalogEntry>;
 

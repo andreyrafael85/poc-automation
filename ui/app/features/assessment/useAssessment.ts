@@ -12,7 +12,7 @@ import { bool, num, str, type GrailRecord } from '../../utils/records';
 import { computeIndex, presenceDomain, ratioDomain, type CoverageIndex, type DomainReading, type ReadOutcome } from './coverageIndex';
 import { platformAdoption, type AdoptionRow } from './adoption';
 import { maturity as readMaturity, type MaturityReading } from './maturity';
-import { valueCycle, type ValueCycleReading } from './valueCycle';
+import { valueCycle, type ValueCycleReading } from './valueCycleModel';
 import { srePractices, type Practice } from './sre';
 import { deriveAssessmentFindings, type AssessmentFinding, type AssessmentSignals } from './findings';
 

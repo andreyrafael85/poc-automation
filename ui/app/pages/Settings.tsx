@@ -30,7 +30,6 @@ import {
 } from '../models/cost';
 import type { PillarId } from '../models/pillars';
 import type { PocPlan } from '../models/pocPlan';
-import { PrerequisitesGuide } from '../features/prerequisites/PrerequisitesGuide';
 import { PocPlanEditor } from '../features/pocPlan/PocPlanEditor';
 import { normaliseRateCard } from '../models/licensing';
 import { ReadinessList, type ReadinessItem } from '../engine/chart/ReadinessList';
@@ -843,13 +842,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
           </Panel>
         </Tab>
         )}
-        {/* 3.4.13 (owner's order of 2026-11-19): the app's consumption moved to Licensing; in its place, what a PoC
-            needs before day one — the SE's and the partner's guide, from Dynatrace's documentation. */}
-        {access.canWork && (
-          <Tab title={t('settings.tab.prerequisites')} keepMounted>
-            <PrerequisitesGuide />
-          </Tab>
-        )}
+        {/* Next release: the Prerequisites guide (3.4.13) moved to its own section, Bring your data (/data). */}
         <Tab title={t('help.assumptions')}>
           <AssumptionsList />
         </Tab>

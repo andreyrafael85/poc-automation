@@ -1,7 +1,7 @@
 import { httpClient } from '@dynatrace-sdk/http-client';
-import { sendIntent } from '@dynatrace-sdk/navigation';
 
 import { platformUrl } from '../../utils/deepLinks';
+import { openIntentInNewTab } from '../../utils/newTab';
 import { SLO_TAG } from './pocAutomation';
 
 /**
@@ -158,9 +158,9 @@ export function detectorIntent(kind: DetectorKind, serviceIds: readonly string[]
   };
 }
 
-/** Opens the Anomaly Detection app with the detector filled in, ready to save. */
+/** Opens the Anomaly Detection app with the detector filled in, ready to save — in a new tab, so the PoC Builder stays open. */
 export function openDetectorInApp(payload: Record<string, unknown>): void {
-  sendIntent(payload, { recommendedAppId: 'dynatrace.davis.anomalydetection', recommendedIntentId: 'create_anomaly_detector' });
+  openIntentInNewTab(payload, { appId: 'dynatrace.davis.anomalydetection', intentId: 'create_anomaly_detector' });
 }
 
 // ------------------------------------------------------------------ the OpenPipeline rule: a level for logs written without one

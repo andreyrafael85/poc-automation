@@ -1,0 +1,25 @@
+// @ts-nocheck -- generated copy of Pulse Assessment; type-checked in the Pulse repo.
+import React from "react";
+import { Tooltip as StratoTooltip } from "@dynatrace/strato-components/overlays";
+import { Text } from "@dynatrace/strato-components/typography";
+
+interface Props {
+  text: React.ReactNode;
+  children: React.ReactElement;
+  position?: "top" | "bottom";
+  containerStyle?: React.CSSProperties;
+}
+
+export const Tooltip: React.FC<Props> = ({ text, children, position = "top", containerStyle }) => {
+  const placement = position === "bottom" ? "bottom" : "top";
+
+  const content = containerStyle ? (
+    <Text style={{ display: "inline-flex", ...containerStyle }}>{children}</Text>
+  ) : children;
+
+  return (
+    <StratoTooltip text={text} placement={placement}>
+      {content}
+    </StratoTooltip>
+  );
+};

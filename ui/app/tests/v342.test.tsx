@@ -179,9 +179,11 @@ describe('the assessment as a file', () => {
 describe('the page and the PoC', () => {
   it('keeps the save, the comparison choice and the JSON for the SE and the partner; the comparison prints when chosen', () => {
     const page = read('ui/app/pages/Assessment.tsx');
-    expect(page).toContain("{technical && (\n                <Button onClick={downloadJson}");
-    expect(page).toContain('data-testid="asm-history"');
-    expect(page).toContain('data-print-section={comparison === null ? undefined : true}');
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): the JSON export left (Pulse exports its own readings), and so
+    // did the links to Pulse (they are in the menu, in the same stage). The save and the comparison are Pulse's evolution.
+    expect(page).not.toContain('downloadJson');
+    expect(page).not.toContain('data-testid="asm-history"');
+    expect(page).not.toContain('asm-pulse-links');
     expect(page).toContain('data-testid="asm-cobrand"');
   });
 

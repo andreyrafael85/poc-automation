@@ -1,0 +1,109 @@
+{
+  "name": "pulse-coverage-kit",
+  "pulseVersion": "3.0.24",
+  "commit": "05f0168",
+  "uncommittedChanges": false,
+  "peerDependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "dependencies": {
+    "@dynatrace-sdk/app-environment": "^1.1.6",
+    "@dynatrace-sdk/client-davis-copilot": "^1.0.0",
+    "@dynatrace-sdk/client-document": "^1.30.0",
+    "@dynatrace-sdk/client-query": "^1.17.0",
+    "@dynatrace-sdk/client-state": "^1.11.1",
+    "@dynatrace-sdk/navigation": "^2.3.2",
+    "@dynatrace/strato-components": "^3.18.0",
+    "@dynatrace/strato-design-tokens": "^1.8.1",
+    "@dynatrace/strato-icons": "^2.7.0",
+    "jspdf": "^4.2.1",
+    "react-router-dom": "^6.20.0"
+  },
+  "scopes": [
+    {
+      "name": "storage:logs:read",
+      "comment": "Log Analytics coverage"
+    },
+    {
+      "name": "storage:events:read",
+      "comment": "Security, Delivery, Problems"
+    },
+    {
+      "name": "storage:spans:read",
+      "comment": "AI Obs, App Obs tracing"
+    },
+    {
+      "name": "storage:metrics:read",
+      "comment": "Infrastructure metrics"
+    },
+    {
+      "name": "storage:entities:read",
+      "comment": "All entity queries"
+    },
+    {
+      "name": "storage:bizevents:read",
+      "comment": "Business Observability"
+    },
+    {
+      "name": "storage:buckets:read",
+      "comment": "Grail bucket access for DQL metrics queries"
+    },
+    {
+      "name": "storage:system:read",
+      "comment": "System table access"
+    },
+    {
+      "name": "document:documents:read",
+      "comment": "Load assessment history"
+    },
+    {
+      "name": "document:documents:write",
+      "comment": "Save assessment snapshots"
+    },
+    {
+      "name": "document:documents:delete",
+      "comment": "Cleanup old snapshots"
+    },
+    {
+      "name": "davis-copilot:conversations:execute",
+      "comment": "Dynatrace Intelligence answers and the Smart Report"
+    },
+    {
+      "name": "settings:objects:read",
+      "comment": "Read configuration: anomaly detectors, log pipelines, classic SLOs, masking and privacy settings"
+    },
+    {
+      "name": "slo:slos:read",
+      "comment": "Count SLOs created in the Service-Level Objectives app (criterion SLOs defined)"
+    },
+    {
+      "name": "storage:security.events:read",
+      "comment": "Security findings (vulnerabilities, detections, compliance) live in security.events"
+    },
+    {
+      "name": "app-engine:apps:run",
+      "comment": "Read installed app names from the registry for the adoption view"
+    },
+    {
+      "name": "storage:smartscape:read",
+      "comment": "Read Smartscape nodes and edges, so the assessment works on environments without the classic entity model"
+    },
+    {
+      "name": "state:app-states:read",
+      "comment": "Read the estate target the team set for this environment"
+    },
+    {
+      "name": "state:app-states:write",
+      "comment": "Save the estate target (hosts, applications, clusters planned)"
+    },
+    {
+      "name": "state:app-states:delete",
+      "comment": "Clear the estate target"
+    }
+  ],
+  "documents": {
+    "ppa-snapshot": "Assessment history (Evolution). Shared with the Pulse app in the same environment.",
+    "pulse-querycache-2": "Per-user query cache document. Shared with the Pulse app in the same environment."
+  }
+}

@@ -15,7 +15,7 @@ import {
   type AutonomyRung,
   type CycleLink,
   type ValueCycleReading,
-} from './valueCycle';
+} from './valueCycleModel';
 import './valueCycle.css';
 
 /**

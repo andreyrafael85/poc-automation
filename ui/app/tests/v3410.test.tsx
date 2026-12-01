@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { computeIndex, ratioDomain } from '../features/assessment/coverageIndex';
 import type { AssessmentSignals } from '../features/assessment/findings';
 import { maturity } from '../features/assessment/maturity';
-import { valueCycle } from '../features/assessment/valueCycle';
+import { valueCycle } from '../features/assessment/valueCycleModel';
 import type { Assessment } from '../features/assessment/useAssessment';
 import { assessmentSection } from '../features/wrapup/assessmentSection';
 import { CAPTURE_REGISTRY, CaptureStage, resolveCaptureChoice, type CaptureOutcome, type CaptureTarget } from '../features/wrapup/captures';

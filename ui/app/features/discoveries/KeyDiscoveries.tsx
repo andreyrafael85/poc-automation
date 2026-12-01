@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { PulseFindings } from '../../components/PulseFindings';
 import { Chip, ProgressBar, Skeleton } from '@dynatrace/strato-components/content';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
 import {
@@ -18,7 +19,6 @@ import { useInsightSignals } from '../../hooks/useInsightSignals';
 import { useCommercialVisible } from '../../components/SeOnly';
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatBytes } from '../../utils/time';
-import { decimal } from '../../utils/activeLocale';
 import { assumed } from '../../config/assumptions';
 
 /**
@@ -137,19 +137,6 @@ export const KeyDiscoveries = () => {
 
   const discoveries: Discovery[] = [];
 
-  // --- log volume without context ----------------------------------------
-  if (signals.logServiceContextPct !== null && signals.logServiceContextPct < assumed('findings.logContext.low')) {
-    discoveries.push({
-      id: 'log-context',
-      headline: t('f.disc.logs'),
-      measurement: t('f.disc.logs.measure', { pct: decimal(signals.logServiceContextPct, 2) }),
-      meaning: t('f.disc.logs.meaning'),
-      severity: 'critical',
-      route: '/logs',
-      ratio: { value: signals.logServiceContextPct, label: t('f.disc.logsLabel') },
-    });
-  }
-
   // --- recurring problems -------------------------------------------------
   const topPattern = signals.recurringProblems[0];
   if (topPattern !== undefined && topPattern.occurrences >= assumed('findings.pattern.min')) {
@@ -219,31 +206,10 @@ export const KeyDiscoveries = () => {
     });
   }
 
-  // --- declared gaps ------------------------------------------------------
-  if (signals.securityUnreadable) {
-    discoveries.push({
-      id: 'security-gap',
-      headline: t('f.disc.security'),
-      measurement: t('f.disc.security.measure'),
-      meaning: t('f.disc.security.meaning'),
-      severity: 'critical',
-      gap: 'no-permission',
-      route: '/security',
-    });
-  }
-
-  if (signals.experienceUnavailable) {
-    discoveries.push({
-      id: 'rum-gap',
-      headline: t('f.disc.rum'),
-      measurement: t('f.disc.rum.measure'),
-      meaning: t('f.disc.rum.meaning'),
-      severity: 'warning',
-      gap: 'no-telemetry',
-      route: '/experience',
-    });
-  }
-
+  // Next release (requests: "o pulse seria mais indicado neste caso?" — yes for coverage; "precisamos reportar finds de
+  // cada capacidade"): the cards keep what the PoC found in the estate's behaviour (restarts, recurrence, failing
+  // automation, query cost). Coverage and usage findings — logs without context, security or real-user data not read —
+  // come from Pulse Assessment, one row per capability, below the cards (PulseFindings).
   const ranked = rankDiscoveries(discoveries);
 
   if (ranked.length === 0) {
@@ -253,6 +219,7 @@ export const KeyDiscoveries = () => {
           {t('disc.title')}
         </Heading>
         <Paragraph className="pvs-prose">{t('disc.none', { window: signals.windowLabel })}</Paragraph>
+        <PulseFindings />
       </Stack>
     );
   }
@@ -305,6 +272,7 @@ export const KeyDiscoveries = () => {
           </Panel>
         ))}
       </Grid>
+      <PulseFindings />
     </Stack>
   );
 };

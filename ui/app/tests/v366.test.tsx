@@ -40,15 +40,16 @@ const words = (logo?: { src: string; alt: string }): DashboardWords => ({
 });
 
 describe('the menu', () => {
-  it('closes with a tenth stage, Settings & Build, holding the PoC Builder and Settings', () => {
-    const last = STORY_STAGES[STORY_STAGES.length - 1];
-    expect(last?.id).toBe('manage');
-    expect(last?.routes).toEqual(['/builder', '/settings']);
-    expect(STORY_STAGES[0]?.routes).toEqual(['/']);
-    // 3.7.9: nine stages; Settings & Build is the ninth.
-    expect(stageOf('/settings')?.position).toBe(9);
-    expect(entryFor('stage.manage')['pt-BR']).toBe('Configurações & Construção');
-    expect(entryFor('stage.manage').en).toBe('Settings & Build');
+  it('opens with Preparation (Settings), then Bring your data, the Assessment and the PoC Builder', () => {
+    // Next release (menu in the order a partner runs the PoC): the first thing a partner does opens the menu.
+    const first = STORY_STAGES[0];
+    expect(first?.id).toBe('manage');
+    // Next release (the owner: Settings, Bring your data, the assessment, then the PoC Builder evolving from it).
+    expect(first?.routes).toEqual(['/settings']);
+    expect(STORY_STAGES.slice(1, 5).map((stage) => stage.routes[0])).toEqual(['/data', '/pulse', '/builder', '/']);
+    expect(stageOf('/settings')?.position).toBe(1);
+    expect(entryFor('stage.manage')['pt-BR']).toBe('Preparação');
+    expect(entryFor('stage.manage').en).toBe('Preparation');
     expect(entryFor('nav.builder')).toEqual({ en: 'PoC Builder', 'pt-BR': 'PoC Builder' });
   });
 
@@ -128,7 +129,7 @@ describe('the PoC Builder', () => {
   it('says where to upload the logo when the PoC has none, and keeps a register of what it created', () => {
     mount();
     expect(screen.getByTestId('builder-logo').textContent).toContain('Settings → Customer & engagement');
-    expect(screen.getByText('Nothing created yet: the dashboards you create on the first tab appear here.')).toBeTruthy();
+    expect(screen.getByText('Nothing created yet: the kits you create appear here.')).toBeTruthy();
   }, 15_000);
 });
 

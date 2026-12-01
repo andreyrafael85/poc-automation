@@ -1,0 +1,258 @@
+/*
+ * Next release (Strato): no coloured backgrounds outside Strato components
+ * (request: "não utilizar fundos coloridos se não for do Strato" + "verificar todo o app").
+ *
+ * On screen and in print, every surface the app paints itself is a Strato neutral surface
+ * (surface-default, container-neutral subdued/default) with a neutral border. Colour stays on the
+ * marks: icons, text, chart marks, small status dots and a thin left accent. Coloured glows go.
+ *
+ * Loaded last (ui/main.tsx). Every rule repeats the selector it overrides and adds
+ * `:not(.pvs-capture-stage *)`, which both raises its specificity by one class and keeps the
+ * Tech Wrapup deck untouched: the deck photographs the same panels inside `.pvs-capture-stage`
+ * (features/wrapup/captures.tsx), so they keep their current look there. The original rules stay
+ * where they are; nothing here is deleted from the other sheets. No motion in this sheet.
+ */
+
+/* ------------------------------------------------------------------ page and hero surfaces */
+
+.pvs-gate:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-base-default);
+}
+
+:is(.pvs-panel.pvs-spec-hero, .pvs-sheader.pvs-panel, .pvs-panel.pvs-spec-hero[data-brand='true']):not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-surface-default);
+  border-color: var(--dt-colors-border-neutral-default);
+}
+
+/* KPI cards: flat surface, no wash and no coloured strip along the top. */
+.pvs-panel.pvs-kpi:not([data-toned='true']):not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-surface-default);
+}
+
+.pvs-kpi__edge:not(.pvs-capture-stage *) {
+  display: none;
+}
+
+.pvs-pillarboard__card[data-on='true']:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-surface-default);
+}
+
+.pvs-chain__link:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-surface-default);
+}
+
+.pvs-prop__col[data-col='cause'] .pvs-prop__box:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-surface-default);
+}
+
+/* Cockpit Assist card: the surface of every other card. */
+.pvs-assist:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-surface-default);
+  box-shadow: none;
+}
+
+.pvs-assist__fact:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+/* ------------------------------------------------------------------ competitor overlap */
+
+/* "Today / With Dynatrace": two neutral cards. Today keeps its dashed edge (in neutral) and its red figure. */
+:is(.pvs-consol__side[data-side='today'], .pvs-consol__side[data-side='dynatrace']):not(.pvs-capture-stage *) {
+  border-color: var(--dt-colors-border-neutral-default);
+  background: var(--dt-colors-background-surface-default);
+  box-shadow: none;
+}
+
+.pvs-consol__side[data-side='today'] .pvs-consol__mark:not(.pvs-capture-stage *) {
+  border-color: var(--dt-colors-border-neutral-default);
+  background: var(--dt-colors-background-surface-default);
+}
+
+.pvs-consol__mark[data-dt='true']:not(.pvs-capture-stage *) {
+  color: var(--pvs-ink-to, var(--dt-colors-text-primary-default));
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+/* "The overlap has a cost — and a fix": neutral cards; the point icons keep their red / green. */
+:is(.pvs-panel.pvs-compare__side[data-side='risk'], .pvs-panel.pvs-compare__side[data-side='dynatrace']):not(.pvs-capture-stage *) {
+  border-color: var(--dt-colors-border-neutral-default);
+  background: var(--dt-colors-background-surface-default);
+}
+
+.pvs-compare__badge[data-side='risk']:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+.pvs-compare__badge[data-side='dynatrace']:not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-success-default);
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+:is(.pvs-consol__arrow, .pvs-compare__arrow):not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-primary-default);
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+/* The recommendation: a neutral card, the signet on a neutral tile, the step numbers in neutral rings. */
+.pvs-panel.pvs-reco:not(.pvs-capture-stage *) {
+  border-color: var(--dt-colors-border-neutral-default);
+  background: var(--dt-colors-background-surface-default);
+}
+
+.pvs-reco__emblem:not(.pvs-capture-stage *) {
+  color: var(--pvs-ink-to, var(--dt-colors-text-primary-default));
+  background: var(--dt-colors-background-container-neutral-default);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ icon tiles, emblems, numbered circles */
+
+:is(.pvs-inv__icon, .pvs-pillar__emblem, .pvs-journey__emblem, .pvs-chain__emblem):not(.pvs-capture-stage *) {
+  color: var(--pvs-ink-to, var(--dt-colors-text-primary-default));
+  background: var(--dt-colors-background-container-neutral-default);
+  box-shadow: none;
+}
+
+:is(.pvs-inv[data-missing='true'] .pvs-inv__icon, .pvs-journey__step[data-state='missing'] .pvs-journey__emblem):not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-neutral-subdued);
+}
+
+:is(.pvs-steps__index, .pvs-reco__index, .pvs-bars[data-spectrum] .pvs-bars__rank):not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-neutral-default);
+  background: var(--dt-colors-background-container-neutral-default);
+  box-shadow: none;
+}
+
+/* Provider marks: the brand-coloured glyph on a neutral tile. */
+.pvs-provider:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-default);
+  border-color: var(--dt-colors-border-neutral-default);
+}
+
+.pvs-skpi .pvs-skpi__badge:not(.pvs-capture-stage *) {
+  background: var(--pvs-v6-box);
+}
+
+/* ------------------------------------------------------------------ status pills: coloured words, neutral ground */
+
+:is(
+    .pvs-skpi__delta,
+    .pvs-console__status,
+    .pvs-status__open[data-open='true'],
+    .pvs-kit[data-created='true'] .pvs-kit__state,
+    .pvs-pillartag
+  ):not(.pvs-capture-stage *) {
+  border-color: var(--dt-colors-border-neutral-default);
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+:is(.pvs-tgauge__rating, .pvs-actions__chip):not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-default);
+  box-shadow: inset 0 0 0 1px var(--dt-colors-border-neutral-default);
+}
+
+.pvs-area__peak-label:not(.pvs-capture-stage *) {
+  box-shadow: inset 0 0 0 1px var(--dt-colors-border-neutral-default);
+}
+
+.pvs-loadline__rating:not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-success-default);
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+.pvs-loadline__rating[data-rating='needs-improvement']:not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-warning-default);
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+.pvs-loadline__rating[data-rating='poor']:not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-critical-default);
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+/* ------------------------------------------------------------------ tinted boxes: neutral, a thin left accent */
+
+.pvs-actnow__next[data-tone='warning']:not(.pvs-capture-stage *) {
+  border-color: var(--dt-colors-border-neutral-default);
+  border-inline-start: var(--dt-borders-width-emphasized) solid var(--dt-colors-border-warning-default);
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+.pvs-hours__row[data-top='true']:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+.pvs-hours__action:not(.pvs-capture-stage *) {
+  border-left-width: var(--dt-borders-width-emphasized);
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+:is(
+    .pvs-adopt__item[data-state='room'],
+    .pvs-adopt__item[data-state='developing'],
+    .pvs-adopt__item[data-state='not-detected'],
+    .pvs-adopt__item[data-state='early']
+  ):not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+.pvs-mat__step[data-position='current'] .pvs-mat__card:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+.pvs-mat__here:not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-primary-default);
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+.pvs-mat__next:not(.pvs-capture-stage *) {
+  border-left-width: var(--dt-borders-width-emphasized);
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+/* Impact / effort: neutral cells; the zone and the quick wins keep their left accent. */
+.pvs-matrix__cell[data-quick='true']:not(.pvs-capture-stage *) {
+  border-color: var(--dt-colors-border-neutral-default);
+  border-left: var(--dt-borders-width-emphasized) solid var(--dt-colors-border-success-default);
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+.pvs-heat__cell:not(.pvs-capture-stage *) {
+  border-top-color: var(--dt-colors-border-neutral-default);
+  border-right-color: var(--dt-colors-border-neutral-default);
+  border-bottom-color: var(--dt-colors-border-neutral-default);
+  border-left-width: var(--dt-borders-width-emphasized);
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+/* Story navigation: the current stage number in a neutral ring, a neutral hover on the pager. */
+.pvs-step[data-current='true']:not(.pvs-capture-stage *) {
+  color: var(--dt-colors-text-primary-default);
+  background: var(--dt-colors-background-container-neutral-emphasized);
+}
+
+.pvs-pager__link:hover:not(.pvs-capture-stage *) {
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+/* ------------------------------------------------------------------ coloured glows */
+
+:is(
+    .pvs-vault__seg[data-lit='true'],
+    .pvs-vault[data-state='ok'] .pvs-vault__seg,
+    .pvs-gauge__knob,
+    .pvs-area__line,
+    .pvs-tgauge__value,
+    .pvs-stackmap__node[data-emphasis='true'] .pvs-stackmap__box
+  ):not(.pvs-capture-stage *) {
+  filter: none;
+}
+
+:is(
+    .pvs-bars[data-spectrum] .pvs-bars__fill,
+    .pvs-area__peak,
+    .pvs-track__mark[data-kind='today'] .pvs-track__dot
+  ):not(.pvs-capture-stage *) {
+  box-shadow: none;
+}

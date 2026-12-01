@@ -56,7 +56,8 @@ describe('the first-run wizard', () => {
     const app = read('App.tsx');
     expect(app).toMatch(/access\.canWork && !executiveMode && !readiness\.ready/);
     expect(app).toContain('<SetupWizard readiness={readiness} />');
-    expect(SETUP_OPEN_ROUTES).toEqual(['/settings', '/builder']);
+    // Next release: Bring your data is preparation too, so it stays open while the PoC is prepared.
+    expect(SETUP_OPEN_ROUTES).toEqual(['/settings', '/data', '/builder']);
     for (const key of ['setup.title', 'setup.lead', 'setup.why.customer', 'setup.why.rate'] as const) expect(entryFor(key)['pt-BR']).not.toBe(entryFor(key).en);
   });
 });

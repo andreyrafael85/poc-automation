@@ -11,6 +11,8 @@ import { CockpitRow } from '../engine/chart/CockpitRow';
 import { CapacityMap } from '../features/infra/CapacityMap';
 import { DqlDisclosure } from '../components/DqlDisclosure';
 import { AssistPanel } from '../components/AssistPanel';
+import { NetworkLayer } from '../components/NetworkLayer';
+import { DepthMap } from '../features/assessment/DepthMap';
 import { PageSummary, type SummaryItem } from '../components/PageSummary';
 import { SectionIntro } from '../components/SectionIntro';
 import { TrendChart } from '../components/TrendChart';
@@ -199,6 +201,14 @@ export const InfrastructureAndCloud = () => {
   const capacity = useCatalogQuery('infra.capacity', scope);
   const capacityExact = useCatalogQuery('infra.capacity.summary', scope);
   const totals = useCatalogQuery('infra.capacity.total', scope);
+  // Next release: OpenTelemetry as a source — hosts and nodes only OpenTelemetry reports (cov.telemetry, 0 B).
+  const telemetry = useCatalogQuery('cov.telemetry', scope);
+  const telemetryRecord = telemetry.outcome === 'ok' ? telemetry.records[0] : undefined;
+  const otelOneAgent = telemetryRecord === undefined ? null : (num(telemetryRecord, 'oneAgent') ?? 0);
+  const otelOnly = telemetryRecord === undefined ? null : (num(telemetryRecord, 'otelOnly') ?? 0);
+  const otelShared = telemetryRecord === undefined ? null : (num(telemetryRecord, 'shared') ?? 0);
+  const otelStrategy =
+    otelOneAgent === null || otelOnly === null ? null : otelOneAgent === 0 && otelOnly > 0 ? 'otel' : otelOneAgent > 0 && otelOnly > 0 ? 'mixed' : 'oneagent';
   const factFrom = useSummaryFact();
 
   // Every count and total comes from the aggregate over all hosts; the list is the largest
@@ -256,6 +266,20 @@ export const InfrastructureAndCloud = () => {
       fact: factFrom(totals, hostCount),
       display: hostCount === null ? undefined : formatNumber(hostCount),
       detail: t('p.infra.band.hostsDetail', { cores: declaredCores ?? '—' }),
+    },
+    {
+      key: 'telemetry',
+      label: t('telemetry.tile.label'),
+      fact: factFrom(telemetry, otelOnly),
+      display: otelOnly === null ? undefined : formatNumber(otelOnly),
+      detail:
+        otelStrategy === null
+          ? undefined
+          : t('telemetry.tile.caption', {
+              strategy: t(`telemetry.strategy.${otelStrategy}` as StringKey),
+              oneAgent: formatNumber(otelOneAgent ?? 0),
+              shared: formatNumber(otelShared ?? 0),
+            }),
     },
     {
       key: 'memory',
@@ -316,6 +340,14 @@ export const InfrastructureAndCloud = () => {
       />
 
       <PageSummary items={headline} footnote={t('p.infra.band.footnote')} />
+
+      {/* Next release: the network layer (SNMP devices, interfaces, flows) inside Infrastructure. */}
+      <NetworkLayer />
+      {/* Next release: the depth map (one square per host, coloured by monitoring mode) moved here from the Value cycle
+          page; the value-cycle step "application hosts in full-stack" links to it. */}
+      <div id="depth-map" data-testid="infra-depth-map">
+        <DepthMap />
+      </div>
 
       {/* 3.5.3 (visual proposal v4): a long page in tabs at the top, as the Coverage page. */}
       <Tabs defaultIndex={0}>
@@ -386,7 +418,7 @@ export const InfrastructureAndCloud = () => {
             windowLabel={tWindow(capacity.timeframe.label)}
           >
             <CapacityMap
-              hosts={mappedHosts.map((host) => ({ name: host.name, peakCpuPct: host.peakCpuPct, peakMemPct: host.peakMemPct, classification: host.classification }))}
+              hosts={mappedHosts.map((host) => ({ id: host.hostId, name: host.name, peakCpuPct: host.peakCpuPct, peakMemPct: host.peakMemPct, classification: host.classification }))}
               colors={CLASS_COLOR}
               words={{
                 classLabel: (cls) => t(CLASS_LABEL[cls]),

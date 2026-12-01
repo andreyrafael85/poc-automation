@@ -9,10 +9,11 @@ import { type Entry } from './locales';
 export const v366Strings = {
   // The owner, 2026-11-22: "Configurações & Construção" for the stage and "PoC Builder" for the page, in both languages.
   'nav.builder': { en: 'PoC Builder', 'pt-BR': 'PoC Builder' },
-  'stage.manage': { en: 'Settings & Build', 'pt-BR': 'Configurações & Construção' },
+  // Next release: the stage opens the menu, as the first thing a partner does ("Preparação").
+  'stage.manage': { en: 'Preparation', 'pt-BR': 'Preparação' },
   'stage.manage.blurb': {
-    en: 'What the SE and the partner set up for the PoC, and what the app builds on the environment for it.',
-    'pt-BR': 'O que o SE e o parceiro configuram para a PoC, e o que o app constrói no ambiente para ela.',
+    en: 'What the SE and the partner set up before the PoC starts.',
+    'pt-BR': 'O que o SE e o parceiro configuram antes de a PoC começar.',
   },
   'builder.title': { en: 'PoC Builder', 'pt-BR': 'PoC Builder' },
   'builder.question': {
@@ -68,8 +69,8 @@ export const v366Strings = {
     'pt-BR': 'Cada item que o app criou para esta PoC, com quando, quem podia ver e o link — a lista para revisar com o cliente no fim da PoC.',
   },
   'builder.ledger.none': {
-    en: 'Nothing created yet: the dashboards you create on the first tab appear here.',
-    'pt-BR': 'Nada criado ainda: os dashboards criados na primeira guia aparecem aqui.',
+    en: 'Nothing created yet: the kits you create appear here.',
+    'pt-BR': 'Nada criado ainda: os kits criados aparecem aqui.',
   },
   'builder.ledger.dashboard': { en: 'Dashboard "{name}"', 'pt-BR': 'Dashboard "{name}"' },
   'builder.ledger.shared': { en: 'Every user can open it', 'pt-BR': 'Todos os usuários podem abrir' },

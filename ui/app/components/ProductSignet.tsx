@@ -37,7 +37,6 @@ const SIGNETS: Readonly<Record<string, React.ComponentType>> = {
   '/kubernetes': InfrastructureObservabilitySignetIcon,
   '/logs': LogAnalyticsSignetIcon,
   '/automation': AutomationEngineSignetIcon,
-  '/adoption': PlatformSignetIcon,
   '/consumption': GrailSignetIcon,
   '/licensing': PlatformSignetIcon,
 };

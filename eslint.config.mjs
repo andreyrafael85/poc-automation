@@ -35,6 +35,8 @@ export default defineConfig([
     "**/.visual-qa",
     "**/app.config.*",
     "**/jest.*config.js",
+    // Next release: generated copy of Pulse Assessment, linted in the Pulse repo; regenerate it, do not edit it.
+    "ui/app/pulse-assessment/**",
   ]),
   {
     files: ["**/*.ts", "**/*.tsx"],

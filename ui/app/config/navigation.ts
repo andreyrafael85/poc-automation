@@ -2,7 +2,7 @@
  * Navigation map.
  *
  * The flat list of pages, each with its label. How they are *grouped and ordered*
- * for a viewer is `STORY_STAGES`, below: nine stages along the arc of a PoC.
+ * for a viewer is `STORY_STAGES`, below: eleven stages along the arc of a PoC.
  * Sections whose data is unavailable stay in the navigation and declare the gap on
  * the page itself, because hiding them would let a permission problem read as a
  * clean result.
@@ -22,7 +22,7 @@ export const NAVIGATION: readonly NavigationSection[] = [
   { route: '/', label: 'Overview', labelKey: 'nav.overview' },
   { route: '/timeline', label: 'PoC timeline', labelKey: 'nav.timeline' },
   { route: '/executive', label: 'Executive summary', labelKey: 'nav.executive' },
-  { route: '/coverage', label: 'Coverage', labelKey: 'nav.coverage' },
+  { route: '/coverage', label: 'Value cycle', labelKey: 'nav.valueCycle' },
   { route: '/problems', label: 'Dynatrace Intelligence', labelKey: 'nav.aiInsights' },
   { route: '/rca', label: 'AIOps & RCA', labelKey: 'nav.rca' },
   { route: '/topology', label: 'Topology', labelKey: 'nav.topology' },
@@ -32,7 +32,6 @@ export const NAVIGATION: readonly NavigationSection[] = [
   { route: '/kubernetes', label: 'Kubernetes', labelKey: 'nav.kubernetes' },
   { route: '/technologies', label: 'Technologies', labelKey: 'nav.technologies' },
   { route: '/logs', label: 'Logs & data quality', labelKey: 'nav.logs' },
-  { route: '/adoption', label: 'Platform adoption', labelKey: 'nav.adoption' },
   { route: '/consumption', label: 'Consumption and events', labelKey: 'nav.consumption' },
   { route: '/licensing', label: 'Licensing', labelKey: 'nav.licensing' },
   { route: '/automation', label: 'Automation', labelKey: 'nav.automation' },
@@ -54,12 +53,18 @@ export const NAVIGATION: readonly NavigationSection[] = [
   { route: '/report', label: 'SE Report', labelKey: 'nav.report' },
   { route: '/value', label: 'Value & ROI', labelKey: 'nav.roi' },
   { route: '/settings', label: 'Settings', labelKey: 'nav.settings' },
+  // Next release (the owner: "depois do Settings… uma sessão 'Traga seus dados'"): getting the data into the tenant.
+  { route: '/data', label: 'Bring your data', labelKey: 'nav.data' },
   // 3.6.6: what the SE creates on the tenant for the PoC (dashboards first), one click per kit.
   { route: '/builder', label: 'PoC Builder', labelKey: 'nav.builder' },
+  // Next release: Pulse Assessment, one page per Pulse screen, mounted under /pulse (pages/PulseAssessment.tsx).
+  { route: '/pulse', label: 'Capabilities', labelKey: 'nav.pulseOverview' },
+  { route: '/pulse/summary', label: 'Overall score', labelKey: 'nav.pulseScore' },
+  { route: '/pulse/compare', label: 'Evolution', labelKey: 'nav.pulseEvolution' },
 ];
 
 /**
- * The story of a PoC, in nine stages.
+ * The story of a PoC, in eleven stages. A stage with one page is a plain link in the menu, named after the page.
  *
  * v3.1 reorders and regroups the same 25 pages along the arc a PoC actually
  * follows — context, objectives, coverage, discoveries, evidence, impact, value,
@@ -76,6 +81,8 @@ export const NAVIGATION: readonly NavigationSection[] = [
 export type StoryStageId =
   | 'context'
   | 'objectives'
+  // Next release: Pulse Assessment, a stage of its own after the PoC objectives.
+  | 'assessment'
   | 'coverage'
   | 'evidence'
   | 'impact'
@@ -83,7 +90,14 @@ export type StoryStageId =
   // 3.6.6: the SE's and the partner's own work — Settings and the PoC builder — closes the menu.
   | 'manage'
   | 'recommendations'
-  | 'next';
+  | 'next'
+  // Next release (request: "analise o menu… imagine que você é um parceiro e vai começar a executar uma PoC"):
+  // the proof the platform reasons and acts, and the result of the PoC, as stages of their own.
+  | 'intelligence'
+  | 'result'
+  // Next release: getting the data in, and evolving the platform from the assessment (the PoC Builder).
+  | 'data'
+  | 'evolve';
 
 export interface StoryStage {
   id: StoryStageId;
@@ -91,48 +105,64 @@ export interface StoryStage {
   blurbKey: StringKey;
   /** Routes of this stage, in reading order. */
   routes: readonly string[];
+  /** Optional sub-headings inside the stage (each route of `routes` in exactly one group, same order). */
+  groups?: readonly { labelKey: StringKey; routes: readonly string[] }[];
 }
 
 export const STORY_STAGES: readonly StoryStage[] = [
-  // 3.6.6 (the owner: Settings moves to a stage of its own, with the page that creates things on the tenant).
-  // 3.7.9 (the owner): nine stages — Coverage keeps the Coverage and Platform adoption pages; "Discoveries" and "Evidence"
-  // become one stage, Evidence, with every page that read the environment; the Roadmap page left (its 30-60-90 action plan
-  // is a tab of Opportunities).
+  // Next release (request: "analise o menu do PoC Automation… imagine que você é um parceiro e vai começar a executar uma
+  // PoC"; approved: "sim"). The menu follows the order a partner works in — prepare, read Day 0, gather the evidence the
+  // platform collects, prove it reasons and acts, show the result, recommend, size what comes next — while executive
+  // mode still tells the customer the story: the first and last stages leave it on their own.
+  // History: 3.6.6 put Settings and the builder in a stage of their own at the end; 3.7.9 (the owner) made nine stages.
+  // Next release (the owner: Settings, then "Traga seus dados", then the assessment of the platform's autonomy, then the
+  // PoC Builder proposing how to evolve from it; approved: "sim"). The data comes in before anything is measured, and the
+  // builder follows the assessment it acts on. Context and the objectives follow, then the evidence, unchanged.
+  { id: 'manage', labelKey: 'stage.manage', blurbKey: 'stage.manage.blurb', routes: ['/settings'] },
+  { id: 'data', labelKey: 'stage.data', blurbKey: 'stage.data.blurb', routes: ['/data'] },
+  // Pulse Assessment — every Pulse page stays under Assessment, Evolution included (request: "Evolution não pode sair
+  // debaixo de Assessment") — and the Value cycle. The Pulse guide (/pulse/guide) opens from the header's Help menu.
+  { id: 'assessment', labelKey: 'stage.assessment', blurbKey: 'stage.assessment.blurb', routes: ['/pulse', '/pulse/summary', '/pulse/compare', '/coverage'] },
+  { id: 'evolve', labelKey: 'stage.evolve', blurbKey: 'stage.evolve.blurb', routes: ['/builder'] },
   { id: 'context', labelKey: 'stage.context', blurbKey: 'stage.context.blurb', routes: ['/'] },
   { id: 'objectives', labelKey: 'stage.objectives', blurbKey: 'stage.objectives.blurb', routes: ['/timeline'] },
-  { id: 'coverage', labelKey: 'stage.coverage', blurbKey: 'stage.coverage.blurb', routes: ['/coverage', '/adoption'] },
   {
     id: 'evidence',
     labelKey: 'stage.evidence',
     blurbKey: 'stage.evidence.blurb',
+    // The order a deployment is checked: the platform first, then the applications on it and their security.
     routes: [
-      '/problems',
-      '/rca',
-      '/services',
       '/infrastructure',
       '/kubernetes',
       '/cloud',
       '/topology',
       '/technologies',
+      '/services',
       '/logs',
       '/experience',
       '/business',
-      '/automation',
       '/ai-observability',
       '/security',
-      '/competitor',
+    ],
+    groups: [
+      { labelKey: 'stage.evidence.group.platform', routes: ['/infrastructure', '/kubernetes', '/cloud', '/topology', '/technologies'] },
+      // Security sits with the applications it protects: a one-page "Security" heading above "Security" read twice.
+      { labelKey: 'stage.evidence.group.applications', routes: ['/services', '/logs', '/experience', '/business', '/ai-observability', '/security'] },
     ],
   },
-  { id: 'impact', labelKey: 'stage.impact', blurbKey: 'stage.impact.blurb', routes: ['/executive', '/consumption'] },
-  { id: 'value', labelKey: 'stage.value', blurbKey: 'stage.value.blurb', routes: ['/value', '/report'] },
+  // What Dynatrace found on its own, the root cause, and what was automated: the proof once the data is in.
+  { id: 'intelligence', labelKey: 'stage.intelligence', blurbKey: 'stage.intelligence.blurb', routes: ['/problems', '/rca', '/automation'] },
+  // The closing conversation: the headline for the sponsors and the value. The SE Report closes it: the owner keeps it
+  // in front of an executive audience (tests/engine.test.ts).
+  { id: 'result', labelKey: 'stage.result', blurbKey: 'stage.result.blurb', routes: ['/executive', '/value', '/report'] },
   {
     id: 'recommendations',
     labelKey: 'stage.recommendations',
     blurbKey: 'stage.recommendations.blurb',
     routes: ['/opportunities'],
   },
-  { id: 'next', labelKey: 'stage.next', blurbKey: 'stage.next.blurb', routes: ['/licensing'] },
-  { id: 'manage', labelKey: 'stage.manage', blurbKey: 'stage.manage.blurb', routes: ['/builder', '/settings'] },
+  // The SE's and the partner's commercial material: sizing, consumption, the overlap with other tools.
+  { id: 'next', labelKey: 'stage.next', blurbKey: 'stage.next.blurb', routes: ['/licensing', '/consumption', '/competitor'] },
 ];
 
 /** Deep-technical routes hidden when executive mode is on. */
@@ -142,6 +172,10 @@ export const EXECUTIVE_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   // 3.6.8 (owner): executive mode shows the app's features to the customer, never its settings — with the builder gone
   // too, the whole tenth stage leaves the menu.
   '/settings',
+  // Next release: getting the data in is the SE's and the partner's work, as Settings.
+  '/data',
+  // Next release: the overlap with other tools is commercial material; it leaves executive mode with Licensing and Consumption.
+  '/competitor',
   '/topology',
   '/services',
   '/infrastructure',
@@ -162,7 +196,8 @@ export const EXECUTIVE_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
  * password). The switch that used to gate it was retired in 3.2.6: commercial data is native to
  * those two levels, and executive mode — the presentation mode — is what takes it away.
  */
-export const SE_ONLY_ROUTES: ReadonlySet<string> = new Set(['/licensing', '/consumption']);
+// Next release: the overlap with other tools joins them — the whole Next steps stage is the SE's and the partner's.
+export const SE_ONLY_ROUTES: ReadonlySet<string> = new Set(['/licensing', '/consumption', '/competitor']);
 
 /**
  * What a viewer who is not an SE or a partner may open: the executive view of the PoC, read-only.
@@ -208,9 +243,22 @@ const SECTION_BY_ROUTE: ReadonlyMap<string, NavigationSection> = new Map(
   NAVIGATION.map((section) => [section.route, section]),
 );
 
+/**
+ * Addresses that open a page of the menu under another path: the Tech Wrapup tabs of the SE Report. They belong to that
+ * page — its stage, and its entry marked in the menu.
+ */
+export const ROUTE_ALIASES: Readonly<Record<string, string>> = { '/wrapup': '/report', '/wrapup/prints': '/report' };
+
+/** The menu route an address belongs to (an alias resolved, a trailing slash dropped). */
+export function menuRouteOf(pathname: string): string {
+  const route = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return ROUTE_ALIASES[route] ?? route;
+}
+
 /** The stage a route belongs to, or `undefined` for a route outside the story. */
 export function stageOf(route: string): { stage: StoryStage; position: number } | undefined {
-  const index = STORY_STAGES.findIndex((stage) => stage.routes.includes(route));
+  const page = menuRouteOf(route);
+  const index = STORY_STAGES.findIndex((stage) => stage.routes.includes(page));
   const stage = STORY_STAGES[index];
   return stage === undefined ? undefined : { stage, position: index + 1 };
 }

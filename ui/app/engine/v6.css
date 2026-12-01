@@ -30,58 +30,110 @@
 }
 
 /* ------------------------------------------------------------------ the side menu */
+/* Next release (Strato): every size, weight, padding and radius of the menu comes from the Strato tokens; the
+   owner's uppercase stage headings stay (Strato has no letter-spacing token, so that one value stays raw). */
 .pvs-nav {
   gap: var(--dt-spacings-size-12);
-  padding: var(--dt-spacings-size-12) 10px var(--dt-spacings-size-16);
+  padding: var(--dt-spacings-size-12) var(--dt-spacings-size-8) var(--dt-spacings-size-16);
+}
+
+/* Next release (request: the Infrastructure & Operations explorer model): each stage is a collapsible group — icon,
+   label in sentence case, chevron — and its pages sit indented beneath it. */
+.pvs-nav__search {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-spacings-size-4);
+  padding: 0 var(--dt-spacings-size-4) var(--dt-spacings-size-4);
+}
+
+.pvs-nav__search > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pvs-nav__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-spacings-size-2);
 }
 
 .pvs-nav__stage-title {
-  gap: var(--dt-spacings-size-6);
-  padding: var(--dt-spacings-size-4) var(--dt-spacings-size-8) var(--dt-spacings-size-2);
-  color: var(--dt-colors-text-neutral-subdued);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* The stage's number reads as part of its heading, not as a boxed badge. */
-.pvs-nav__stage-title .pvs-step {
-  min-width: 0;
-  height: auto;
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--dt-spacings-size-8);
+  width: 100%;
+  margin: 0;
+  padding: var(--dt-spacings-size-6) var(--dt-spacings-size-8);
   border: none;
+  border-radius: var(--dt-borders-radius-container-subdued);
   background: none;
   color: var(--dt-colors-text-neutral-default);
-  font-size: 12px;
-  letter-spacing: 0;
+  font: inherit;
+  font-size: var(--dt-typography-text-base-emphasized-size);
+  font-weight: var(--dt-typography-text-base-emphasized-weight);
+  line-height: var(--dt-typography-text-base-emphasized-line-height);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.pvs-nav__stage-title:hover {
+  background: var(--dt-colors-background-container-neutral-default);
+}
+
+.pvs-nav__stage-title:focus-visible {
+  outline: var(--dt-borders-width-emphasized) solid var(--dt-colors-border-primary-accent);
+  outline-offset: calc(-1 * var(--dt-borders-width-emphasized));
+}
+
+.pvs-nav__stage-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.pvs-nav__chevron {
+  display: inline-flex;
+  color: var(--dt-colors-text-neutral-subdued);
 }
 
 .pvs-nav__stage {
-  gap: 1px;
+  gap: var(--dt-spacings-size-2);
+  padding-left: var(--dt-spacings-size-20);
 }
 
 .pvs-nav__link {
   gap: var(--dt-spacings-size-8);
-  padding: 5px var(--dt-spacings-size-8) 5px 10px;
-  border-radius: 7px;
-  font-size: 13px;
-  line-height: 1.3;
+  padding: var(--dt-spacings-size-4) var(--dt-spacings-size-8);
+  border-radius: var(--dt-borders-radius-container-subdued);
+  font-size: var(--dt-typography-text-base-default-size);
+  line-height: var(--dt-typography-text-base-default-line-height);
 }
 
 .pvs-nav__link:hover {
   background: var(--dt-colors-background-container-neutral-default);
 }
 
+/* Next release: sub-headings inside a stage (Evidence: Platform, Applications, Security), quiet text in the
+   platform's subdued colour, like the section labels of the Infrastructure & Operations explorer. */
+.pvs-nav__subhead {
+  padding: var(--dt-spacings-size-8) var(--dt-spacings-size-8) var(--dt-spacings-size-2);
+  color: var(--dt-colors-text-neutral-subdued);
+  font-size: var(--dt-typography-text-small-default-size);
+  list-style: none;
+}
+
+/* Next release (request: "essa seleção animada não parece ser do Strato"): the current page as the platform's explorer
+   marks it — a neutral selected background and a primary-accent bar at its left edge, with no transition. */
 .pvs-nav__link[aria-current='page'] {
-  background: var(--dt-colors-background-container-neutral-default);
-  color: var(--dt-colors-text-neutral-default);
-  font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--pvs-v6-edge);
+  background: var(--dt-colors-background-container-neutral-emphasized);
+  color: var(--dt-colors-text-primary-default);
+  font-weight: var(--dt-typography-text-base-emphasized-weight);
+  box-shadow: inset var(--dt-borders-width-emphasized) 0 0 var(--dt-colors-border-primary-accent);
 }
 
 .pvs-nav__link[aria-current='page'] .pvs-nav__icon {
-  color: var(--pvs-v6-edge);
+  color: var(--dt-colors-icon-primary-default);
 }
 
 /* ------------------------------------------------------------------ the number cards */
@@ -1772,4 +1824,119 @@
 
 .pvs-whenmap-wrap .pvs-whenmap__cell[data-peak='true'] {
   box-shadow: inset 0 0 0 2px var(--pvs-v6-edge);
+}
+
+/* Next release: the value cycle guide's stage facts (objective, prerequisites, exit criterion, value event, what the
+   customer takes over) — a two-column definition list, label quiet, text in body size. */
+.pvs-cva-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--dt-spacings-size-12);
+  margin: 0;
+}
+
+.pvs-cva-facts dd {
+  margin: 0;
+}
+
+/* Next release: the value cycle — the customer's list of value events, the target picker and the printed steps. */
+.pvs-cva-values {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dt-spacings-size-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pvs-cva-values > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dt-spacings-size-8);
+}
+
+/* The status chip keeps its width when the value event wraps. */
+.pvs-cva-values > li > :first-child {
+  flex: none;
+}
+
+.pvs-cva-target {
+  max-width: 16rem;
+}
+
+.pvs-cva-printsteps {
+  margin: var(--dt-spacings-size-8) 0 var(--dt-spacings-size-16);
+  padding-left: var(--dt-spacings-size-16);
+}
+
+/* Next release: the value cycle's six stages, each with its state written and its exit criterion in numbers. */
+.pvs-cva-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--dt-spacings-size-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pvs-cva-stages > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dt-spacings-size-4);
+  padding: var(--dt-spacings-size-8);
+  border: var(--dt-borders-width-default, 1px) solid var(--dt-colors-border-neutral-default);
+  border-radius: var(--dt-borders-radius-container-subdued);
+}
+
+.pvs-cva-stages > li[data-state='active'] {
+  border-color: var(--dt-colors-border-primary-accent);
+}
+
+.pvs-cva-target [data-dt-component='Select'] {
+  min-width: 11rem;
+}
+
+.pvs-cva-target > :first-child {
+  white-space: nowrap;
+}
+
+.pvs-cva-target {
+  flex-wrap: wrap;
+}
+
+.pvs-cva-target > :first-child {
+  flex: none;
+}
+
+/* Next release — the PoC Builder's "Recommended now", read from the value cycle. */
+.pvs-builder__rec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pvs-builder__rec {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.pvs-builder__rec > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--dt-colors-border-neutral-default);
+}
+.pvs-builder__rec > li:first-child {
+  border-top: 0;
+}
+.pvs-builder__rec-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }

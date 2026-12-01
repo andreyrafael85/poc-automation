@@ -170,7 +170,12 @@ describe('the page', () => {
     const page = read('ui/app/pages/Assessment.tsx');
     expect(page).toContain('<style>{PRINT_STYLES}</style>');
     expect(page).toContain('onClick={() => window.print()}');
-    expect((page.match(/data-print-section/g) ?? []).length).toBeGreaterThanOrEqual(8);
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): the page is the value cycle guide; on paper the
+    // cover and the guide's sections (where the PoC is, the next steps, every stage open) print as the PoC's action plan.
+    expect((page.match(/data-print-section/g) ?? []).length).toBeGreaterThanOrEqual(1);
+    const guide = read('ui/app/features/valueCycle/ValueCycleGuide.tsx');
+    expect((guide.match(/data-print-section/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(guide).toContain('data-testid="cva-print"');
     // No virtualised grid on paper: the tables are plain tables.
     expect(page).not.toContain('<DataTable');
   });
@@ -178,10 +183,12 @@ describe('the page', () => {
   it('keeps the conversation guide and the query ids for the SE and the partner, off the paper', () => {
     const page = read('ui/app/pages/Assessment.tsx');
     expect(page).toContain('const technical = !executiveMode && access.canWork;');
-    const guide = page.slice(page.indexOf("{/* 3.4.1 — the conversation guide"));
-    expect(guide.slice(0, 200)).toContain('{technical && guideRows.length > 0 && (');
-    // Since 3.4.9 the guide is by audience (PersonaGuide): off the paper unless the SE asks for it.
-    expect(guide.slice(0, 400)).toContain('<PersonaGuide');
+    // Next release: the conversation guide sat on the findings, which Pulse Assessment owns now; the page links there, off the paper.
+    expect(page).not.toContain('<PersonaGuide');
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): the guide's internal steps are for the SE and the
+    // partner; the customer sees where the PoC is and the value events.
+    expect(page).toContain('customerView={!technical}');
+    expect(page).not.toContain('asm-pulse-links');
     expect(read('ui/app/features/assessment/PersonaGuide.tsx')).toContain('data-print-hide={print ? undefined : true}');
   });
 

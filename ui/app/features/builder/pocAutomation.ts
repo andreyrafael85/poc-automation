@@ -2,7 +2,7 @@ import { documentsClient } from '@dynatrace-sdk/client-document';
 import { httpClient } from '@dynatrace-sdk/http-client';
 
 import { platformUrl } from '../../utils/deepLinks';
-import { sendIntent } from '@dynatrace-sdk/navigation';
+import { openIntentInNewTab } from '../../utils/newTab';
 
 import { renderOrNull } from '../../queries/params';
 import { getQuery } from '../../queries/catalog';
@@ -385,7 +385,8 @@ export async function deleteSlo(id: string): Promise<void> {
  * user's own token.
  */
 export function openInWorkflows(body: WorkflowBody): void {
-  sendIntent({ title: body.title, description: body.description, isPrivate: body.isPrivate, trigger: body.trigger, tasks: body.tasks });
+  // In a new tab (the owner: another app always opens in a new tab), so the PoC Builder stays open.
+  openIntentInNewTab({ title: body.title, description: body.description, isPrivate: body.isPrivate, trigger: body.trigger, tasks: body.tasks });
 }
 
 /** The same workflow as a file the Workflows app imports (Upload), for an environment where the intent is not offered. */

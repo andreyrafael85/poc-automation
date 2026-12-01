@@ -191,7 +191,9 @@ describe('the page', () => {
   it('opens the Coverage stage, stays in executive mode and is not open to a viewer without access (D-C2, D-C3)', () => {
     // 3.4.12: the Assessment and Coverage are one page, at /coverage; /assessment only redirects there.
     expect(NAVIGATION.some((section) => section.route === '/assessment')).toBe(false);
-    expect(STORY_STAGES.find((stage) => stage.id === 'coverage')?.routes[0]).toBe('/coverage');
+    // Next release: the Coverage stage joined Assessment (stage 3); /coverage follows Pulse's four pages there.
+    expect(STORY_STAGES.some((stage) => (stage.id as string) === 'coverage')).toBe(false);
+    expect(STORY_STAGES.find((stage) => stage.id === 'assessment')?.routes).toContain('/coverage');
     expect(EXECUTIVE_HIDDEN_ROUTES.has('/coverage')).toBe(false);
     expect(RESTRICTED_ROUTES.has('/coverage')).toBe(false);
     expect(SE_ONLY_ROUTES.has('/coverage')).toBe(false);

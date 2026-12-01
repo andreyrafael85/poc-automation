@@ -1,7 +1,8 @@
 import React from 'react';
 
 import { ArrowLeftIcon, ArrowRightIcon } from '@dynatrace/strato-icons';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from '@dynatrace/strato-components/typography';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 
 import { storyNeighbours } from '../config/navigation';
 import { useAudience } from '../hooks/useAudience';
@@ -30,16 +31,17 @@ export const StoryPager = () => {
   const { previous, next } = storyNeighbours(pathname, audience);
   if (previous === undefined && next === undefined) return null;
 
+  // Next release (Strato): the router links are Strato `Link`s (`as={RouterLink}`) for the platform's link focus and colour.
   return (
     <nav className="pvs-pager" aria-label={t('shell.pager.label')} data-print-hide>
       {previous !== undefined && (
-        <Link className="pvs-pager__link" data-dir="previous" to={previous.route}>
+        <Link as={RouterLink} className="pvs-pager__link" data-dir="previous" to={previous.route}>
           <ArrowLeftIcon aria-hidden="true" />
           {t('shell.pager.previous', { title: t(previous.labelKey) })}
         </Link>
       )}
       {next !== undefined && (
-        <Link className="pvs-pager__link" data-dir="next" to={next.route}>
+        <Link as={RouterLink} className="pvs-pager__link" data-dir="next" to={next.route}>
           {t('shell.pager.next', { title: t(next.labelKey) })}
           <ArrowRightIcon aria-hidden="true" />
         </Link>

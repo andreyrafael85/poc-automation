@@ -37,8 +37,9 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--dt-borders-radius-container-default);
-  background: var(--dt-colors-background-container-primary-accent);
-  color: var(--dt-colors-text-primary-on-accent-default);
+  /* Next release (Strato): no coloured backgrounds outside Strato components — a neutral tile, the icon in primary. */
+  background: var(--dt-colors-background-container-neutral-default);
+  color: var(--dt-colors-icon-primary-default);
 }
 
 .pvs-prq-head__icon svg {
@@ -116,7 +117,8 @@
 }
 
 .pvs-prq-diagram__cloud {
-  fill: var(--dt-colors-background-container-primary-default);
+  /* Next release (Strato): a neutral node, the primary outline marks it. */
+  fill: var(--dt-colors-background-container-neutral-subdued);
   stroke: var(--dt-colors-border-primary-accent);
   stroke-width: 2;
 }
@@ -241,7 +243,8 @@
   padding: var(--dt-spacings-size-8);
   border: 2px solid var(--dt-colors-border-warning-accent);
   border-radius: var(--dt-borders-radius-container-default);
-  background: var(--dt-colors-background-container-warning-default);
+  /* Next release (Strato): neutral ground; the warning stays on the edge. */
+  background: var(--dt-colors-background-container-neutral-subdued);
 }
 
 .pvs-prq-mock__box-title {

@@ -21,7 +21,9 @@ describe('one Coverage page', () => {
   it('lives at /coverage, opens the Coverage stage, and /assessment only redirects there', () => {
     expect(NAVIGATION.some((section) => section.route === '/assessment')).toBe(false);
     expect(NAVIGATION.filter((section) => section.route === '/coverage')).toHaveLength(1);
-    expect(STORY_STAGES.find((stage) => stage.id === 'coverage')?.routes[0]).toBe('/coverage');
+    // Next release: the Coverage stage joined Assessment (stage 3); /coverage follows Pulse's four pages there.
+    expect(STORY_STAGES.some((stage) => (stage.id as string) === 'coverage')).toBe(false);
+    expect(STORY_STAGES.find((stage) => stage.id === 'assessment')?.routes).toContain('/coverage');
     const app = read('ui/app/App.tsx');
     expect(app).toContain('<Route path="/coverage" element={<Assessment />} />');
     expect(app).toContain('<Route path="/assessment" element={<ToCoverage />} />');
@@ -31,8 +33,9 @@ describe('one Coverage page', () => {
 
   it('carries what the old Coverage page showed in its "What is mapped" tab', () => {
     const page = read('ui/app/pages/Assessment.tsx');
-    expect(page).toContain("<Tab title={t('asm.tab.mapped')} keepMounted>");
-    expect(page).toContain('<CoverageInventory />');
+    // Next release (the owner: "reanalisar toda a página… vamos arrumar a página"): what is mapped repeats the Overview and Infrastructure: the
+    // tab left the page; the component stays for the deck's own use.
+    expect(page).not.toContain('<CoverageInventory />');
     const inventory = read('ui/app/features/assessment/CoverageInventory.tsx');
     for (const id of ['cov.inventory', 'cov.buckets', 'cov.hosts.breakdown']) expect(inventory).toContain(id);
     expect(inventory).toContain('<CockpitRow data-testid="cov-cockpit"');
@@ -41,7 +44,11 @@ describe('one Coverage page', () => {
 
   it('no longer says "Assessment" anywhere the user reads', () => {
     // What's new for 3.4.12 names the old word once, to say it changed.
-    const said = ALL_KEYS.filter((key) => key !== 'help.whatsNew.i85').filter((key) => {
+    // Next release (request): Pulse Assessment comes in by name — its stage and its guide page say it.
+    // Next release: the Value cycle page's link panel names Pulse Assessment in its caption.
+    // Next release: the value cycle guide names Pulse Assessment where a step is measured by it.
+    const PULSE = new Set(['stage.assessment', 'stage.assessment.blurb', 'nav.pulseGuide', 'cycle.pulse.caption', 'pulse.summary.title', 'cva.source.pulse', 'cva.noPulse']);
+    const said = ALL_KEYS.filter((key) => key !== 'help.whatsNew.i85' && !PULSE.has(key)).filter((key) => {
       const entry = entryFor(key);
       return /Assessment/.test(entry.en) || /Assessment/.test(entry['pt-BR']);
     });

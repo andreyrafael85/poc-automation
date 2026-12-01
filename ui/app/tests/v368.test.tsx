@@ -19,13 +19,15 @@ import { getQuery } from '../queries/catalog';
 const read = (file: string) => readFileSync(join(process.cwd(), file), 'utf8');
 
 describe('executive mode', () => {
-  it('shows the customer the app’s features, never its settings: the whole last stage leaves the menu', () => {
+  it('shows the customer the app’s features, never its settings: the whole Preparation stage leaves the menu', () => {
     expect(EXECUTIVE_HIDDEN_ROUTES.has('/settings')).toBe(true);
     const manage = STORY_STAGES.find((stage) => stage.id === 'manage');
     const audience = { executiveMode: true, commercialVisible: true, restricted: false };
     expect(manage?.routes.filter((route) => isRouteVisible(route, audience))).toEqual([]);
     // Outside executive mode the SE still finds both pages.
-    expect(manage?.routes.filter((route) => isRouteVisible(route, { ...audience, executiveMode: false }))).toEqual(['/builder', '/settings']);
+    expect(manage?.routes.filter((route) => isRouteVisible(route, { ...audience, executiveMode: false }))).toEqual(['/settings']);
+    // Next release: Bring your data and the PoC Builder, their own stages now, leave executive mode too.
+    for (const route of ['/data', '/builder']) expect(isRouteVisible(route, audience), route).toBe(false);
   });
 });
 
@@ -62,7 +64,8 @@ describe('the Logs console counts its errors in the selected window', () => {
 describe('v6, wave 4', () => {
   it('keeps the app’s own gradient areas, at the owner’s choice', () => {
     // The owner compared the platform's area with the app's and kept the gradient ("prefiro manter o primeiro degradê").
-    expect(read('ui/app/components/spectrum/SpectrumArea.tsx')).toContain('pvs-sp-area-top');
+    // Next release (Strato): SpectrumArea is the platform's TimeseriesChart (area), so the app's gradient stops are gone.
+    // expect(read('ui/app/components/spectrum/SpectrumArea.tsx')).toContain('pvs-sp-area-top');
     expect(read('ui/app/engine/v6.css')).toContain(':root .pvs-area.pvs-area[data-spectrum] {');
   });
 
