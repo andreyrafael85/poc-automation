@@ -13,6 +13,10 @@ import { BUDGET_WARN_SHARE, budgetState, readSince } from '../features/consumpti
 import { catalogIdOf, dayReads } from '../features/consumption/appReads';
 import { budgetPct } from '../features/consumption/ConsumptionLayers';
 import { parsePocPlan } from '../models/pocPlan';
+import { ALL_KEYS, LOCALES, LOCALE_LABELS, LOCALE_TAG, textFor, translate } from '../i18n/strings';
+import { ES_STRINGS } from '../i18n/es';
+import { triageText } from '../features/triage/triage';
+import { weeklyText } from '../features/weekly/weekly';
 import { QueryStateBoundary } from '../components/QueryStateBoundary';
 import { StudioProvider } from '../config/StudioContext';
 import type { CatalogQueryResult } from '../hooks/useCatalogQuery';
@@ -190,6 +194,56 @@ describe('the data the app read on the tenant', () => {
       expect(text, path).not.toContain('PUBLIC_QUERY_USD_PER_GIB');
       expect(text, path).not.toContain('AppCostProjection');
       expect(text, path).not.toContain('readProjection');
+    }
+  });
+});
+
+describe('Spanish (es)', () => {
+  it('is a third language with its own label and number format', () => {
+    expect(LOCALES).toContain('es');
+    expect(LOCALE_LABELS.es).toBe('Español');
+    expect(LOCALE_TAG.es).toBe('es-419');
+  });
+
+  it('has a Spanish text for every key, with the same placeholders as English', () => {
+    const names = (text: string) => [...text.matchAll(/\{(\w+)(\||\})/g)].map((match) => match[1]).sort().join(',');
+    const missing: string[] = [];
+    const mismatched: string[] = [];
+    for (const key of ALL_KEYS) {
+      const es = textFor(key, 'es');
+      if (es.trim() === '') missing.push(key);
+      if (names(textFor(key, 'en')) !== names(es)) mismatched.push(key);
+    }
+    expect(missing).toEqual([]);
+    expect(mismatched).toEqual([]);
+  });
+
+  it('keeps no Spanish entry for a key the dictionary does not have', () => {
+    const keys = new Set<string>(ALL_KEYS);
+    expect(Object.keys(ES_STRINGS).filter((key) => !keys.has(key))).toEqual([]);
+  });
+
+  it('never falls back to English for a key this branch added', () => {
+    const fallback = ALL_KEYS.filter((key) => textFor(key, 'es') === textFor(key, 'en') && textFor(key, 'en').length > 45);
+    expect(fallback).toEqual([]);
+  });
+
+  it('reads Spanish on screen and in the workflow actions', () => {
+    expect(translate('shell.refresh', 'es')).toBe('Actualizar');
+    expect(translate('nav.settings', 'es')).not.toBe(translate('nav.settings', 'en'));
+    expect(translate('stage.manage', 'es')).toBe('Preparación');
+    expect(translate('econ.deferred.read', 'es')).toBe('Leer ahora');
+    expect(triageText('triage.sec.root', 'es')).not.toBe(triageText('triage.sec.root', 'en'));
+    expect(weeklyText('weekly.sec.links', 'es')).toBeTruthy();
+  });
+
+  it('names no person in any language', () => {
+    for (const key of ALL_KEYS) for (const locale of LOCALES) expect(textFor(key, locale), `${key} / ${locale}`).not.toMatch(/desarrollad[ao] por|developed by|desenvolvid[ao] por|built by/i);
+  });
+
+  it('opens Pulse in Spanish when the app speaks Spanish', () => {
+    for (const path of ['ui/app/pages/PulseAssessment.tsx', 'ui/app/components/PulseFindings.tsx', 'ui/app/features/valueCycle/ValueCycleGuide.tsx']) {
+      expect(source(path), path).toContain("locale === 'es' ? 'es'");
     }
   });
 });

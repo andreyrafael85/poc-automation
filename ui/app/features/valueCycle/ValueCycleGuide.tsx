@@ -56,7 +56,7 @@ interface Props {
 export const ValueCycleGuide = ({ customerView, target, onTarget }: Props) => {
   const { t, locale, formatNumber, formatDateTime } = useTranslation();
   const { guide, pulse } = useGuide();
-  const lang = locale === 'pt-BR' ? 'pt' : 'en';
+  const lang = locale === 'pt-BR' ? 'pt' : locale === 'es' ? 'es' : 'en';
   const rungs = useMemo(() => rungsOf(guide), [guide]);
   const reached = new Set(rungs);
 

@@ -464,7 +464,7 @@ export const WeeklyKit = () => {
       recipients.valid,
       true,
       shared,
-      locale === 'pt-BR' ? 'pt-BR' : 'en',
+      locale,
       customer === '' ? 'PoC' : customer,
       timezone,
       overviewId,
@@ -554,7 +554,7 @@ export const WorkflowKit = () => {
       // 3.7.1 (the owner): the problem trigger comes on — the SE or the partner only saves it in Workflows.
       true,
       shared,
-      locale === 'pt-BR' ? 'pt-BR' : 'en',
+      locale,
     );
 
   const download = () => {

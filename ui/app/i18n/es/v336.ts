@@ -1,0 +1,21 @@
+/** Spanish (es) for the keys of `i18n/v336.ts` (3.8.5; translated from en and pt-BR, reviewed by tests). */
+export const es_v336: Readonly<Record<string, string>> = {
+  "transfer.title": "Mover esta PoC",
+  "transfer.body": "Guarde en un archivo la PoC configurada aquí (cliente, alcance, logos, pilares, el plan de la PoC con sus criterios de éxito y dashboards, y sus cifras de trabajo) y ábrala en otra instalación de la app u otro entorno. La contraseña de socio no se incluye: defina una nueva en Acceso.",
+  "transfer.export": "Exportar esta PoC",
+  "transfer.import": "Importar una PoC…",
+  "transfer.failed.title": "No se puede importar este archivo",
+  "transfer.failed.notPocFile": "No es una PoC exportada por PoC Automation 3.0. Use el archivo que guarda “Exportar esta PoC”.",
+  "transfer.failed.tooLarge": "Es más grande de lo que puede ser un archivo de PoC (2 MB).",
+  "transfer.failed.newerFormat": "Fue guardado por una versión más reciente de la app. Actualice esta instalación y vuelva a importarlo.",
+  "transfer.failed.empty": "No contiene cliente, proyecto ni criterios de éxito.",
+  "transfer.confirm.title": "¿Importar la PoC de {customer}?",
+  "transfer.confirm.holds": "Proyecto: {engagement} · {criteria} criterios de éxito · {dashboards} referencias de dashboards.",
+  "transfer.confirm.from": "Exportada por la versión {version} el {at}.",
+  "transfer.confirm.replaces": "Reemplaza la PoC configurada en este entorno, para todos los que abran la app aquí.",
+  "transfer.confirm.go": "Importar y reemplazar",
+  "transfer.confirm.cancel": "Cancelar",
+  "transfer.done.title": "La PoC de {customer} ya está aquí",
+  "transfer.done.body": "Se guarda en este entorno en un momento. Defina una contraseña de socio en Acceso si los socios usarán esta instalación.",
+  "help.whatsNew.i57": "3.3.6 — La app ahora vive en /ui/apps/my.poc.value.studio, sin versión en su dirección. Configuración → \"Mover esta PoC\" exporta la PoC a un archivo y la importa en otra instalación o entorno (la contraseña de socio queda atrás).",
+};

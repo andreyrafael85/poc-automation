@@ -265,9 +265,30 @@ const NARRATIVE_PT: readonly (readonly [RegExp, string])[] = [
   [/^\.\.\.\s*and (\d+) more\.?$/i, '... e mais $1.'],
 ];
 
+/** 3.8.5: the same lines in Spanish. */
+const NARRATIVE_ES: readonly (readonly [RegExp, string])[] = [
+  [/^The problem affects (\d+) entities overall\.?$/i, 'El problema afecta a $1 entidades en total.'],
+  [/^A root-cause was detected\.?$/i, 'Se detectó una causa raíz'],
+  [/^Following entities were affected by the problem:?$/i, 'Las siguientes entidades fueron afectadas por el problema:'],
+  [/^Service,\s*(.+)$/i, 'Servicio, $1'],
+  [/^Info:\s*Unexpected high service load$/i, 'Info: Carga de servicio inesperadamente alta'],
+  [/^Info:\s*Unexpected low service load$/i, 'Info: Carga de servicio inesperadamente baja'],
+  [/^Unexpected high service load$/i, 'Carga de servicio inesperadamente alta'],
+  [/^Unexpected low service load$/i, 'Carga de servicio inesperadamente baja'],
+  [/^The service has experienced an unexpected increase in load to (.+?) req\/min within the last 30 minutes, surpassing the normal operating baseline \((.+?) req\/min\)\.?$/i, 'El servicio tuvo un aumento inesperado de carga a $1 req/min en los últimos 30 minutos, por encima de la línea base normal ($2 req/min).'],
+  [/^The service has experienced an unexpected decrease in load to (.+?) req\/min within the last 30 minutes, falling below the normal operating baseline \((.+?) req\/min\)\.?$/i, 'El servicio tuvo una caída inesperada de carga a $1 req/min en los últimos 30 minutos, por debajo de la línea base normal ($2 req/min).'],
+  [/^Slowdown:\s*Response time degradation$/i, 'Lentitud: Degradación del tiempo de respuesta'],
+  [/^Response time degradation$/i, 'Degradación del tiempo de respuesta'],
+  [/^The current response time \((.+?)\) exceeds the auto-detected baseline \((.+?)\) by (.+?) ?%\.?$/i, 'El tiempo de respuesta actual ($1) supera la línea base detectada automáticamente ($2) en un $3 %.'],
+  [/^Endpoint (.+?) has a slowdown\.?$/i, 'El endpoint $1 presenta lentitud.'],
+  [/^\.\.\.\s*and (\d+) more affected entit(?:y|ies)\.?$/i, '... y $1 entidad(es) afectada(s) más.'],
+  [/^\.\.\.\s*and (\d+) more\.?$/i, '... y $1 más.'],
+];
+
 function localizeNarrativeLine(text: string, locale: string): string {
-  if (locale !== 'pt-BR') return text;
-  for (const [pattern, replacement] of NARRATIVE_PT) {
+  const lines = locale === 'pt-BR' ? NARRATIVE_PT : locale === 'es' ? NARRATIVE_ES : null;
+  if (lines === null) return text;
+  for (const [pattern, replacement] of lines) {
     if (pattern.test(text)) return text.replace(pattern, replacement);
   }
   return text;

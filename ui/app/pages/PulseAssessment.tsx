@@ -38,7 +38,7 @@ export const PulseAssessment = () => {
           </Heading>
         )}
       </header>
-      <PulseCoverage basePath="/pulse" embedded sectionNav={false} lang={locale === 'pt-BR' ? 'pt' : 'en'} windowHours={hours} />
+      <PulseCoverage basePath="/pulse" embedded sectionNav={false} lang={locale === 'pt-BR' ? 'pt' : locale === 'es' ? 'es' : 'en'} windowHours={hours} />
     </>
   );
 };

@@ -29,7 +29,7 @@ const TIER_LABEL: Record<string, string> = { foundation: 'Foundation', bestPract
 export const PulseFindings = () => {
   const { t, locale, formatNumber } = useTranslation();
   const result = usePulseLatest();
-  const lang = locale === 'pt-BR' ? 'pt' : 'en';
+  const lang = locale === 'pt-BR' ? 'pt' : locale === 'es' ? 'es' : 'en';
 
   const rows = useMemo<Row[]>(() => {
     if (result.state !== 'ok') return [];

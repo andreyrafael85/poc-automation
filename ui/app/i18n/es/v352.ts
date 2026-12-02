@@ -1,0 +1,4 @@
+/** Spanish (es) for the keys of `i18n/v352.ts` (3.8.5; translated from en and pt-BR, reviewed by tests). */
+export const es_v352: Readonly<Record<string, string>> = {
+  "help.whatsNew.i94": "3.5.2 — De su validación de la 3.5.0 y la 3.5.1: el encabezado de la Visión general vuelve al degradado de la marca Dynatrace y sus tres medidores se dibujan de nuevo; cada tarjeta de número tiene un sello de ícono de color, una línea de acento y un brillo suave en su propio color; el radar del scorecard de la PoC fue rediseñado — con un tamaño que mantiene el texto legible, el estado en el color de cada punto, la lista al lado con barras proporcionales y el peldaño de cada dimensión en la escala (“4/5”). El menú lateral muestra el ícono de cada página, y las tarjetas destacadas del Resumen ejecutivo, Seguridad, Valor y la Línea de tiempo usan la tarjeta nueva.",
+};

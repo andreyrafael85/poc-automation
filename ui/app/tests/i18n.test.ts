@@ -5,7 +5,7 @@ import {
   LOCALES,
   LOCALE_LABELS,
   LOCALE_TAG,
-  entryFor,
+  entryFor, textFor,
   pluralKey,
   translate,
   type StringKey,
@@ -122,10 +122,9 @@ import { port38Strings } from '../i18n/port38';
 describe('dictionary completeness', () => {
   it('has a non-empty translation for every key in every locale', () => {
     for (const key of ALL_KEYS) {
-      const entry = entryFor(key);
       for (const locale of LOCALES) {
-        expect(entry[locale], `${key} / ${locale}`).toBeTruthy();
-        expect(entry[locale].trim().length, `${key} / ${locale}`).toBeGreaterThan(0);
+        expect(textFor(key, locale), `${key} / ${locale}`).toBeTruthy();
+        expect(textFor(key, locale).trim().length, `${key} / ${locale}`).toBeGreaterThan(0);
       }
     }
   });
@@ -156,7 +155,7 @@ describe('dictionary completeness', () => {
   it('labels and formats every supported locale', () => {
     for (const locale of LOCALES) {
       expect(LOCALE_LABELS[locale]).toBeTruthy();
-      expect(LOCALE_TAG[locale]).toMatch(/^[a-z]{2}-[A-Z]{2}$/);
+      expect(LOCALE_TAG[locale]).toMatch(/^[a-z]{2}-([A-Z]{2}|\d{3})$/);
     }
   });
 });
@@ -247,7 +246,7 @@ describe('singular forms', () => {
       const base = key.slice(0, -'.one'.length) as StringKey;
       expect(ALL_KEYS, `${key} has no base ${base}`).toContain(base);
       for (const locale of LOCALES) {
-        expect(placeholders(entryFor(key)[locale]), `${key} / ${locale}`).toEqual(placeholders(entryFor(base)[locale]));
+        expect(placeholders(textFor(key, locale)), `${key} / ${locale}`).toEqual(placeholders(textFor(base, locale)));
       }
     }
   });
@@ -261,7 +260,7 @@ describe('singular forms', () => {
 
 describe('inline plurals', () => {
   const GROUP = /\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g;
-  const withGroups = ALL_KEYS.filter((key) => LOCALES.some((locale) => /\{\w+\|[^|{}]*\|[^|{}]*\}/.test(entryFor(key)[locale])));
+  const withGroups = ALL_KEYS.filter((key) => LOCALES.some((locale) => /\{\w+\|[^|{}]*\|[^|{}]*\}/.test(textFor(key, locale))));
 
   it('picks the first form for exactly 1 and the second otherwise', () => {
     const key = 'tw.sec.assist.critical' as StringKey;

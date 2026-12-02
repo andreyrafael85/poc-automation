@@ -30,7 +30,7 @@ export const v381Strings = {
   'cva.step.f.sso': { en: 'Integrate the identity provider (SAML or SCIM) and create the federated groups.', 'pt-BR': 'Integrar o provedor de identidade (SAML ou SCIM) e criar os grupos federados.' },
   'cva.step.f.tags': { en: 'Define the tag standard: owner, cost center (dt.cost.costcenter) and dt.security_context.', 'pt-BR': 'Definir o padrão de tags: dono, centro de custo (dt.cost.costcenter) e dt.security_context.' },
   'cva.step.f.data': { en: 'Define data and cost: buckets, retention, masking rules and budgets (alerts at 75%, 90% and 100%).', 'pt-BR': 'Definir dados e custo: buckets, retenção, regras de mascaramento e orçamentos (alertas de 75%, 90% e 100%).' },
-  // From Andrey's 3.8.5 (G-D3): the Strato "AI presence" chip reads "Intelligence", with a tooltip.
+  // From 3.8.5 (G-D3): the Strato "AI presence" chip reads "Intelligence", with a tooltip.
   'ai.mark.short': { en: 'Intelligence', 'pt-BR': 'Intelligence' },
   'ai.mark.tooltip': { en: 'AI-powered feature', 'pt-BR': 'Recurso com IA' },
   'cva.step.f.tokens': { en: 'Move integrations to platform tokens owned by service users, with an expiration date and only the scopes they need.', 'pt-BR': 'Migrar as integrações para platform tokens de usuários de serviço, com data de expiração e só os escopos necessários.' },
