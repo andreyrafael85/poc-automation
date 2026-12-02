@@ -155,7 +155,7 @@ export const CriteriaPanel = ({
               value={(score.met / score.total) * 100}
               valueDisplay={`${score.met}/${score.total}`}
               label={t('ringrank.crit.label')}
-              caption={t('ringrank.crit.caption', { pct: String(Math.round((score.met / score.total) * 100)) })}
+              caption={t('ringrank.crit.caption', { pct: String(Math.floor((score.met / score.total) * 100)) })}
               ariaLabel={t('ringrank.crit.aria', { met: String(score.met), total: String(score.total) })}
               missingLabel={t('tl.notMeasured')}
             />

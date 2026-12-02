@@ -95,7 +95,7 @@ export const CloudObservability = () => {
     'value',
   );
   const coveragePct =
-    totalHosts !== null && totalHosts > 0 ? Math.round((view.totalHosts / totalHosts) * 100) : null;
+    totalHosts !== null && totalHosts > 0 ? Math.floor((view.totalHosts / totalHosts) * 100) : null;
 
   const headline: SummaryItem[] = [
     {

@@ -1,7 +1,7 @@
 {
   "name": "pulse-coverage-kit",
   "pulseVersion": "3.0.24",
-  "commit": "68294f1",
+  "commit": "299353f",
   "uncommittedChanges": true,
   "peerDependencies": {
     "react": "^18.2.0",

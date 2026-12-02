@@ -307,7 +307,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   };
   const readiness: ReadinessItem[] = prepared.steps.map((step) => ({ key: step.key, label: t(STEP_LABEL[step.key]), where: t(STEP_WHERE[step.key]), done: step.done }));
   const readyDone = readiness.filter((item) => item.done).length;
-  const readyPct = Math.round((readyDone / readiness.length) * 100);
+  const readyPct = Math.floor((readyDone / readiness.length) * 100);
 
   return (
     <Stack gap="section">

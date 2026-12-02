@@ -247,7 +247,7 @@ export const SecurityAndRuntimeRisk = () => {
                 <ul className="pvs-b-sev">
                   {SEVERITY_ORDER.map((severity) => {
                     const count = summary.bySeverity[severity];
-                    const pct = summary.total > 0 ? Math.round((count / summary.total) * 100) : 0;
+                    const pct = summary.total > 0 ? Math.floor((count / summary.total) * 100) : 0;
                     const tone = count > 0 ? SEVERITY_TONE[severity] : undefined;
                     const Icon = SEVERITY_ICON[severity];
                     return (

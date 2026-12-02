@@ -64,7 +64,7 @@ export function assessmentSection(assessment: Assessment, t: Translation['t'], f
             title: t('tw.asm.bars'),
             items: measured.map((domain) => ({
               label: t(DOMAIN_LABEL[domain.id]),
-              value: domain.state.kind === 'measured' ? Math.round(domain.state.share * 100) : 0,
+              value: domain.state.kind === 'measured' ? Math.floor(domain.state.share * 100) : 0,
             })),
           }
         : undefined,

@@ -126,5 +126,5 @@ export function arrivalChange(series: readonly ArrivalBin[]): ArrivalChange | nu
   const firstAvg = avg(series.slice(0, half));
   const secondAvg = avg(series.slice(half));
   if (firstAvg <= 0) return null;
-  return { firstAvg, secondAvg, fallPct: Math.round(((firstAvg - secondAvg) / firstAvg) * 100) };
+  return { firstAvg, secondAvg, fallPct: Math.trunc(((firstAvg - secondAvg) / firstAvg) * 100) };
 }

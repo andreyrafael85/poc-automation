@@ -297,7 +297,7 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
     const firstAvg = halfLen > 0 ? avgOf(timelinePoints.slice(0, halfLen)) : null;
     const secondAvg = halfLen > 0 ? avgOf(timelinePoints.slice(halfLen)) : null;
     const dropPct =
-      firstAvg !== null && secondAvg !== null && firstAvg > 0 ? Math.round(((firstAvg - secondAvg) / firstAvg) * 100) : null;
+      firstAvg !== null && secondAvg !== null && firstAvg > 0 ? Math.trunc(((firstAvg - secondAvg) / firstAvg) * 100) : null;
 
     const narrative = [t('tw.problems.n1'), t('tw.problems.n2')];
     // 3.3.16 (owner: "contexto e riqueza"): the slide opens on what its capture reads — the leading
@@ -677,7 +677,7 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
     const errorLogs = statusCount('ERROR') + statusCount('SEVERE') + statusCount('CRITICAL');
     const warnLogs = statusCount('WARN');
     const withServiceTotal = logRows.reduce((sum, row) => sum + row.withService, 0);
-    const enrichedPct = logTotal > 0 ? Math.round((withServiceTotal / logTotal) * 100) : null;
+    const enrichedPct = logTotal > 0 ? Math.floor((withServiceTotal / logTotal) * 100) : null;
     if (ingested > 0 || (queried ?? 0) > 0 || logTotal > 0) {
       const logKpis: WrapupKpi[] = [];
       if (ingested > 0) logKpis.push(kpi(t('tw.logs.k.ingested'), formatBytes(ingested), { emoji: '📥' }));
@@ -733,7 +733,7 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
     const avgMs = queries > 0 ? weightedMs / queries : null;
     const ranked = [...consRows].sort((a, b) => b.scanned - a.scanned);
     const topTable = ranked[0];
-    const topSharePct = topTable !== undefined && scanned > 0 ? Math.round((topTable.scanned / scanned) * 100) : null;
+    const topSharePct = topTable !== undefined && scanned > 0 ? Math.floor((topTable.scanned / scanned) * 100) : null;
     const consKpis: WrapupKpi[] = [
       kpi(t('tw.cons.k.tables'), formatNumber(tablesCount), { emoji: '🗂️' }),
       kpi(t('tw.cons.k.queries'), formatNumber(queries), { emoji: '🔍' }),
