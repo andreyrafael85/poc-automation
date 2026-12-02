@@ -36,7 +36,7 @@ export const CAPACITY_MAP_ORDER: readonly CapacityClass[] = ['saturated', 'press
 /** Cards a class shows before "more". */
 export const CAPACITY_MAP_SHOWN = 8;
 
-const pct = (value: number | null) => (value === null ? '—' : `${Math.round(value)}%`);
+const pct = (value: number | null) => (value === null ? '—' : `${Math.floor(value)}%`);
 
 /** The hosts of each class, busiest first (the emptiest first for over-provisioned ones), empty classes left out. */
 export function capacityGroups(hosts: readonly CapacityMapHost[]): { cls: CapacityClass; hosts: CapacityMapHost[] }[] {

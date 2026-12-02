@@ -115,7 +115,7 @@ describe('the deck’s "problem arrival fell" line', () => {
   it('counts the quiet periods: busy first half, two arrivals in the second → it fell', () => {
     // Every bin of the first half had 2 arrivals; the second half had arrivals in 2 of 14 bins.
     // Averaged as returned (3.2.0) the halves were 2 and 2 — "no change". Over the real 28 bins
-    // they are 2.0 and 0.29: arrivals fell 86 %.
+    // they are 2.0 and 0.29: arrivals fell 85.7 %, shown as 85 % (never rounded up).
     const records = [
       ...Array.from({ length: 14 }, (_, index) => ({ interval: at(index), problems: 2 })),
       { interval: at(20), problems: 2 },
@@ -127,6 +127,6 @@ describe('the deck’s "problem arrival fell" line', () => {
       'prob.timeline': { records, outcome: 'ok', timeframe: { endIso: END } },
     };
     const problems = buildWrapupModel(results, ctx).technical.find((section) => section.id === 'problems');
-    expect(problems?.narrative.join(' ')).toContain('Problem arrival fell 86%');
+    expect(problems?.narrative.join(' ')).toContain('Problem arrival fell 85%');
   });
 });

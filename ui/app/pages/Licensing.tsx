@@ -326,7 +326,7 @@ export const Licensing = () => {
   // totals instead of counting as zero (rule 8).
   const basisRows = resultRows.filter((row) => row.id !== 'appsec' || appSecActive);
   const basisRead = basisRows.filter((row) => row.annualUsage !== null).length;
-  const basisPct = basisRows.length === 0 ? null : Math.round((basisRead / basisRows.length) * 100);
+  const basisPct = basisRows.length === 0 ? null : Math.floor((basisRead / basisRows.length) * 100);
   const basisItems = basisRows.map((row) => ({
     key: row.id,
     label: row.capability,
