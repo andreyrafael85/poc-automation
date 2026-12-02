@@ -33,12 +33,10 @@ export const v31Strings = {
   },
   'stage.evidence': { en: 'Evidence', 'pt-BR': 'Evidências' },
   'stage.evidence.blurb': { en: 'What Dynatrace found on its own, and the measurements behind each finding, traceable down to the query.', 'pt-BR': 'O que a Dynatrace encontrou por conta própria e as medições por trás de cada descoberta, rastreáveis até a consulta.' },
-  'stage.impact': { en: 'Impact', 'pt-BR': 'Impacto' },
-  'stage.impact.blurb': { en: 'The headline for the sponsors, and how the platform is used and consumed.', 'pt-BR': 'O resumo para os patrocinadores e como a plataforma é usada e consumida.' },
   'stage.value': { en: 'Demonstrated value', 'pt-BR': 'Valor demonstrado' },
   'stage.value.blurb': {
-    en: 'What the PoC proved, and the deliverables that carry it away.',
-    'pt-BR': 'O que a PoC comprovou e os entregáveis que levam isso adiante.',
+    en: 'The headline for the sponsors, what the PoC proved, and the deliverables that carry it away.',
+    'pt-BR': 'O resumo para os patrocinadores, o que a PoC comprovou e os entregáveis que levam isso adiante.',
   },
   'stage.recommendations': { en: 'Recommendations', 'pt-BR': 'Recomendações' },
   'stage.recommendations.blurb': { en: 'Improvements, each with the measurement that justifies it, and the 30-60-90 action plan.', 'pt-BR': 'Melhorias, cada uma com a medição que a justifica, e o plano de ação 30-60-90.' },
@@ -308,8 +306,8 @@ export const v31Strings = {
 
   'help.whatsNew.title': { en: 'What’s new in 3.9', 'pt-BR': 'Novidades da 3.9' },
   'help.whatsNew.intro': {
-    en: 'Version 3.7 lets the app act inside the platform: its own workflow action reads each problem as it opens and hands the team a ready summary — on top of 3.6’s v6 look and the PoC Builder, which creates dashboards, notebooks, a launchpad and SLOs on the SE’s click. Every figure keeps its query, and what was not read is never shown as zero. The last ten releases follow, newest first.',
-    'pt-BR': 'A versão 3.7 faz o app agir dentro da plataforma: a própria ação de workflow lê cada problema assim que ele abre e entrega ao time um resumo pronto — sobre o visual v6 da 3.6 e o PoC Builder, que cria dashboards, notebooks, um launchpad e SLOs no clique do SE. Cada número mantém a sua consulta, e o que não foi lido nunca aparece como zero. Abaixo, as dez últimas releases, da mais nova à mais antiga.',
+    en: 'Version 3.8 builds on 3.7’s value cycle and its own workflow actions: the PoC Builder creates dashboards, notebooks, a launchpad, SLOs, monitors and anomaly detectors on the SE’s click, each kept in the Register for the clean-up. Every figure keeps its query, and what was not read is never shown as zero. The last ten releases follow, newest first.',
+    'pt-BR': 'A versão 3.8 parte do ciclo de valor e das ações de workflow da 3.7: o PoC Builder cria dashboards, notebooks, um launchpad, SLOs, monitores e detectores de anomalia no clique do SE, cada um guardado no Registro para a limpeza. Cada número mantém a sua consulta, e o que não foi lido nunca aparece como zero. Abaixo, as dez últimas releases, da mais nova à mais antiga.',
   },
   'help.whatsNew.i1': {
     en: 'A story-led navigation: nine stages from Context to Next steps replace the flat list of pages.',

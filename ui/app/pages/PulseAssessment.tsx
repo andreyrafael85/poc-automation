@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { Heading } from '@dynatrace/strato-components/typography';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 
 import { PulseCoverage } from '../pulse-assessment';
 import { StageCrumb } from '../components/SectionIntro';
@@ -19,6 +19,9 @@ import { useTranslation } from '../i18n/useTranslation';
  * Every Pulse page opens with the PoC's stage crumb ("Stage 3 of 11 · Assessment"), like Value cycle in the same stage.
  * Capabilities has no title of its own in Pulse, so it takes the menu's label; Overall score and Evolution bring theirs.
  */
+/** The pages the embedded Pulse draws (its kit's routes). */
+const KNOWN_PULSE_ROUTE = /^\/pulse(\/(summary|compare|guide|capability\/[^/]+))?$/;
+
 export const PulseAssessment = () => {
   const { t, locale } = useTranslation();
   const { pathname } = useLocation();
@@ -28,6 +31,8 @@ export const PulseAssessment = () => {
   const hours = Math.max(1, Math.round((Date.parse(resolvedTimeframe.endIso) - Date.parse(resolvedTimeframe.startIso)) / 3_600_000));
   const route = pathname.replace(/\/+$/, '') || '/';
   const untitled = route === '/pulse' ? sectionFor(route) : undefined;
+  // 3.9.1: an address the embedded Pulse does not know (an old link, a typo) opens the Overall score, not a blank page.
+  if (!KNOWN_PULSE_ROUTE.test(route)) return <Navigate to="/pulse/summary" replace />;
   return (
     <>
       <header className="pvs-frame" data-testid="pulse-frame">

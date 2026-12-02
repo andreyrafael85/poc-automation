@@ -115,12 +115,14 @@ export const v374Strings = {
   'builder.ad.kind.failureRate': { en: 'Failure rate', 'pt-BR': 'Taxa de falha' },
   'builder.ad.kind.responseTime': { en: 'Response time (p90)', 'pt-BR': 'Tempo de resposta (p90)' },
   'builder.ad.kind.traffic': { en: 'Traffic drop', 'pt-BR': 'Queda de tráfego' },
-  'builder.ad.rule.failureRate': { en: 'a problem when it stays above {line}% for 3 of 5 minutes', 'pt-BR': 'um problema quando fica acima de {line}% por 3 de 5 minutos' },
-  'builder.ad.rule.responseTime': { en: 'a problem when it stays above its learnt baseline', 'pt-BR': 'um problema quando fica acima da linha de base aprendida' },
-  'builder.ad.rule.traffic': { en: 'a problem when requests fall below their learnt baseline', 'pt-BR': 'um problema quando as requisições caem abaixo da linha de base aprendida' },
-  'builder.ad.event.failureRate': { en: 'Failure rate above the PoC line', 'pt-BR': 'Taxa de falha acima da linha da PoC' },
-  'builder.ad.event.responseTime': { en: 'Response time above its baseline', 'pt-BR': 'Tempo de resposta acima da linha de base' },
-  'builder.ad.event.traffic': { en: 'Traffic below its baseline', 'pt-BR': 'Tráfego abaixo da linha de base' },
+  // 3.8.3: the rules made robust (the owner: two traffic problems at once on quiet services).
+  'builder.ad.rule.failureRate': { en: 'a problem when it stays above {line}% for 3 of 5 minutes (minutes with at least 10 requests)', 'pt-BR': 'um problema quando fica acima de {line}% por 3 de 5 minutos (minutos com pelo menos 10 requisições)' },
+  'builder.ad.rule.responseTime': { en: 'a problem when it stays well above its learnt baseline for 5 of 10 minutes', 'pt-BR': 'um problema quando fica bem acima da linha de base aprendida por 5 de 10 minutos' },
+  'builder.ad.rule.traffic': { en: 'a problem when requests stay well below their learnt baseline for 10 of 15 minutes (services with at least 10 requests a minute)', 'pt-BR': 'um problema quando as requisições ficam bem abaixo da linha de base aprendida por 10 de 15 minutos (serviços com pelo menos 10 requisições por minuto)' },
+  // 3.8.3 (the owner: "o nome está estranho … pode parecer que a POC está gerando problema"): the event names the service's problem.
+  'builder.ad.event.failureRate': { en: 'High failure rate on the service', 'pt-BR': 'Taxa de falha alta no serviço' },
+  'builder.ad.event.responseTime': { en: 'Slow response time on the service', 'pt-BR': 'Tempo de resposta acima do normal no serviço' },
+  'builder.ad.event.traffic': { en: 'Traffic drop on the service', 'pt-BR': 'Queda de tráfego no serviço' },
   'builder.ad.eventDescription': { en: 'Opened by a detector the PoC Builder of PoC Automation 3.0 created.', 'pt-BR': 'Aberto por um detector criado pelo PoC Builder do PoC Automation 3.0.' },
   'builder.ad.name': { en: '{signal} — golden signal (PoC of {customer})', 'pt-BR': '{signal} — sinal de ouro (PoC de {customer})' },
   'builder.ad.description': { en: 'Created by PoC Automation 3.0 (PoC Builder) for {n} service(s).', 'pt-BR': 'Criado pelo PoC Automation 3.0 (PoC Builder) para {n} serviço(s).' },
@@ -128,10 +130,10 @@ export const v374Strings = {
   'builder.ad.create': { en: 'Create {n} detector(s)', 'pt-BR': 'Criar {n} detector(es)' },
   'builder.ad.confirm.title': { en: 'Create {n} anomaly detector(s) on this environment?', 'pt-BR': 'Criar {n} detector(es) de anomalia neste ambiente?' },
   'builder.ad.confirm.body': {
-    en: 'Each detector runs its query every minute as you, and opens a Dynatrace Intelligence problem (and its notifications) when the signal leaves its normal. The clean-up at the end of the PoC removes them.',
-    'pt-BR': 'Cada detector roda a sua consulta a cada minuto em seu nome e abre um problema da Dynatrace Intelligence (e as suas notificações) quando o sinal sai do normal. A limpeza do fim da PoC os remove.',
+    en: 'Each detector runs its query every minute as the service user chosen above, and opens a Dynatrace Intelligence problem (and its notifications) when the signal leaves its normal. The clean-up at the end of the PoC removes them.',
+    'pt-BR': 'Cada detector roda a sua consulta a cada minuto como o usuário de serviço escolhido acima e abre um problema da Dynatrace Intelligence (e as suas notificações) quando o sinal sai do normal. A limpeza do fim da PoC os remove.',
   },
-  'builder.ad.openApp': { en: 'Open Anomaly Detection', 'pt-BR': 'Abrir Anomaly Detection' },
+  'builder.ad.openApp': { en: 'Open the alerts in Settings', 'pt-BR': 'Abrir os alertas em Configurações' },
 
   // ------------------------------------------------------------------ the OpenPipeline kit
   'builder.op.title': { en: 'A level for logs written without one (OpenPipeline)', 'pt-BR': 'Um nível para logs escritos sem nível (OpenPipeline)' },

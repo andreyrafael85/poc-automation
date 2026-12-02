@@ -7,7 +7,7 @@ import { WHATS_NEW } from '../components/HelpPanels';
 import { appBilling, queryPractices } from '../features/consumption/queryPractices';
 import { buildWeeklyWorkflow, sloLink, TRIAGE_RESULT } from '../features/builder/pocAutomation';
 import {
-  ANOMALY_APP_LINK,
+  ANOMALY_SETTINGS_LINK,
   buildDetector,
   detectorQuery,
   OPENPIPELINE_LINK,
@@ -60,7 +60,8 @@ describe('the e-mails’ order', () => {
 describe('the anomaly detectors', () => {
   it('watch every service when none is ticked, and refuse ids that are not service ids', () => {
     const w = { title: 'T', description: 'D', eventName: 'E', eventDescription: 'ED' };
-    expect(detectorQuery('traffic', [])).toBe('timeseries requests = sum(dt.service.request.count), by: {dt.entity.service}');
+    // 3.8.3: no filter on the services (every service), only the floor of requests a minute.
+    expect(detectorQuery('traffic', [])).toBe('timeseries requests = sum(dt.service.request.count), by: {dt.entity.service}, interval: 1m\n| filter arrayAvg(requests) >= 10');
     expect(buildDetector('traffic', [], w, 'user-1')).not.toBeNull();
     expect(buildDetector('traffic', ['nope'], w, 'user-1')).toBeNull();
     expect(read('features/builder/PocSettingsKits.tsx')).not.toContain('chosen.size === 0 || access');
@@ -70,8 +71,8 @@ describe('the anomaly detectors', () => {
 describe('the Builder’s links and words', () => {
   it('open the right pages on the tenant (absolute, never resolved inside this app)', () => {
     expect(OPENPIPELINE_LINK).toContain('/ui/apps/dynatrace.settings/settings/openpipeline-logs/pipelines');
-    expect(OPENPIPELINE_ROUTING_LINK).toContain('/ui/apps/dynatrace.settings/settings/openpipeline-logs/routing');
-    expect(ANOMALY_APP_LINK).toContain('/ui/apps/dynatrace.davis.anomalydetection/');
+    expect(OPENPIPELINE_ROUTING_LINK).toContain('/ui/apps/dynatrace.settings/settings/openpipeline-logs/dynamic-routes'); // 3.8.0
+    expect(ANOMALY_SETTINGS_LINK).toContain('/ui/apps/dynatrace.settings/settings/all-alerts'); // 3.8.0
     expect(sloLink('slo-1')).toContain('/ui/apps/dynatrace.service.level.objectives/intent/view-slo#');
     expect(decodeURIComponent(sloLink('slo-1').split('#')[1] ?? '')).toBe('{"dt.slo.id":"slo-1"}');
   });
@@ -152,9 +153,9 @@ describe('the banner and Licensing', () => {
 });
 
 describe('What’s new', () => {
-  it('keeps 3.7.6 among the ten releases', () => {
-    // 3.7.7: newer releases come first.
-    expect(WHATS_NEW).toContainEqual({ key: 'help.whatsNew.i118', published: '2026-11-23' });
+  it('keeps 3.7.6 in the dictionary once it leaves the ten releases', () => {
+    // 3.8.6: i118 left the ten shown; its text stays.
+    expect(WHATS_NEW).not.toContainEqual({ key: 'help.whatsNew.i118', published: '2026-11-23' });
     expect(WHATS_NEW.length).toBe(10);
     expect(entryFor('help.whatsNew.i118').en.startsWith('3.7.6 — ')).toBe(true);
   });

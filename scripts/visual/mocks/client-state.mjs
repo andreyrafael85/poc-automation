@@ -73,6 +73,9 @@ const SEEDED_SHARED = {
       { id: 'c5', metric: 'manual', operator: '>=', target: null, text: 'Root cause found without a war room', origin: 'Kick-off', manualStatus: 'met', pillar: 'agility' },
     ],
     dashboard: null,
+    // 3.8.1: the service user that runs the detectors is a preparation step; the seeded PoC has one (a made-up id), so it
+    // keeps six of its eight steps and opens in full.
+    detectorActor: '00000000-1111-4222-8333-444455556666', detectorActorName: 'poc-automation-detectors',
   },
 };
 const SEEDED_PRIVATE = {
@@ -108,11 +111,11 @@ function seed(scope, key) {
       },
     });
   if (mode() === 'priced' && scope === 'user' && key === 'pvs.private.v1')
-    return JSON.stringify({ ...SEEDED_PRIVATE, locale: globalThis.__PVS__?.locale === 'pt-BR' ? 'pt-BR' : 'en', rateCard: { enabled: true, currencyLabel: '', usdToLocalRate: null } });
+    return JSON.stringify({ ...SEEDED_PRIVATE, locale: ['pt-BR', 'es'].includes(globalThis.__PVS__?.locale) ? globalThis.__PVS__.locale : 'en', rateCard: { enabled: true, currencyLabel: '', usdToLocalRate: null } });
   if (scope === 'app' && key === 'pvs.assessment.plan.v1') return JSON.stringify(SEEDED_PLAN);
   if (scope === 'app' && key === 'pvs.shared.v1') return JSON.stringify(SEEDED_SHARED);
   // 3.7.7: the seeded user saved the language the run asks for (a pt-BR run reads the seeded PoC in Portuguese).
-  if (scope === 'user' && key === 'pvs.private.v1') return JSON.stringify({ ...SEEDED_PRIVATE, locale: globalThis.__PVS__?.locale === 'pt-BR' ? 'pt-BR' : 'en' });
+  if (scope === 'user' && key === 'pvs.private.v1') return JSON.stringify({ ...SEEDED_PRIVATE, locale: ['pt-BR', 'es'].includes(globalThis.__PVS__?.locale) ? globalThis.__PVS__.locale : 'en' });
   return undefined;
 }
 

@@ -4,9 +4,8 @@ import { Button } from '@dynatrace/strato-components/buttons';
 import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
 import { Checkbox, NumberInputV2, TextArea, TextInput } from '@dynatrace/strato-components/forms';
 import { Divider } from '@dynatrace/strato-components/layouts';
-import { Tab, Tabs } from '@dynatrace/strato-components/navigation';
 import { Heading, Paragraph, Text } from '@dynatrace/strato-components/typography';
-import { CheckmarkIcon } from '@dynatrace/strato-icons';
+import { ArrowLeftIcon } from '@dynatrace/strato-icons';
 
 import { AccessSettings } from '../components/AccessSettings';
 import { NewPocPanel, PersistenceNotice } from '../components/PersistenceNotice';
@@ -17,6 +16,7 @@ import { useAccess } from '../config/AccessContext';
 import { safeWebUrl } from '../config/persistence';
 import { useStudio } from '../config/StudioContext';
 import { BRAND_COLOR, BRAND_TONES, type BrandTone } from '../design/palette';
+import { ServiceUserPicker } from '../features/builder/ServiceUserPicker';
 import { Callout, Cluster, Figure, Grid, Panel, Stack } from '../engine';
 import '../engine/page-d.css';
 import type { StringKey } from '../i18n/strings';
@@ -32,11 +32,15 @@ import type { PocPlan } from '../models/pocPlan';
 import { PocPlanEditor } from '../features/pocPlan/PocPlanEditor';
 import { BudgetSettings } from '../features/consumption/ConsumptionLayers';
 import { normaliseRateCard } from '../models/licensing';
-import { ReadinessList, type ReadinessItem } from '../engine/chart/ReadinessList';
+import { type ReadinessItem } from '../engine/chart/ReadinessList';
 import { STEP_LABEL, useReadiness, type ReadinessKey } from '../features/setup/readiness';
-import { RingRankPanel } from '../engine/chart/RingRankPanel';
-import { ALLOWED_LOGO_TYPES, MAX_LOGO_BYTES, isSafeImageDataUrl, validateLogo } from '../utils/logo';
+import { CustomerPreview, railSteps, ReadinessBadge, SettingsOverview, SettingsRail, stepState, ToolCards, TOOLS, type RailStep, type SettingsPage } from '../features/v7/SettingsRail';
+import { Crumbs, type Crumb } from '../features/v9/PillNav';
+import '../features/v8/v8.css';
+import { PartnerTour } from '../features/v7/PartnerTour';
+import '../features/v7/v7.css';
 import { useFieldTarget } from '../utils/fieldTarget';
+import { ALLOWED_LOGO_TYPES, MAX_LOGO_BYTES, isSafeImageDataUrl, validateLogo } from '../utils/logo';
 
 /**
  * Engagement parameters.
@@ -97,20 +101,46 @@ function logoRejection(file: File, fallbackReason: string, t: Translation['t']):
  * for the PoC builder; the old address `?tab=dashboards` is sent there by the router (`App.tsx`).
  */
 // 3.7.7: the wizard opens the tab where each readiness step is done.
-const SETTINGS_TAB_INDEX: Readonly<Record<string, number>> = { customer: 0, plan: 1, cost: 2 };
+// 3.8.5 (v7-A): the preparation rail's steps and tools; the old tab names still open their step.
+// 3.8.7 (v9): the overview opens first; the tools have a page of their own.
+type SettingsStep = SettingsPage;
+const SETTINGS_STEP_OF: Readonly<Record<string, SettingsStep>> = {
+  overview: 'overview',
+  tools: 'tools',
+  customer: 'customer',
+  plan: 'plan',
+  automation: 'automation',
+  cost: 'value',
+  rate: 'value',
+  value: 'value',
+  partner: 'partner',
+  prerequisites: 'partner',
+  access: 'partner',
+  assumptions: 'assumptions',
+  budget: 'budget',
+  move: 'move',
+};
+
+/** 3.8.5 (v7-A): a step of the rail — kept mounted, as the tabs were, so every draft survives a step change. */
+const RailSection = ({ id, step, children }: { id: RailStep; step: SettingsStep; children: React.ReactNode }) => (
+  <div hidden={id !== step} data-step={id}>
+    {children}
+  </div>
+);
 
 const SettingsForm = ({ imported, onImported }: { imported: string | null; onImported: (customer: string) => void }) => {
   const { parameters, setParameters, costModel, setCostModel, rateCard, setRateCard, selectedPillars, togglePillar, pocPlan, setPocPlan } =
     useStudio();
-  const { t } = useTranslation();
+  const { t, formatNumber } = useTranslation();
   // Read once, on mount, from the address: no router needed (the page also renders outside one).
   const access = useAccess();
-  // A "Fill in" link names the exact field (`field=`): the page opens on its tab and puts the cursor in it.
-  useFieldTarget();
-  const [initialTab] = useState(() => {
+  const [step, setStep] = useState<SettingsStep>(() => {
     const tab = new URLSearchParams(window.location.search).get('tab') ?? '';
-    return SETTINGS_TAB_INDEX[tab] ?? 0;
+    return SETTINGS_STEP_OF[tab] ?? 'overview';
   });
+  // A "Fill in" link names the exact field (`field=`): the page opens on its step and puts the cursor in it.
+  useFieldTarget();
+  const topRef = useRef<HTMLDivElement>(null);
 
   const [customerName, setCustomerName] = useState(parameters.customerName);
   const [engagementName, setEngagementName] = useState(parameters.engagementName);
@@ -121,6 +151,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const [pocDescription, setPocDescription] = useState(parameters.pocDescription);
   const [logo, setLogo] = useState<string | null>(parameters.customerLogoDataUrl);
   const [logoError, setLogoError] = useState<string | null>(null);
+  const [dropOver, setDropOver] = useState(false);
   const [brandTone, setBrandTone] = useState<BrandTone>(parameters.brandTone);
   const [partnerName, setPartnerName] = useState(parameters.partnerName);
   const [partnerLogo, setPartnerLogo] = useState<string | null>(parameters.partnerLogoDataUrl);
@@ -181,7 +212,9 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
     pillarDraft.length !== selectedPillars.length || pillarDraft.some((id) => !selectedPillars.includes(id));
 
   const planDirty =
-    JSON.stringify({ ...planDraft, dashboard: null }) !== JSON.stringify({ ...pocPlan, dashboard: null });
+    // 3.8.1: the service user and the account are saved by their own panel, never by Apply.
+    JSON.stringify({ ...planDraft, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined, consumption: undefined }) !==
+      JSON.stringify({ ...pocPlan, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined, consumption: undefined });
   // A manual criterion is nothing but its words, and a PoC cannot end before it starts.
   const planValid =
     (planDraft.startDate === null || planDraft.endDate === null || planDraft.endDate >= planDraft.startDate) &&
@@ -252,7 +285,8 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
       ...selectedPillars.filter((id) => !pillarDraft.includes(id)),
     ]);
     changed.forEach((id) => togglePillar(id));
-    setPocPlan({ ...planDraft, dashboard: pocPlan.dashboard });
+    // 3.8.5: the consumption budget and the economy mode are saved by their own buttons; Apply keeps them as saved.
+    setPocPlan({ ...planDraft, dashboard: pocPlan.dashboard, detectorActor: pocPlan.detectorActor, detectorActorName: pocPlan.detectorActorName, accountUuid: pocPlan.accountUuid, consumption: pocPlan.consumption });
   };
 
   /**
@@ -261,7 +295,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
    * data URL really is a raster image before it is ever placed in an `img` src.
    */
   const pickLogo = (
-    event: React.ChangeEvent<HTMLInputElement>,
+    event: React.ChangeEvent<HTMLInputElement> | { target: { files: FileList | File[] | null } },
     input: React.RefObject<HTMLInputElement>,
     setImage: (value: string) => void,
     setError: (value: string | null) => void,
@@ -305,11 +339,27 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
     dates: 'settings.tab.plan',
     criteria: 'settings.tab.plan',
     dashboard: 'nav.builder',
+    serviceUser: 'settings.tab.plan',
     rate: 'settings.tab.cost',
   };
   const readiness: ReadinessItem[] = prepared.steps.map((step) => ({ key: step.key, label: t(STEP_LABEL[step.key]), where: t(STEP_WHERE[step.key]), done: step.done }));
-  const readyDone = readiness.filter((item) => item.done).length;
-  const readyPct = Math.floor((readyDone / readiness.length) * 100);
+  // 3.8.6 (v8.7): the step panel's header and footer follow the menu's order.
+  const steps = railSteps(access);
+  const stepIndex = steps.indexOf(step as RailStep);
+  const nextStep: RailStep | null = stepIndex >= 0 && stepIndex < steps.length - 1 ? (steps[stepIndex + 1] ?? null) : null;
+  const current = stepIndex >= 0 ? stepState(step as RailStep, readiness) : { state: 'optional' as const, open: 0 };
+  const stepTitleKey: StringKey =
+    stepIndex >= 0 ? (`v7.set.step.${step}` as StringKey) : (`v7.set.tool.${step === 'assumptions' ? 'assumptions' : step === 'budget' ? 'budget' : 'move'}` as StringKey);
+  const canSave = rateIsValid && downtimeIsValid && planValid;
+  const isTool = TOOLS.includes(step as RailStep);
+  const prevPage: SettingsStep = isTool ? 'tools' : stepIndex > 0 ? (steps[stepIndex - 1] as SettingsStep) : 'overview';
+  const goTo = (target: SettingsStep) => {
+    setStep(target);
+    topRef.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const crumbs: Crumb[] = [{ label: t('nav.settings'), onClick: step === 'overview' ? undefined : () => goTo('overview'), testId: 'settings-crumb-home' }];
+  if (isTool) crumbs.push({ label: t('v7.set.tools'), onClick: () => goTo('tools'), testId: 'settings-crumb-tools' });
+  if (step !== 'overview') crumbs.push({ label: step === 'tools' ? t('v7.set.tools') : t(stepTitleKey) });
 
   return (
     <Stack gap="section">
@@ -319,46 +369,53 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
         takeawayKey="settings.takeaway"
       />
 
-      <Callout kind="note" title={t('settings.session.title')}>
-        <Stack gap="tight">
-          <Paragraph>{t('settings.session.body')}</Paragraph>
-          <Paragraph>{t('settings.session.why')}</Paragraph>
-        </Stack>
-      </Callout>
+      {/* 3.8.5 (v7-A): one status line in place of the three panels that came before the first field. */}
+      <div className="pvs-v7-row" data-testid="settings-status">
+        <PersistenceNotice />
+      </div>
 
-      <PersistenceNotice />
+      <PartnerTour page="settings" />
 
-      <RingRankPanel
-        data-testid="settings-ready"
-        title={t('settings.ready.title')}
-        caption={t('settings.ready.caption')}
-        ring={{
-          family: 'turquoise',
-          value: readyPct,
-          valueDisplay: `${readyPct}%`,
-          label: t('settings.ready.ring'),
-          caption: t('settings.ready.ringCaption', { done: String(readyDone), total: String(readiness.length) }),
-          ariaLabel: t('settings.ready.aria'),
-          missingLabel: t('tl.notMeasured'),
-        }}
-      >
-        <ReadinessList
-          items={readiness}
-          ariaLabel={t('settings.ready.title')}
-          doneLabel={t('settings.ready.done')}
-          openLabel={t('settings.ready.open')}
-        />
-      </RingRankPanel>
+      {/* 3.2.6: `/settings?tab=plan` opens the PoC plan (the Timeline's "open Settings" lands there). 3.8.7 (v9): the pill
+          menu on top — the overview, the five steps and the tools —, each a whole page. */}
+      <div ref={topRef}>
+      <Stack gap="group">
+        <div className="pvs-v9-headrow">
+          <Crumbs items={crumbs} label={t('v9.crumbs')} />
+          <ReadinessBadge readiness={readiness} />
+        </div>
+        <SettingsRail step={step} onStep={goTo} readiness={readiness} />
+      </Stack>
+      </div>
 
-      {/* 3.2.6: `/settings?tab=plan` opens the PoC plan (the Timeline's "open Settings" lands there). */}
-      <Tabs defaultIndex={initialTab}>
+      {step === 'overview' && <SettingsOverview readiness={readiness} onStep={goTo} />}
+      {step === 'tools' && <ToolCards onStep={goTo} prefix="settings-step" />}
+
+      <div hidden={step === 'overview' || step === 'tools'} data-testid="settings-panel" data-step={step}>
+      <Stack gap="group">
+        <div className="pvs-v9-title">
+          <div>
+            <Text className="pvs-caption">{stepIndex >= 0 ? t('v8.set.stepOf', { n: formatNumber(stepIndex + 1), total: formatNumber(steps.length) }) : t('v8.set.tool')}</Text>
+            <Heading level={3} as="h2">
+              {t(stepTitleKey)}
+            </Heading>
+          </div>
+          {stepIndex >= 0 && (
+            <span className="pvs-v7-chip" data-tone={current.state === 'done' ? 'ok' : current.state === 'todo' ? 'warn' : undefined}>
+              {current.state === 'done' ? t('v7.set.state.ready') : current.state === 'todo' ? t('v7.set.state.todo', { n: formatNumber(current.open) }) : t('v7.set.state.optional')}
+            </span>
+          )}
+        </div>
+        <div className="pvs-v9-page">
+        <div className="pvs-v9-page__main pvs-v7-set__main">
         {/* ------------------------------------------------ customer identity */}
-        <Tab title={t('settings.tab.customer')} keepMounted>
+        <RailSection id="customer" step={step}>
           <Panel pad="roomy">
-            <Stack gap="group" className="pvs-d-form">
+            <Stack gap="group" className="pvs-d-form pvs-v7-form">
               <Heading level={4} as="h2">
                 {t('settings.customer.heading')}
               </Heading>
+              <div className="pvs-v7-fields">
 
               <Field id="customer-name-label" label={t('settings.customer.name')}>
                 <TextInput
@@ -369,6 +426,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 />
               </Field>
 
+              <div className="pvs-v7-cell">
               <Field id="customer-url-label" label={t('settings.customer.url')}>
                 <TextInput
                   value={customerUrl}
@@ -384,6 +442,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                   {t('settings.customer.urlUse')}
                 </Text>
               )}
+              </div>
 
               <Field id="engagement-name-label" label={t('settings.engagement.name')}>
                 <TextInput
@@ -414,6 +473,13 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 />
               </Field>
 
+              </div>
+            </Stack>
+          </Panel>
+          {/* 3.8.5 (v7-A): the brand colour and the logo as two tiles side by side. */}
+          <div className="pvs-v7-tiles">
+          <Panel pad="roomy">
+            <Stack gap="group" className="pvs-v7-form">
               {/* ----------------------------------------------- brand accent */}
               <Stack gap="tight">
                 <Heading level={5} as="h3">
@@ -421,33 +487,28 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 </Heading>
                 <Paragraph>{t('settings.brand.body')}</Paragraph>
                 <Cluster>
-                  {BRAND_TONES.map((tone) => {
-                    const selected = brandTone === tone;
-                    const label = t(`settings.brand.${tone}` as StringKey);
-                    return (
-                      <Button
-                        key={tone}
-                        variant={selected ? 'emphasized' : 'default'}
-                        onClick={() => setBrandTone(tone)}
-                        aria-pressed={selected}
-                        aria-label={label}
-                      >
-                        {selected && (
-                          <Button.Prefix>
-                            <CheckmarkIcon aria-hidden="true" />
-                          </Button.Prefix>
-                        )}
-                        <span className="pvs-d-choice">
-                          <span
-                            className="pvs-d-swatch"
-                            aria-hidden="true"
-                            style={{ backgroundColor: BRAND_COLOR[tone] }}
-                          />
-                          {label}
-                        </span>
-                      </Button>
-                    );
-                  })}
+                  {/* 3.8.5 (v7-A): the tones as swatches; the name shows on hover and to assistive technology. */}
+                  <div className="pvs-v7-swatches" role="group" aria-label={t('settings.brand.preview')}>
+                    {BRAND_TONES.map((tone) => {
+                      const selected = brandTone === tone;
+                      const label = t(`settings.brand.${tone}` as StringKey);
+                      return (
+                        <button
+                          key={tone}
+                          type="button"
+                          className="pvs-v7-swatch"
+                          aria-checked={selected}
+                          role="radio"
+                          aria-label={label}
+                          title={label}
+                          onClick={() => setBrandTone(tone)}
+                          style={{ backgroundColor: BRAND_COLOR[tone] }}
+                          data-testid={`settings-brand-${tone}`}
+                        />
+                      );
+                    })}
+                  </div>
+                  <Text>{t(`settings.brand.${brandTone}` as StringKey)}</Text>
                 </Cluster>
                 <Cluster>
                   <Text>{t('settings.brand.preview')}</Text>
@@ -465,19 +526,41 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                 </Cluster>
               </Stack>
 
+              </Stack>
+          </Panel>
+          <Panel pad="roomy">
+            <Stack gap="group" className="pvs-v7-form">
               {/* ------------------------------------------------------ logo */}
               <Stack gap="tight">
                 <Text id="logo-label">{t('settings.logo.label')}</Text>
                 <Paragraph>{t('settings.logo.help', { max: MAX_LOGO_BYTES / 1024 })}</Paragraph>
 
-                <input
-                  ref={fileInput}
-                  type="file"
-                  className="pvs-file-input"
-                  accept={ALLOWED_LOGO_TYPES.join(',')}
-                  onChange={(event) => pickLogo(event, fileInput, setLogo, setLogoError)}
-                  aria-labelledby="logo-label"
-                />
+                {/* 3.8.5 (v7-A): a drop zone around the same file input — drag a logo in, or click to choose one. */}
+                <label
+                  className="pvs-v7-drop"
+                  data-over={dropOver ? 'true' : 'false'}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDropOver(true);
+                  }}
+                  onDragLeave={() => setDropOver(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDropOver(false);
+                    pickLogo({ target: { files: event.dataTransfer.files } }, fileInput, setLogo, setLogoError);
+                  }}
+                  data-testid="settings-logo-drop"
+                >
+                  <Text className="pvs-v7-drop__text">{t('v7.set.drop')}</Text>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    className="pvs-file-input"
+                    accept={ALLOWED_LOGO_TYPES.join(',')}
+                    onChange={(event) => pickLogo(event, fileInput, setLogo, setLogoError)}
+                    aria-labelledby="logo-label"
+                  />
+                </label>
 
                 {logoError !== null && (
                   <MessageContainer variant="critical">
@@ -514,24 +597,36 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Stack>
             </Stack>
           </Panel>
-        </Tab>
+          </div>
+        </RailSection>
         {/* ------------------------------------------------ PoC plan (3.2.5) */}
-        <Tab title={t('settings.tab.plan')} keepMounted>
+        <RailSection id="plan" step={step}>
           <Stack gap="section">
             <PocPlanEditor draft={planDraft} onChange={setPlanDraft} pillars={pillarDraft} onPillarsChange={setPillarDraft} />
-            {/* From 3.8.5: the PoC's optional read budget (GiB of data the app may read), saved at once. Volume, not money:
-                it sits with the plan, not behind "Commercial data". */}
-            <BudgetSettings />
           </Stack>
-        </Tab>
+        </RailSection>
 
+        {/* 3.8.5 (v7-A): the service user that runs the PoC's anomaly detectors, a step of its own ("Automation"). */}
+        <RailSection id="automation" step={step}>
+          {access.canWork ? (
+            // `service-user-field`: where the setup guide's "Fill in · Service user" lands (utils/fieldTarget.ts).
+            <div id="service-user-field">
+              <ServiceUserPicker onSaved={(patch) => setPlanDraft((draft) => ({ ...draft, ...patch }))} />
+            </div>
+          ) : (
+            <Text className="pvs-caption">{t('builder.seOnly')}</Text>
+          )}
+        </RailSection>
+        {/* 3.8.5: the optional budget of the app's consumption (layer 4), saved by its own button — a tool of the rail. */}
+        <RailSection id="budget" step={step}>
+          <BudgetSettings />
+        </RailSection>
         {/* 3.6.6: the dashboards moved to the PoC builder (/builder), the page of what the PoC creates on the tenant. */}
 
         {/* --------------------------------------------------- cost model */}
         {/* Rates and the price table are commercial: hidden unless "Commercial data" is on. */}
         {access.commercialVisible && (
-        <Tab title={t('settings.tab.cost')} keepMounted>
-          <Stack gap="section">
+<RailSection id="value" step={step}>
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">
               <Heading level={4} as="h2">
@@ -714,12 +809,11 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Callout>
             </Stack>
           </Panel>
-          </Stack>
-        </Tab>
-        )}
+        </RailSection>
+)}
 
         {/* -------------------------------------------------------- partner */}
-        <Tab title={t('settings.tab.partner')} keepMounted>
+        <RailSection id="partner" step={step}>
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">
               <Stack gap="tight">
@@ -788,11 +882,11 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Stack>
             </Stack>
           </Panel>
-        </Tab>
+        </RailSection>
 
         {/* ------------------------------------------------------ rate card */}
         {access.commercialVisible && (
-        <Tab title={t('settings.tab.rate')} keepMounted>
+<RailSection id="value" step={step}>
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">
               <Stack gap="tight">
@@ -836,76 +930,111 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Callout>
             </Stack>
           </Panel>
-        </Tab>
-        )}
-        {/* Next release: the Prerequisites guide (3.4.13) moved to its own section, Bring your data (/data). */}
-        <Tab title={t('help.assumptions')}>
+        </RailSection>
+)}
+        {/* 3.9.1: the Prerequisites guide (3.4.13) lives in its own section, Bring your data (/data). */}
+        <RailSection id="assumptions" step={step}>
           <AssumptionsList />
-        </Tab>
+        </RailSection>
         {access.canManageAccess && (
-          <Tab title={t('access.tab')} keepMounted>
+<RailSection id="partner" step={step}>
             <AccessSettings />
-          </Tab>
-        )}
-      </Tabs>
-
-      {/* One Apply/Discard for the whole page, on every tab. */}
-      <Panel pad="compact">
-        <Stack gap="group">
-          <Stack gap="tight">
-            {/* Rates are commercial: with "Commercial data" off this line says nothing priced,
-                so a shared screen on any tab never shows them (3.2.1). */}
-            {access.commercialVisible ? (
-              <Text>
-                {t('settings.willSave', {
-                  rate:
-                    parsedRate === null
-                      ? t('settings.willSave.none')
-                      : formatMoney(parsedRate, currencyLabel),
-                  downtime:
-                    parsedDowntime === null
-                      ? t('settings.willSave.none')
-                      : formatMoney(parsedDowntime, currencyLabel),
-                })}
-              </Text>
-            ) : (
-              <Text>{t('settings.willSave.neutral')}</Text>
-            )}
-            <Text className="pvs-caption">{t('settings.independent')}</Text>
+          </RailSection>
+)}
+        {/* 3.3.6: export the PoC to a file, or import one (the app's new id starts empty). SE only. 3.8.5: a tool of the rail. */}
+        <RailSection id="move" step={step}>
+          <Stack gap="section">
+            <Callout kind="note" title={t('settings.session.title')}>
+              <Stack gap="tight">
+                <Paragraph>{t('settings.session.body')}</Paragraph>
+                <Paragraph>{t('settings.session.why')}</Paragraph>
+              </Stack>
+            </Callout>
+            {access.canManageAccess && <PocTransferPanel imported={imported} onImported={onImported} />}
+            <NewPocPanel />
           </Stack>
+        </RailSection>
+        </div>
+        <aside className="pvs-v9-side" aria-label={t('v9.set.side')}>
+          {(step === 'customer' || step === 'plan') && (
+            <CustomerPreview
+              name={customerName}
+              engagement={engagementName}
+              scope={scopeDescription}
+              logo={logo}
+              brandTone={brandTone}
+              startDate={planDraft.startDate}
+              endDate={planDraft.endDate}
+              criteria={planDraft.criteria.length}
+            />
+          )}
+          {step !== 'overview' && step !== 'tools' && (
+            <div className="pvs-v9-box" data-testid="settings-why">
+              <Text>
+                <strong>{t('v9.set.why')}</strong>
+              </Text>
+              <Text className="pvs-caption">{t(`v9.set.why.${step}` as StringKey)}</Text>
+            </div>
+          )}
+        </aside>
+        </div>
+      </Stack>
+      </div>
 
-          <Cluster>
-            {/* 3.7.4 (the owner: in dark mode the buttons were hard to see): a filled primary button to save, a filled neutral one to discard. */}
+      {/* One Apply/Discard for the whole page. 3.8.7 (v9): a bar at the bottom of every step and tool — the previous page,
+          discard, save, and save and go to the next step —, and on the overview only when something is unsaved. */}
+      {(anyDirty || (step !== 'overview' && step !== 'tools')) && (
+        <div className="pvs-v9-savebar" data-dirty={anyDirty ? 'true' : 'false'} data-testid="settings-savebar">
+          {step !== 'overview' && step !== 'tools' && (
+            <Button variant="default" onClick={() => goTo(prevPage)} data-testid="settings-prev">
+              <Button.Prefix>
+                <ArrowLeftIcon />
+              </Button.Prefix>
+              {prevPage === 'overview' ? t('v9.home') : prevPage === 'tools' ? t('v7.set.tools') : t(`v7.set.step.${prevPage}` as StringKey)}
+            </Button>
+          )}
+          <Text className="pvs-caption pvs-v9-savebar__grow" title={t('settings.independent')}>
+            {anyDirty ? t('v7.set.unsaved') : t('settings.willSave.neutral')}
+            {anyDirty && access.commercialVisible && (parsedRate !== null || parsedDowntime !== null)
+              ? ` · ${t('settings.willSave', {
+                  rate: parsedRate === null ? t('settings.willSave.none') : formatMoney(parsedRate, currencyLabel),
+                  downtime: parsedDowntime === null ? t('settings.willSave.none') : formatMoney(parsedDowntime, currencyLabel),
+                })}`
+              : ''}
+          </Text>
+          <Button
+            variant="emphasized"
+            color="neutral"
+            disabled={!anyDirty}
+            data-testid="settings-discard"
+            onClick={() => {
+              resetDetails();
+              resetCost();
+              resetRateCardAndPillars();
+            }}
+          >
+            {t('settings.discard')}
+          </Button>
+          {/* 3.7.4 (the owner: in dark mode the buttons were hard to see): a filled primary button to save. */}
+          <Button variant={nextStep === null ? 'accent' : 'emphasized'} color="primary" disabled={!anyDirty || !canSave} onClick={applyAll} data-testid="settings-apply-all">
+            {t('settings.applyAll')}
+          </Button>
+          {nextStep !== null && (
             <Button
               variant="accent"
               color="primary"
-              disabled={!anyDirty || !rateIsValid || !downtimeIsValid || !planValid}
-              onClick={applyAll}
-              data-testid="settings-apply-all"
-            >
-              {t('settings.applyAll')}
-            </Button>
-            <Button
-              variant="emphasized"
-              color="neutral"
-              disabled={!anyDirty}
-              data-testid="settings-discard"
+              disabled={anyDirty && !canSave}
               onClick={() => {
-                resetDetails();
-                resetCost();
-                resetRateCardAndPillars();
+                if (anyDirty) applyAll();
+                if (nextStep !== null) goTo(nextStep);
               }}
+              data-testid="settings-next"
             >
-              {t('settings.discard')}
+              {t(anyDirty ? 'v9.set.saveNext' : 'v9.set.next', { name: t(`v7.set.step.${nextStep}` as StringKey) })}
             </Button>
-          </Cluster>
-        </Stack>
-      </Panel>
-
-      {/* 3.3.6: export the PoC to a file, or import one (the app's new id starts empty). SE only. */}
-      {access.canManageAccess && <PocTransferPanel imported={imported} onImported={onImported} />}
-
-      <NewPocPanel />
+          )}
+        </div>
+      )}
     </Stack>
   );
 };

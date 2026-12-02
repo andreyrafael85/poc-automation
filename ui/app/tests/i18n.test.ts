@@ -112,7 +112,14 @@ import { v378Strings } from '../i18n/v378';
 import { v379Strings } from '../i18n/v379';
 import { v380Strings } from '../i18n/v380';
 import { v381Strings } from '../i18n/v381';
+import { v382Strings } from '../i18n/v382';
+import { v383Strings } from '../i18n/v383';
+import { v385Strings } from '../i18n/v385';
+import { v386Strings } from '../i18n/v386';
+import { v387Strings } from '../i18n/v387';
 import { port38Strings } from '../i18n/port38';
+import { v390aStrings } from '../i18n/v390a';
+import { v390bStrings } from '../i18n/v390b';
 
 /**
  * A half-translated screen in front of a customer is worse than an English one,
@@ -135,7 +142,9 @@ describe('dictionary completeness', () => {
     // identical is almost certainly an untranslated placeholder.
     // 3.4.13: a product name (Real User Monitoring) and the title of a Dynatrace screen, which the product shows in English.
     // 3.7.0: two formats of the triage action's e-mail, placeholders and punctuation only.
-    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'footer.credit']);
+    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'builder.ledger.guardian', 'grd.name', 'grd.obj.lcp',
+      // 3.8.5: product names (Site Reliability Guardian, Synthetic Browser and HTTP monitors), as the platform writes them.
+      'v7.product.guardians', 'v7.product.browser', 'v7.product.http', 'footer.credit']);
     const suspicious = ALL_KEYS.filter((key) => {
       if (allowedIdentical.has(key)) return false;
       const entry = entryFor(key);
@@ -381,7 +390,14 @@ describe('dictionary fragments', () => {
       v379Strings,
       v380Strings,
       v381Strings,
+      v382Strings,
+      v383Strings,
+      v385Strings,
+      v386Strings,
+      v387Strings,
       port38Strings,
+      v390aStrings,
+      v390bStrings,
     };
     const owner = new Map<string, string>();
     const collisions: string[] = [];

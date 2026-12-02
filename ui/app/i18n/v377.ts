@@ -11,8 +11,8 @@ export const v377Strings = {
   'setup.eyebrow': { en: 'Preparing the PoC', 'pt-BR': 'Preparando a PoC' },
   'setup.title': { en: 'Let’s set up this PoC before telling its story', 'pt-BR': 'Vamos preparar esta PoC antes de contar a história' },
   'setup.lead': {
-    en: 'A few details make every page speak about this customer: their name and logo on the reports, what the PoC covers, its dates and what was agreed. The app opens in full once five of the seven steps are saved — Settings and the PoC Builder are open meanwhile.',
-    'pt-BR': 'Alguns dados fazem cada página falar deste cliente: o nome e o logo nos relatórios, o que a PoC cobre, as datas e o que foi combinado. O app abre por completo quando cinco das sete etapas estiverem salvas — Configurações e o PoC Builder ficam abertos enquanto isso.',
+    en: 'A few details make every page speak about this customer: their name and logo on the reports, what the PoC covers, its dates and what was agreed. The app opens in full once enough steps are saved (the count is just below) — Settings and the PoC Builder are open meanwhile.',
+    'pt-BR': 'Alguns dados fazem cada página falar deste cliente: o nome e o logo nos relatórios, o que a PoC cobre, as datas e o que foi combinado. O app abre por completo quando etapas suficientes estiverem salvas (a contagem está logo abaixo) — Configurações e o PoC Builder ficam abertos enquanto isso.',
   },
   'setup.progressName': { en: 'Steps saved', 'pt-BR': 'Etapas salvas' },
   'setup.progress': { en: '{done} of {total} steps', 'pt-BR': '{done} de {total} etapas' },

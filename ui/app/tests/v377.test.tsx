@@ -47,7 +47,7 @@ describe('the first-run wizard', () => {
     expect(requiredSteps(5)).toBe(4);
     const saved = { customerName: 'Acme', customerLogoDataUrl: null, pocDescription: '', scopeDescription: 'x', startDate: '2026-11-01', endDate: '2026-12-01', criteria: 0, dashboards: 0, ratePerHour: null };
     const se = readinessSteps(saved, { canManageAccess: true, commercialVisible: true });
-    expect(se.map((step) => step.key)).toEqual(['customer', 'logo', 'description', 'dates', 'criteria', 'dashboard', 'rate']);
+    expect(se.map((step) => step.key)).toEqual(['customer', 'logo', 'description', 'dates', 'criteria', 'dashboard', 'serviceUser', 'rate']);
     expect(se.filter((step) => step.done)).toHaveLength(3);
     expect(readinessSteps(saved, { canManageAccess: false, commercialVisible: false })).toHaveLength(5);
   });
@@ -175,7 +175,7 @@ describe('AI Observability', () => {
 describe('What’s new', () => {
   it('keeps 3.7.7 among the ten', () => {
     // 3.7.8: newer releases come first.
-    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i119')).toBe(true);
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i119')).toBe(false); // 3.8.7: left the ten
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i119').en).toMatch(/^3\.7\.7 — /);
   });

@@ -2,7 +2,7 @@
 export const es_v377: Readonly<Record<string, string>> = {
   "setup.eyebrow": "Preparando la PoC",
   "setup.title": "Preparemos esta PoC antes de contar su historia",
-  "setup.lead": "Unos pocos datos hacen que cada página hable de este cliente: su nombre y logo en los informes, lo que cubre la PoC, las fechas y lo acordado. La app se abre por completo cuando cinco de los siete pasos están guardados; Configuración y el PoC Builder permanecen abiertos mientras tanto.",
+  "setup.lead": "Unos pocos datos hacen que cada página hable de este cliente: su nombre y logo en los informes, lo que cubre la PoC, las fechas y lo acordado. La app se abre por completo cuando hay suficientes pasos guardados (el conteo está justo debajo); Configuración y el PoC Builder permanecen abiertos mientras tanto.",
   "setup.progressName": "Pasos guardados",
   "setup.progress": "{done} de {total} pasos",
   "setup.missing": "— faltan {missing} para llegar a los {required} que abren toda la app.",

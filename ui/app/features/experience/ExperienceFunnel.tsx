@@ -10,6 +10,7 @@ import { useSummaryFact } from '../../hooks/useSummaryFact';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import { experienceFunnel, type FunnelStep } from '../../models/experienceFunnel';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * 3.6.2 — the Experience funnel (the v5 proposal, approved on 2026-11-21): the real users' actions in the window, the
@@ -57,7 +58,7 @@ const FunnelRows = ({ rows, testId }: { rows: readonly Row[]; testId: string }) 
             <span className="pvs-funnel__fill" style={{ width: `${Math.max(0.6, Math.min(100, row.share)).toFixed(2)}%`, background: row.color }} />
           </span>
           <span className="pvs-funnel__count">{formatNumber(row.count)}</span>
-          <span className="pvs-funnel__share">{`${formatNumber(Math.round(row.share * 10) / 10)} %`}</span>
+          <span className="pvs-funnel__share">{`${formatNumber(truncPct(row.share * 10) / 10)} %`}</span>
         </li>
       ))}
     </ol>
@@ -132,7 +133,7 @@ export const ExperienceFunnel = () => {
               app: worst.name.length > 48 ? `${worst.name.slice(0, 47)}…` : worst.name,
               count: formatNumber(worst.frustrated),
               actions: formatNumber(worst.actions),
-              pct: formatNumber(Math.round(worst.frustratedShare * 10) / 10),
+              pct: formatNumber(truncPct(worst.frustratedShare * 10) / 10),
             })}
           </Text>
         )}

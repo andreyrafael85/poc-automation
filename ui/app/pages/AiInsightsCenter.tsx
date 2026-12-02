@@ -23,6 +23,7 @@ import { ProblemCalendarPanel, ProblemRingsPanel } from '../features/cockpit/aiP
 import { ProblemConsole } from '../features/cockpit/ProblemConsole';
 import { StatusRows } from '../features/cockpit/StatusRows';
 import { ProblemArrivals, ProblemMix } from '../features/cockpit/panels';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * AI Insights Center.
@@ -90,7 +91,7 @@ export const AiInsightsCenter = () => {
     { key: 'impact', labelKey: 'ai.lens.impact.label', findingKey: 'ai.lens.impact.finding', source: summary, calcKey: 'ai.lens.impact.calc', value: ok ? open : null, unitKey: 'ai.unit.problems' },
     { key: 'risk', labelKey: 'ai.lens.risk.label', findingKey: 'ai.lens.risk.finding', source: recurrentTotal, calcKey: 'ai.lens.risk.calc', value: patterns, unitKey: 'ai.unit.patterns' },
     { key: 'savings', labelKey: 'ai.lens.savings.label', findingKey: 'ai.lens.savings.finding', source: recurrentTotal, calcKey: 'ai.lens.savings.calc', value: automationCandidates, unitKey: 'ai.unit.patterns' },
-    { key: 'reliability', labelKey: 'ai.lens.reliability.label', findingKey: 'ai.lens.reliability.finding', source: summary, calcKey: 'ai.lens.reliability.calc', value: closurePct === null ? null : Math.round(closurePct), unitKey: 'ai.unit.percent' },
+    { key: 'reliability', labelKey: 'ai.lens.reliability.label', findingKey: 'ai.lens.reliability.finding', source: summary, calcKey: 'ai.lens.reliability.calc', value: closurePct === null ? null : truncPct(closurePct), unitKey: 'ai.unit.percent' },
     { key: 'performance', labelKey: 'ai.lens.performance.label', findingKey: 'ai.lens.performance.finding', source: summary, calcKey: 'ai.lens.performance.calc', value: ok ? performance : null, unitKey: 'ai.unit.problems' },
     {
       key: 'security',
@@ -124,7 +125,7 @@ export const AiInsightsCenter = () => {
     assist.push({ key: 'assist.s.category', params: { category: dominantCategory } });
   }
   if (closurePct !== null) {
-    assist.push({ key: 'assist.s.closure', params: { pct: Math.round(closurePct) } });
+    assist.push({ key: 'assist.s.closure', params: { pct: truncPct(closurePct) } });
   }
   if (ok && open > 0) {
     assist.push({ key: 'assist.s.active', params: { count: formatNumber(open) } });

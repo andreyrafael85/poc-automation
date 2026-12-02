@@ -117,6 +117,46 @@ Runtime
   --report NAME        report file name without extension      (default report / report-states / report-i18n)
 `;
 
+/** 3.8.6 (v8.7): each kit lives under its Dynatrace feature in the side menu. */
+const KIT_FEATURE = {
+  notebook: 'documents',
+  launchpad: 'documents',
+  slos: 'slos',
+  guardians: 'guardian',
+  detectors: 'anomaly',
+  triage: 'workflows',
+  weekly: 'workflows',
+  capacity: 'workflows',
+  tokens: 'workflows',
+  browser: 'synthetic',
+  http: 'synthetic',
+  pipeline: 'openpipeline',
+};
+/** 3.8.5 (v7): the PoC Builder's kits open in a side panel; since 3.8.6 from the feature menu (the first argument is kept for the callers).
+ * 3.8.7 (v9): the feature is a pill on top and the kit a page of its own; its "Back" button keeps the id `builder-sheet-close`. */
+async function openKit(page, _mission, key) {
+  // Wait for the page to settle (the menu is drawn once the plan is read) before the first click.
+  await page.getByTestId('builder-menu').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(500);
+  // Under the load of a full run the page may still be settling; the buttons are plain onClick buttons, so the click is
+  // dispatched to them directly (the same handler a pointer click reaches).
+  await page.getByTestId(`builder-feature-${KIT_FEATURE[key] ?? 'dashboards'}`).dispatchEvent('click', undefined, { timeout: 15000 });
+  await page.getByTestId(`builder-open-${key}`).dispatchEvent('click', undefined, { timeout: 15000 });
+  await page.getByTestId('builder-sheet-close').waitFor({ timeout: 8000 });
+}
+async function closeKit(page) {
+  // A kit's own confirmation may still be open: Escape closes it first (nothing is created).
+  if ((await page.getByRole('dialog').count()) > 1) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
+  const close = page.getByTestId('builder-sheet-close');
+  if ((await close.count()) > 0) await close.first().click({ timeout: 8000 }).catch(() => page.keyboard.press('Escape'));
+  // The side panel fades out; wait until it has left before the next click.
+  await close.first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => page.keyboard.press('Escape'));
+  await page.waitForTimeout(400);
+}
+
 function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i += 1) {
@@ -167,6 +207,42 @@ const brandFontsAvailable = fs.existsSync(BRAND_FONTS);
 const APP_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" rx="4" fill="#3d3d47"/><text x="10" y="14" font-size="9" font-family="sans-serif" fill="#fff" text-anchor="middle">Po</text></svg>';
 async function serveAppIcon(context) {
   await context.route(/\/platform\/app-engine\/registry\/v1\/app-icons\//, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: APP_ICON_SVG }));
+  // 3.8.2: the anomaly kit asks the settings service, on opening, whether the saved service user would be accepted
+  // (`validateOnly`, nothing written). Offline that request answered 404 (a console error); the harness answers as the
+  // platform does when it accepts the actor.
+  await context.route(/\/platform\/classic\/environment-api\/v2\/settings\/objects\?validateOnly=true/, (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ status: 200, contentType: 'application/json', body: '[{"code":200}]' }) : route.fallback(),
+  );
+  // 3.8.3: the service users the person may use (the IAM service), by name — two made-up ones; and the tenant's anomaly
+  // detectors (none), which Settings reads to say which service user already runs detectors.
+  await context.route(/\/platform\/iam\/v1\/organizational-levels\/environment\/[^/]+\/service-users/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        totalCount: 2,
+        results: [
+          { uid: '00000000-1111-4222-8333-444455556666', email: '00000000-1111-4222-8333-444455556666@service.sso.dynatrace.com', name: 'poc-automation-detectors' },
+          { uid: '00000000-2222-4333-8444-555566667777', email: '00000000-2222-4333-8444-555566667777@service.sso.dynatrace.com', name: 'observability-bot' },
+        ],
+      }),
+    }),
+  );
+  await context.route(/\/platform\/classic\/environment-api\/v2\/settings\/objects\?schemaIds=builtin%3Adavis\.anomaly-detectors/, (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: '{"items":[],"totalCount":0}' }) : route.fallback(),
+  );
+  // 3.8.5 (F-12): the alerting profiles (two, as on a lab) and the problem notifications (none), and the SLO list.
+  await context.route(/\/platform\/classic\/environment-api\/v2\/settings\/objects\?schemaIds=builtin%3Aalerting\.profile/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ value: { name: 'Default', severityRules: [{}, {}, {}], eventFilters: [] } }, { value: { name: 'Host or monitoring unavailable', severityRules: [], eventFilters: [{}] } }], totalCount: 2 }) }),
+  );
+  await context.route(/\/platform\/classic\/environment-api\/v2\/settings\/objects\?schemaIds=builtin%3Aproblem\.notifications/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"items":[],"totalCount":0}' }),
+  );
+  await context.route(/\/platform\/slo\/v1\/slos/, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ slos: [{ id: 'slo-harness-1', name: 'Checkout availability' }, { id: 'slo-harness-2', name: 'Payments performance' }], totalCount: 2 }) })
+      : route.fallback(),
+  );
 }
 
 async function serveBrandFonts(context) {
@@ -908,7 +984,7 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         await page.getByTestId('setup-next').click({ timeout: 8000 });
         const banner = await page.getByTestId('setup-banner').waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
         const onSettings = /\/settings/.test(page.url());
-        return { ok: steps === 7 && /0/.test(progress) && banner && onSettings, note: `steps: ${steps}; progress: "${progress.slice(0, 40)}"; next opens Settings with the banner: ${banner && onSettings}` };
+        return { ok: steps === 8 && /0/.test(progress) && banner && onSettings, note: `steps: ${steps}; progress: "${progress.slice(0, 40)}"; next opens Settings with the banner: ${banner && onSettings}` };
       },
     },
     // ---- 3.7.6: the OpenPipeline kit with its pipeline created — the check line, the sources and the route's confirmation ----
@@ -917,8 +993,9 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'built' },
       run: async (page) => {
-        await builderTab(page, 'OpenPipeline').click({ timeout: 8000 });
+        await openKit(page, 'organize', 'pipeline');
         await page.getByTestId('builder-op-route').waitFor({ timeout: 15000 });
+        await page.locator('[data-testid^="builder-op-src-"]').first().waitFor({ timeout: 15000 }).catch(() => undefined);
         const check = (await page.getByTestId('builder-op-check').textContent({ timeout: 15000 })) ?? '';
         const sources = await page.locator('[data-testid^="builder-op-src-"]').count();
         await page.locator('[data-testid="builder-op-src-1"] input, [data-testid="builder-op-src-1"]').first().click({ timeout: 8000 });
@@ -1005,21 +1082,194 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         return { ok: columns >= 2 && cards > 0 && rows > 0, note: `columns: ${columns}; cards: ${cards}; affected rows: ${rows}` };
       },
     },
+    // ---- 3.8.5 (v7-A): Settings as a preparation rail — the steps, the customer preview, the save bar, a step switch ----
+    {
+      name: 'settings-v7',
+      route: '/settings',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('settings-ready').waitFor({ timeout: 15000 });
+        // 3.8.7 (v9): the pill menu — the overview, the five steps and the tools —, and the overview's step cards.
+        const steps = await page.locator('[data-testid^="settings-step-"]').count();
+        const cards = await page.locator('[data-testid^="settings-card-"]').count();
+        await page.getByTestId('settings-card-customer').click({ timeout: 8000 });
+        const preview = await page.getByTestId('settings-preview').count();
+        const swatches = await page.locator('[data-testid^="settings-brand-"]').count();
+        await page.getByTestId('settings-step-automation').click({ timeout: 8000 });
+        const su = await page.getByTestId('settings-service-user').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+        await page.getByTestId('settings-step-tools').click({ timeout: 8000 });
+        await page.getByTestId('settings-step-budget').click({ timeout: 8000 });
+        const budget = await page.getByTestId('settings-budget').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+        await page.getByTestId('settings-step-customer').click({ timeout: 8000 });
+        await page.getByTestId('settings-brand-orange').click({ timeout: 8000 });
+        const dirty = (await page.getByTestId('settings-savebar').getAttribute('data-dirty')) === 'true';
+        await page.getByTestId('settings-discard').click({ timeout: 8000 });
+        const ok = steps >= 7 && cards >= 7 && preview === 1 && swatches >= 10 && su && budget && dirty;
+        return { ok, note: `menu pills: ${steps}; overview cards: ${cards}; preview: ${preview}; swatches: ${swatches}; automation step: ${su}; budget: ${budget}; save bar dirty after a change: ${dirty}; discarded` };
+      },
+    },
+    // ---- 3.8.7 (v9): the PoC Builder's feature page as a list, a search, and a kit on a page of its own (nothing created) ----
+    {
+      name: 'builder-v9-pages',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 15000 });
+        await page.getByTestId('builder-page-dashboards').waitFor({ timeout: 8000 });
+        await page.getByTestId('builder-view').getByText('List').first().click({ timeout: 8000 });
+        const rows = await page.getByTestId('builder-list').locator('tbody tr').count();
+        await page.getByTestId('builder-search').locator('input').fill('Kubernetes', { timeout: 8000 });
+        const found = await page.getByTestId('builder-list').locator('tbody tr').count();
+        await page.getByTestId('builder-row-open-kubernetes').click({ timeout: 8000 });
+        const kitPage = (await page.getByTestId('builder-kit-page').getAttribute('data-kit', { timeout: 8000 })) ?? '';
+        const about = await page.getByTestId('builder-kit-about').count();
+        const crumbs = (await page.getByTestId('v9-crumbs').textContent()) ?? '';
+        const sheet = await page.getByTestId('builder-sheet').count();
+        return { ok: rows === 10 && found === 1 && kitPage === 'dash-kubernetes' && about === 1 && sheet === 0 && /Dashboards/.test(crumbs), note: `list rows: ${rows}; search "Kubernetes": ${found}; kit page: ${kitPage}; about: ${about}; crumbs "${crumbs}"; side panel: ${sheet}; nothing created` };
+      },
+    },
+    // ---- 3.8.8 (the owner's validation of 3.8.7: the cards covered the row below): Dashboards as cards, none overlapping ----
+    {
+      name: 'builder-v9-cards',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 15000 });
+        await page.getByTestId('builder-page-dashboards').waitFor({ timeout: 8000 });
+        const boxes = await page.locator('.pvs-v9-cards > li').evaluateAll((items) =>
+          items.map((li) => {
+            const card = li.querySelector('.pvs-v9-card');
+            const a = li.getBoundingClientRect();
+            const b = card ? card.getBoundingClientRect() : a;
+            return { top: a.top, bottom: a.bottom, cardBottom: b.bottom, left: a.left };
+          }),
+        );
+        // A card never reaches past its own list item, and no item starts above the end of the one above it.
+        const spills = boxes.filter((box) => box.cardBottom > box.bottom + 0.5).length;
+        let overlaps = 0;
+        for (const a of boxes) for (const b of boxes) if (a !== b && Math.abs(a.left - b.left) < 2 && b.top > a.top && b.top < a.bottom - 0.5) overlaps += 1;
+        return { ok: boxes.length === 10 && spills === 0 && overlaps === 0, note: `cards: ${boxes.length}; spilling past their row: ${spills}; overlapping: ${overlaps}` };
+      },
+    },
+    // ---- 3.8.7 (v9): Settings' tools on a page of their own, and a step's bar to the next step ----
+    {
+      name: 'settings-v9-tools',
+      route: '/settings',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('settings-overview').waitFor({ timeout: 15000 });
+        await page.getByTestId('settings-step-tools').click({ timeout: 8000 });
+        const tools = await page.getByTestId('settings-tools').locator('li').count();
+        await page.getByTestId('settings-step-assumptions').click({ timeout: 8000 });
+        const back = (await page.getByTestId('settings-prev').textContent({ timeout: 8000 })) ?? '';
+        await page.getByTestId('settings-step-plan').click({ timeout: 8000 });
+        const next = (await page.getByTestId('settings-next').textContent({ timeout: 8000 })) ?? '';
+        return { ok: tools >= 2 && /Tools/.test(back) && /→/.test(next), note: `tools: ${tools}; back: "${back}"; next: "${next}"` };
+      },
+    },
+    // ---- 3.8.6 (v8.7): the road of the PoC — at most ten milestones, the kick-off first ----
+    {
+      name: 'timeline-road',
+      route: '/timeline',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        const road = page.getByTestId('poc-road');
+        const shown = await road.waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+        const cards = shown ? await road.locator('[data-testid^="poc-road-card-"]').count() : 0;
+        const first = shown ? ((await road.locator('[data-testid^="poc-road-card-"]').first().getAttribute('data-kind')) ?? '') : '';
+        const day = shown ? ((await page.getByTestId('poc-road-day').textContent()) ?? '') : '';
+        if (shown) await road.scrollIntoViewIfNeeded();
+        return { ok: shown && cards >= 1 && cards <= 10 && first === 'kickoff' && /\d/.test(day), note: `cards: ${cards}; first: ${first}; "${day}"` };
+      },
+    },
+    // ---- 3.8.5 (v7-B): the PoC Builder's starter pack — the dashboards not created yet, one confirmation (nothing created) ----
+    {
+      name: 'builder-v7-pack',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        // 3.8.7 (v9): the Builder opens on its overview; the starter pack is on the Dashboards page.
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 15000 });
+        await page.getByTestId('builder-pack').waitFor({ timeout: 15000 });
+        const label = (await page.getByTestId('builder-pack-create').textContent({ timeout: 8000 })) ?? '';
+        await page.getByTestId('builder-pack-create').click({ timeout: 8000 });
+        const confirm = await page.getByTestId('builder-pack-go').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+        const items = await page.getByTestId('builder-pack-confirm').locator('li').count();
+        await page.getByTestId('builder-pack-confirm').getByRole('button', { name: 'Cancel' }).click({ timeout: 8000 }).catch(() => undefined);
+        await page.getByTestId('builder-feature-inventory').click({ timeout: 8000 });
+        // The seeded PoC has created nothing yet: the inventory says so (a created item would draw the timeline).
+        const timeline = (await page.getByTestId('builder-ledger').count()) + (await page.getByText('Nothing created yet', { exact: false }).count());
+        return { ok: /\d/.test(label) && confirm && items >= 1 && timeline === 1, note: `pack: "${label}"; confirmation items: ${items}; inventory timeline: ${timeline}; nothing created` };
+      },
+    },
+    // ---- 3.8.5: Licensing → App consumption — what the app read (layer 3), the economy mode (layer 2) ----
+    {
+      name: 'consumption-layers',
+      route: '/licensing',
+      url: { state: 'priced' },
+      run: async (page) => {
+        await page.waitForTimeout(1500);
+        await page.getByRole('tab', { name: 'App consumption' }).click({ timeout: 8000 });
+        await page.getByTestId('consumption-real-total').waitFor({ timeout: 15000 });
+        const total = (await page.getByTestId('consumption-real-total').textContent()) ?? '';
+        // 3.8.8: the heaviest queries arrive a moment after the total under the full run's load; wait for the third row.
+        await page.locator('[data-testid="consumption-real-top"] tbody tr').nth(2).waitFor({ timeout: 15000 }).catch(() => undefined);
+        const top = await page.locator('[data-testid="consumption-real-top"] tbody tr').count();
+        const economy = await page.getByTestId('consumption-economy').count();
+        await page.getByTestId('consumption-real').scrollIntoViewIfNeeded();
+        return { ok: /GiB/.test(total) && top === 3 && economy === 1, note: `read on demand: ${total}; heaviest queries: ${top}; economy panel: ${economy}` };
+      },
+    },
+    // ---- 3.8.5: Coverage → What is mapped — OneAgent versions (F-03), coverage by group (F-04), SPOF candidates (F-05) ----
+    {
+      name: 'coverage-gaps',
+      route: '/infrastructure',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        // 3.9.1: under Infrastructure → Inventory (the Coverage page's "What is mapped" tab left).
+        await page.getByRole('tab', { name: 'Host inventory' }).click({ timeout: 8000 });
+        await page.getByTestId('cov-oneagent-summary').waitFor({ timeout: 15000 });
+        const summary = (await page.getByTestId('cov-oneagent-summary').textContent()) ?? '';
+        const groups = await page.locator('[data-testid="cov-groups"] tbody tr').count();
+        const spof = await page.locator('[data-testid="cov-spof"] tbody tr').count();
+        await page.getByTestId('cov-oneagent').scrollIntoViewIfNeeded();
+        return { ok: /9 of 62/.test(summary) && groups === 4 && spof === 3, note: `"${summary}"; groups: ${groups}; SPOF candidates: ${spof}` };
+      },
+    },
+    // ---- 3.8.5: the app in Spanish — the menu, Settings' rail and the PoC Builder's objectives ----
+    {
+      name: 'locale-es',
+      route: '/builder?locale=es',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('builder-feature-dashboards').waitFor({ timeout: 15000 });
+        const mission = (await page.getByTestId('builder-feature-anomaly').textContent()) ?? '';
+        // On a phone the menu is folded, so the link is counted in the DOM, not by its visibility.
+        const nav = (await page.locator('body').innerText()).includes('Configuración') ? 'Configuración' : '';
+        const detect = (await page.getByTestId('builder-feature-inventory').textContent()) ?? '';
+        return { ok: /Detección de anomalías/.test(mission) && /Inventario y limpieza/.test(detect) && /Configuración/.test(nav), note: `features: "${mission}", "${detect}"; menu says "Configuración": ${/Configuración/.test(nav)}` };
+      },
+    },
     // ---- 3.6.6: the PoC builder — the four dashboards as cards; one card's details open below the grid (nothing created) ----
     {
       name: 'builder-dashboards',
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
-        // Next release: the dashboards are a tab of their own ("N · Dashboards (8)"), no longer the first one shown.
-        await page.getByRole('tab', { name: /Dashboards/ }).click({ timeout: 8000 });
+        // 3.8.7 (v9): the overview first — its six figures, the next steps and the logo —, then the Dashboards page.
+        await page.getByTestId('builder-summary').waitFor({ timeout: 15000 });
+        const figures = await page.getByTestId('builder-summary').locator('li').count();
+        const logo = await page.getByTestId('builder-logo').locator('img').count();
+        const path = (await page.getByTestId('builder-next').count()) + (await page.locator('[data-testid^="builder-feature-"]').count()) - 1;
+        await page.getByTestId('builder-feature-dashboards').click({ timeout: 8000 });
+        await page.getByTestId('builder-page-dashboards').waitFor({ timeout: 8000 });
         const kits = await page.locator('[data-testid^="builder-kit-"]').count();
+        const pack = await page.getByTestId('builder-pack').count();
         await page.getByTestId('builder-details-infra').click({ timeout: 8000 });
         const create = await page.getByTestId('dash3-create-infra').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-        const logo = await page.getByTestId('builder-logo').locator('img').count();
         await page.getByTestId('dash3-create-infra').scrollIntoViewIfNeeded().catch(() => undefined);
-        // 3.7.3: eight dashboard cards (Kubernetes and Databases joined).
-        return { ok: kits === 8 && create && logo === 1, note: `kits: ${kits}; details open: ${create}; logo preview: ${logo}` };
+        // 3.8.6: ten dashboard cards (Cloud in place of Capacity) under Dashboards; the next step and nine features.
+        return { ok: kits === 10 && create && logo === 1 && path === 10 && pack === 1 && figures === 6, note: `overview figures: ${figures}; kits under Dashboards: ${kits}; next steps + features: ${path}; starter pack: ${pack}; kit page open: ${create}; logo preview: ${logo}` };
       },
     },
     // ---- 3.6.9: the PoC Builder's SLO and workflow kits — their tabs, the services offered, the confirmations ----
@@ -1029,25 +1279,95 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
-        await builderTab(page, 'SLOs').click({ timeout: 8000 });
+        await openKit(page, 'measure', 'slos');
         await page.getByTestId('builder-slo-kit').waitFor({ timeout: 8000 });
+        await page.locator('[data-testid^="builder-slo-svc-"]').first().waitFor({ timeout: 15000 }).catch(() => undefined);
         const services = await page.locator('[data-testid^="builder-slo-svc-"]').count();
         await page.getByTestId('builder-slo-create').click({ timeout: 8000 });
         const sloConfirm = await page.getByTestId('builder-slo-confirm').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         const fleet = await page.locator('[data-testid^="builder-slo-fleet-"]').count();
-        await builderTab(page, 'Workflows').click({ timeout: 8000 });
+        await closeKit(page);
+        await openKit(page, 'detect', 'triage');
         await page.getByTestId('builder-wf-kit').waitFor({ timeout: 8000 });
         const wfOpen = await page.getByTestId('builder-wf-open').count();
         const wfDownload = await page.getByTestId('builder-wf-download').count();
+        await closeKit(page);
+        await openKit(page, 'detect', 'weekly');
         const weekly = await page.getByTestId('builder-weekly-kit').count();
         const weeklyOpen = await page.getByTestId('builder-weekly-open').count();
-        await builderTab(page, 'Synthetic').click({ timeout: 8000 });
+        await closeKit(page);
+        await openKit(page, 'detect', 'capacity');
+        // 3.8.2: the predictive-capacity kit — four forecasts, each opened in Workflows or downloaded.
+        const capacity = await page.locator('[data-testid^="builder-capacity-open-"]').count();
+        await closeKit(page);
+        await openKit(page, 'detect', 'tokens');
+        // 3.8.3: the token security agent, opened in Workflows or downloaded.
+        const tokens = await page.getByTestId('builder-token-open').count();
+        await closeKit(page);
+        await openKit(page, 'test', 'http');
         // The harness answers no synthetic location, so the kit says so.
         const monitors = await page.getByTestId('builder-monitor-kit').waitFor({ timeout: 8000 }).then(() => 1).catch(() => 0);
         // 3.7.8: the browser monitors kit sits first in the tab, beside the HTTP one.
+        await closeKit(page);
+        await openKit(page, 'test', 'browser');
         const browsers = await page.getByTestId('builder-browser-kit').waitFor({ timeout: 8000 }).then(() => 1).catch(() => 0);
-        const ok = services > 0 && sloConfirm && fleet === 3 && wfOpen === 1 && wfDownload === 1 && weekly === 1 && weeklyOpen === 1 && monitors === 1 && browsers === 1;
-        return { ok, note: `services offered: ${services}; fleet SLOs: ${fleet}; SLO confirmation: ${sloConfirm}; triage workflow (open/download): ${wfOpen}/${wfDownload}; weekly summary: ${weekly}; HTTP / browser monitor kits: ${monitors}/${browsers}; nothing created` };
+        const ok = services > 0 && sloConfirm && fleet === 3 && wfOpen === 1 && wfDownload === 1 && weekly === 1 && weeklyOpen === 1 && capacity === 4 && tokens === 1 && monitors === 1 && browsers === 1;
+        return { ok, note: `services offered: ${services}; fleet SLOs: ${fleet}; SLO confirmation: ${sloConfirm}; triage workflow (open/download): ${wfOpen}/${wfDownload}; weekly summary: ${weekly}; capacity workflows: ${capacity}; token agent: ${tokens}; HTTP / browser monitor kits: ${monitors}/${browsers}; nothing created` };
+      },
+    },
+    // ---- 3.8.3: the PoC Builder's Guardian tab — five Site Reliability Guardians and the validation workflow, nothing created ----
+    {
+      name: 'builder-guardian',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await openKit(page, 'measure', 'guardians');
+        const kit = page.getByTestId('builder-guardian-kit');
+        await kit.waitFor({ timeout: 8000 });
+        const cards = await page.locator('[data-testid^="builder-guardian-pick-"]').count();
+        const create = (await page.getByTestId('builder-guardian-create').textContent({ timeout: 8000 })) ?? '';
+        await page.getByTestId('builder-guardian-create').click({ timeout: 8000 });
+        const confirm = await page.getByTestId('builder-guardian-confirm').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+        // Nothing was created in the harness, so the validation workflow waits for the guardians.
+        const wfWaits = await page.getByTestId('builder-guardian-wf-open').isDisabled();
+        await page.getByTestId('builder-guardian-confirm').getByRole('button', { name: 'Cancel' }).click({ timeout: 8000 }).catch(() => undefined);
+        await kit.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+        const ok = cards === 5 && /\d/.test(create) && confirm && wfWaits;
+        return { ok, note: `guardians offered: ${cards}; create: "${create}"; confirmation: ${confirm}; validation workflow waits for the guardians: ${wfWaits}; nothing created` };
+      },
+    },
+    // ---- 3.8.3: the PoC Builder's token security agent (the Workflows tab) — handed to Workflows, nothing created ----
+    {
+      name: 'builder-token',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await openKit(page, 'detect', 'tokens');
+        const kit = page.getByTestId('builder-token-kit');
+        await kit.waitFor({ timeout: 8000 });
+        await kit.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+        const open = await page.getByTestId('builder-token-open').isEnabled();
+        const download = await page.getByTestId('builder-token-download').count();
+        const ok = open && download === 1;
+        return { ok, note: `open enabled with the SE's e-mail: ${open}; download: ${download}; nothing created` };
+      },
+    },
+    // ---- 3.8.2: the PoC Builder's predictive-capacity kit (the Workflows tab) — four forecasts, nothing created ----
+    {
+      name: 'builder-capacity',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await openKit(page, 'detect', 'capacity');
+        const kit = page.getByTestId('builder-capacity-kit');
+        await kit.waitFor({ timeout: 8000 });
+        await kit.scrollIntoViewIfNeeded();
+        const kinds = await page.locator('[data-testid^="builder-capacity-open-"]').count();
+        const downloads = await page.locator('[data-testid^="builder-capacity-download-"]').count();
+        const enabled = await page.getByTestId('builder-capacity-open-disk').isEnabled();
+        const events = await page.getByTestId('builder-capacity-events').count();
+        const ok = kinds === 4 && downloads === 4 && enabled && events === 1;
+        return { ok, note: `forecasts: ${kinds} (download: ${downloads}); open enabled with the SE's e-mail: ${enabled}; event option: ${events}; nothing created` };
       },
     },
     // ---- 3.7.4: the PoC Builder's OpenPipeline and anomaly detection kits — their tabs and the confirmations ----
@@ -1056,20 +1376,62 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
-        await builderTab(page, 'OpenPipeline').click({ timeout: 8000 });
+        await openKit(page, 'organize', 'pipeline');
         await page.getByTestId('builder-openpipeline-kit').waitFor({ timeout: 8000 });
+        await page.waitForFunction(() => /%/.test(document.querySelector('[data-testid="builder-op-preview"]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
         const preview = (await page.getByTestId('builder-op-preview').textContent({ timeout: 8000 })) ?? '';
         await page.getByTestId('builder-op-create').click({ timeout: 8000 });
         const opConfirm = await page.getByTestId('builder-op-confirm').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-        await builderTab(page, 'Anomaly detection').click({ timeout: 8000 });
+        await closeKit(page);
+        await openKit(page, 'detect', 'detectors');
         await page.getByTestId('builder-anomaly-kit').waitFor({ timeout: 8000 });
+        await page.locator('[data-testid^="builder-ad-svc-"]').first().waitFor({ timeout: 15000 }).catch(() => undefined);
         const services = await page.locator('[data-testid^="builder-ad-svc-"]').count();
         const signals = await page.locator('[data-testid^="builder-ad-kind-"]').count();
         // 3.7.8: one button per signal opens the Anomaly Detection app (an intent); nothing is clicked, nothing is created.
         const adButtons = await page.locator('[data-testid^="builder-ad-open-"]').count();
+        // 3.8.0: the service user that runs the detectors, one detector per service, and the create button (waits for an actor).
+        const actor = await page.getByTestId('builder-ad-actor').count();
+        await page.getByTestId('builder-ad-per-service').click({ timeout: 8000 });
+        const scope = (await page.getByTestId('builder-ad-scope').textContent({ timeout: 8000 })) ?? '';
+        const create = (await page.getByTestId('builder-ad-create').textContent({ timeout: 8000 })) ?? '';
+        // 3.8.1: the service user comes from Settings (the seeded PoC has one); the kit shows it and can re-check it.
+        // 3.8.2: it asks the platform on opening and shows a badge; the harness answers the check as the platform does when it
+        // accepts the service user, so the badge reads "Ready" and the create button is enabled (nothing is clicked).
+        const saved = await page.getByTestId('builder-ad-actor-saved').count();
+        const toSettings = await page.getByTestId('builder-ad-actor-settings').count();
+        await page.getByTestId('builder-ad-actor-badge').waitFor({ timeout: 8000 });
+        const badge = (await page.getByTestId('builder-ad-actor-badge').getAttribute('data-state')) ?? '';
+        await page.locator('[data-testid="builder-ad-actor-badge"][data-state="ok"]').waitFor({ timeout: 8000 }).catch(() => undefined);
+        const badgeNow = (await page.getByTestId('builder-ad-actor-badge').getAttribute('data-state')) ?? badge;
+        const waits = await page.getByTestId('builder-ad-create').isDisabled();
+        const ready = !waits && badgeNow === 'ok';
         await page.getByTestId('builder-ad-how').scrollIntoViewIfNeeded();
-        const ok = /86\.7%/.test(preview) && opConfirm && services > 0 && signals === 3 && adButtons === 3;
-        return { ok, note: `preview: "${preview.slice(0, 60)}…"; pipeline confirmation: ${opConfirm}; services: ${services}; signals: ${signals}; detector buttons: ${adButtons}; nothing created` };
+        const ok = /86\.7%/.test(preview) && opConfirm && services > 0 && signals === 3 && adButtons === 3 && actor === 1 && /\b9\b/.test(create) && ready && saved === 1 && toSettings === 1;
+        return { ok, note: `preview: "${preview.slice(0, 60)}…"; pipeline confirmation: ${opConfirm}; services: ${services}; signals: ${signals}; detector buttons: ${adButtons}; per service: "${scope.slice(0, 70)}"; create: "${create}" (service user from Settings: ${saved === 1}; badge: ${badgeNow}; create enabled once "Ready": ${!waits}); nothing created` };
+      },
+    },
+    // ---- 3.8.1: Settings → PoC plan — the service user that runs the detectors, the account and its link ----
+    {
+      name: 'settings-service-user',
+      route: '/settings?tab=automation',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByTestId('settings-service-user').waitFor({ timeout: 8000 });
+        await page.getByTestId('settings-service-user').scrollIntoViewIfNeeded();
+        const saved = (await page.getByTestId('su-saved').textContent({ timeout: 8000 })) ?? '';
+        const before = (await page.getByTestId('su-link').getAttribute('href')) ?? '';
+        const field = page.getByTestId('su-account');
+        const tag = await field.evaluate((element) => element.tagName);
+        await (tag === 'INPUT' ? field : field.locator('input')).fill('00000000-0000-4000-8000-0000000000aa');
+        await page.getByTestId('su-account-save').click({ timeout: 8000 });
+        const after = (await page.getByTestId('su-link').getAttribute('href')) ?? '';
+        const input = await page.getByTestId('builder-ad-actor-input').count();
+        // 3.8.3: the service users offered by name, and the least policy to paste.
+        const named = await page.getByRole('button', { name: /observability-bot/ }).count();
+        const policy = ((await page.getByTestId('su-policy').textContent({ timeout: 8000 }).catch(() => '')) ?? '').includes('davis:analyzers:execute');
+        const ok = /poc-automation-detectors \(00000000-1111/.test(saved) && before === 'https://myaccount.dynatrace.com/' && /service-user-management\?account-uuid=00000000-0000-4000-8000-0000000000aa/.test(after) && input === 1 && named === 1 && policy;
+        return { ok, note: `saved: "${saved.slice(0, 80)}"; offered by name: ${named}; policy: ${policy}; link before: ${before}; after the account: ${after.slice(0, 90)}; nothing written to the tenant` };
       },
     },
     // ---- 3.6.7: the PoC Builder's notebook and launchpad kits — their tab, and the confirmation before a create ----
@@ -1078,8 +1440,10 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
-        await builderTab(page, 'Notebook and launchpad').click({ timeout: 8000 });
+        await openKit(page, 'show', 'notebook');
         const notebook = await page.getByTestId('builder-doc-notebook').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+        await closeKit(page);
+        await openKit(page, 'show', 'launchpad');
         const launchpad = await page.getByTestId('builder-doc-launchpad').count();
         await page.getByTestId('builder-create-launchpad').click({ timeout: 8000 });
         const confirm = await page.getByTestId('builder-confirm-launchpad').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
@@ -1105,7 +1469,9 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
     // ---- 3.6.4: the discreet presentation mode — start it, step forward, read the bar, leave with Esc ----
     {
       name: 'presentation-mode',
-      route: '/',
+      // 3.9.1: the PoC timeline — '/' opens Settings for the SE (the menu starts with Preparation), never presented.
+      route: '/timeline',
+      url: { state: 'seeded' },
       run: async (page) => {
         let started = await clickFirstVisible(page, page.getByRole('button', { name: /^(Present|Apresentar)$/ }), 8000);
         if (!started) {
@@ -1209,10 +1575,15 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
     {
       name: 'access-customer-executive-view',
       url: { as: 'customer' },
-      run: async (page) => {
+      run: async (page, viewportName) => {
         const ok = await clickFirstVisible(page, page.getByRole('button', { name: /executive view|visão executiva/i }));
-        await page.waitForSelector('nav a', { timeout: 8000 }).catch(() => undefined);
-        const links = await page.locator('nav a').allInnerTexts().catch(() => []);
+        // 3.8.8: the story pager left the pages; on a phone the menu is folded behind its button, so it is opened first.
+        if (viewportName === 'mobile') {
+          await page.getByRole('button', { name: /^sidebar$|expand sidebar|open sidebar|expandir/i }).first().click({ timeout: 8000 }).catch(() => undefined);
+        }
+        await page.waitForSelector('nav a', { state: 'attached', timeout: 8000 }).catch(() => undefined);
+        // 3.8.8: the story pager left the pages, so on a phone (the menu folded) the menu's links are read from the DOM.
+        const links = (await page.locator('nav a').allTextContents().catch(() => [])).map((text) => text.trim()).filter((text) => text !== '');
         const commercial = links.filter((text) => /licens|consum/i.test(text));
         return { ok: ok && links.length > 0 && commercial.length === 0, note: `nav links: ${links.join(' | ')}` };
       },
@@ -1242,7 +1613,7 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
     },
     {
       name: 'persistence-seeded-settings',
-      route: '/settings',
+      route: '/settings?tab=customer', // 3.8.7 (v9): Settings opens on its overview; the customer's form is the first step
       url: { state: 'seeded' },
       run: async (page) => {
         const name = await page.getByRole('textbox', { name: /customer or organi[sz]ation|cliente ou organiza/i }).first().inputValue().catch(() => null);
@@ -1252,7 +1623,7 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
     },
     {
       name: 'persistence-survives-reload',
-      route: '/settings',
+      route: '/settings?tab=customer',
       url: { state: 'seeded' },
       run: async (page) => {
         const box = page.getByRole('textbox', { name: /customer or organi[sz]ation|cliente ou organiza/i }).first();

@@ -38,6 +38,7 @@ import { pluralKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { CockpitRow } from '../engine/chart/CockpitRow';
 import { num, str } from '../utils/records';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * Value & ROI Engine.
@@ -161,7 +162,7 @@ export const ValueRoiEngine = () => {
             title: t('roi3.next.hoursTitle'),
             body: t('roi4.next.hoursBody', {
               category: hoursCategoryName(topCategory.category, t),
-              share: `${formatNumber(Math.round(topCategory.share))}%`,
+              share: `${formatNumber(truncPct(topCategory.share))}%`,
               hours: formatHours(topCategory.hours),
             }),
           },

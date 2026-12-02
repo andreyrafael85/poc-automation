@@ -74,9 +74,17 @@ export interface PocPlan {
   pipeline?: PocDashboardRef;
   /** 3.7.9: the autonomy target the SE agreed with the customer for this PoC (the Value cycle's ladder). */
   autonomyTarget?: 'observe' | 'explain' | 'prioritise' | 'propose' | 'act';
+  /** 3.8.0: the service user that runs the detectors the PoC Builder creates (a person's own id is refused as their actor). */
+  detectorActor?: string;
+  /** 3.8.3: the service user's name, as the IAM service gave it when it was chosen (shown beside its id). */
+  detectorActorName?: string;
+  /** 3.8.1: the Dynatrace account's UUID, for the link to its service users (Account Management). */
+  accountUuid?: string;
+  /** 3.8.3: the Site Reliability Guardians this PoC created (one per kind: SLOs, infrastructure, services, applications, security). */
+  guardians?: PocGuardianRef[];
   /**
-   * From 3.8.5 (the app's consumption): an optional budget of GiB the app may read on this tenant during the PoC (null: no
-   * budget) and the economy mode (the heavier log, business-event and session reads wait for a click). Inside the plan key.
+   * 3.8.5 (the app's consumption, layers 2 and 4): an optional budget of GiB the app may read on this tenant during the PoC
+   * (null: no budget) and the economy mode (the heavier log and business-event reads wait for a click). Inside the plan key.
    */
   consumption?: PocConsumption;
 }
@@ -110,10 +118,20 @@ export interface PocMonitorRef extends PocDashboardRef {
 /** 3.7.4: a Davis anomaly detector the PoC Builder created — its settings object id and the golden signal it watches. */
 export interface PocDetectorRef extends PocDashboardRef {
   kind: string;
+  /** 3.8.0: the one service a per-service detector watches; absent for a detector over several (or every) service. */
+  serviceId?: string;
 }
 
-/** 3.7.4: at most this many detectors per PoC. */
-export const MAX_POC_DETECTORS = 6;
+/** 3.8.3: a Site Reliability Guardian the PoC Builder created — its settings object id and which of the five it is. */
+export interface PocGuardianRef extends PocDashboardRef {
+  kind: string;
+}
+
+/** 3.8.3: one guardian per kind. */
+export const MAX_POC_GUARDIANS = 5;
+
+/** 3.7.4: at most this many detectors per PoC (6 until 3.7.9; 3.8.0 adds one detector per service: 8 services × 3 signals). */
+export const MAX_POC_DETECTORS = 24;
 
 /** 3.7.3: at most this many HTTP monitors per PoC (each run is synthetic consumption). */
 export const MAX_POC_MONITORS = 10;
@@ -134,7 +152,7 @@ export const MAX_POC_SLOS = 20;
 export const EMPTY_POC_PLAN: PocPlan = { startDate: null, endDate: null, criteria: [], dashboard: null };
 
 /** The specialty dashboards a plan can reference (`features/dashboard/blueprints.ts`). */
-export const SPECIALTY_DASHBOARD_IDS = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database'] as const;
+export const SPECIALTY_DASHBOARD_IDS = ['overview', 'sre', 'infra', 'experience', 'security', 'logs', 'kubernetes', 'database', 'aiops', 'capacity', 'cloud'] as const;
 
 /** A PoC has a handful of objectives; past a dozen it is a backlog, not success criteria. */
 export const MAX_CRITERIA = 12;
@@ -246,11 +264,25 @@ export function parsePocPlan(raw: unknown): PocPlan {
         const ref = dashboardRef(value, MAX_SLO_ID);
         const record = isRecord(value) ? value : {};
         const kind = text(record['kind'], 40);
-        return ref === null || kind === '' ? [] : [{ ...ref, kind }];
+        const serviceId = text(record['serviceId'], 40);
+        if (ref === null || kind === '') return [];
+        return [/^SERVICE-[0-9A-F]{16}$/.test(serviceId) ? { ...ref, kind, serviceId } : { ...ref, kind }];
       })
     : [];
   const pipeline = dashboardRef(raw['pipeline'], MAX_SLO_ID);
+  const guardians = Array.isArray(raw['guardians'])
+    ? raw['guardians'].slice(0, MAX_POC_GUARDIANS).flatMap((value: unknown): PocGuardianRef[] => {
+        const ref = dashboardRef(value, MAX_SLO_ID);
+        const kind = text(isRecord(value) ? value['kind'] : '', 20);
+        return ref === null || kind === '' ? [] : [{ ...ref, kind }];
+      })
+    : [];
   const target = raw['autonomyTarget'];
+  const actor = raw['detectorActor'];
+  const detectorActor = typeof actor === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(actor) ? actor.toLowerCase() : undefined;
+  const actorName = detectorActor === undefined ? '' : text(raw['detectorActorName'], 100);
+  const account = raw['accountUuid'];
+  const accountUuid = typeof account === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(account) ? account.toLowerCase() : undefined;
   const consumptionRaw = isRecord(raw['consumption']) ? raw['consumption'] : null;
   const budget = consumptionRaw === null ? null : finite(consumptionRaw['budgetGiB']);
   const consumption: PocConsumption | null =
@@ -271,6 +303,10 @@ export function parsePocPlan(raw: unknown): PocPlan {
     ...(detectors.length > 0 ? { detectors } : {}),
     ...(pipeline !== null ? { pipeline } : {}),
     ...(autonomyTarget === undefined ? {} : { autonomyTarget }),
+    ...(detectorActor === undefined ? {} : { detectorActor }),
+    ...(actorName === '' ? {} : { detectorActorName: actorName }),
+    ...(accountUuid === undefined ? {} : { accountUuid }),
+    ...(guardians.length > 0 ? { guardians } : {}),
     ...(consumption === null || (consumption.budgetGiB === null && !consumption.economy) ? {} : { consumption }),
   };
 }

@@ -7,6 +7,7 @@ import { StratoDial } from '../../engine/strato';
 import { isUnavailable, type Fact } from '../../models/provenance';
 import { ProvenanceBadge } from '../ProvenanceBadge';
 import { type SpectrumFamily } from './family';
+import { truncPct } from '../../utils/truncPct';
 
 export interface GaugeRingProps {
   /** 0–100. `null` draws the "not measured" ring: a dashed track and a dash, never a zero. */
@@ -48,7 +49,7 @@ export const GaugeRing = ({
 }: GaugeRingProps) => {
   const measured = value !== null && Number.isFinite(value) && !(fact !== undefined && isUnavailable(fact));
   const pct = measured ? Math.max(0, Math.min(100, value)) : 0;
-  const reading = measured ? (valueDisplay ?? `${Math.round(pct)}%`) : '—';
+  const reading = measured ? (valueDisplay ?? `${pct > 0 && pct < 1 ? truncPct(pct * 10) / 10 : truncPct(pct)}%`) : '—';
 
   // 3.5.0 (Strato native, wave 2; DN-6): the ring is the platform's GaugeChart — no gradient, no glow, no knob. The
   // classes, the dial's spoken reading and the reading as text stay, so every page, print and capture that reads them

@@ -17,6 +17,7 @@ import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { windowDays } from '../utils/time';
 import { isDynatraceTechnology, num, parseTechnology, ratio, str } from '../utils/records';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * First-day content — the whole PoC condensed into a copyable customer message.
@@ -130,7 +131,7 @@ export const FirstDayContent = () => {
     });
   }
   pushLine('fd.line.problems', totalProblems);
-  pushLine('fd.line.closed', closedPct === null ? null : Math.round(closedPct));
+  pushLine('fd.line.closed', closedPct === null ? null : truncPct(closedPct));
   pushLine('fd.line.vulnerabilities', vulnCount);
   pushLine('fd.line.business', bizCount);
   pushLine('fd.line.competitor', competitorCount > 0 ? competitorCount : null);

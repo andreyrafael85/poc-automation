@@ -31,7 +31,7 @@ describe('the manifest', () => {
     expect([...scopes.keys()].some((name) => name.startsWith('automation:'))).toBe(false);
     // 3.7.3: the two synthetic scopes of the HTTP monitors; 3.7.4: settings:objects:write; 3.7.6: settings:objects:read (owner's orders of 2026-11-23).
     // Next release: + the three scopes of Pulse Assessment (docs/PERMISSIONS.md).
-    expect(manifest.app.scopes).toHaveLength(28);
+    expect(manifest.app.scopes).toHaveLength(29);
   });
 });
 

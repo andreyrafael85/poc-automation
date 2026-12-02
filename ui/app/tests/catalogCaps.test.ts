@@ -35,14 +35,16 @@ const COMPANION: Record<string, string> = {
   'k8s.restarts': 'k8s.restarts.total',
   'k8s.pressure': 'k8s.pressure.total',
   'biz.events': 'biz.events.total',
+  // 3.8.5 (F-05): the single-point-of-failure candidates, and their total.
+  'cov.spof': 'cov.spof.total',
   'auto.failing': 'auto.workflows.total',
 };
 
 /** Capped lists that are only ever displayed: nothing is counted or summed from them. */
 const LIST_ONLY = new Set([
-  // 3.8.5 (ported): the 12 namespaces with most error lines (the metric path of rca.logs) — shown, never summed.
+  // 3.8.5: the 12 namespaces with most error lines (the metric path of rca.logs) — shown, never summed.
   'rca.logs.metric',
-  // 3.8.5 (ported): the 15 queries of the app that read most — a list to tune, never summed (the total comes from app.query.daily).
+  // 3.8.5: the 15 queries of the app that read most — a list to tune, never summed (the total comes from app.query.daily).
   'app.query.top',
   // 3.7.4: one aggregate record (shares and 1:100 sampled counts) for the OpenPipeline kit's preview — shown, never summed.
   'log.levels.preview',

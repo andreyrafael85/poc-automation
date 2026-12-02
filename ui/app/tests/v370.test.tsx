@@ -66,7 +66,7 @@ describe('the manifest and the action files', () => {
     );
     // 3.7.3 added the two synthetic scopes, 3.7.4 settings:objects:write and 3.7.6 settings:objects:read; the action still needs none of its own.
     // Next release: + the three scopes of Pulse Assessment (docs/PERMISSIONS.md).
-    expect(manifest.app.scopes).toHaveLength(28);
+    expect(manifest.app.scopes).toHaveLength(29);
     expect(read('actions/poc-triage.action.ts')).toContain("from '../ui/app/features/triage/triage'");
     expect(read('actions/poc-triage.widget.tsx')).toContain('{{ event()["event.id"] }}');
   });

@@ -1975,3 +1975,84 @@
   border: 1px dashed var(--dt-colors-border-neutral-default);
   border-radius: 8px;
 }
+
+
+/* 3.8.0 — the PoC Builder's service-user id field: wide enough for a UUID and its hint. */
+.pvs-ad-actor-input {
+  width: min(100%, 420px);
+}
+
+/* 3.8.2 — the PoC Builder's predictive-capacity kit: the four forecasts as cards, four to a row on a wide screen. */
+.pvs-capkit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--dt-spacings-size-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pvs-capkit__item {
+  padding: var(--dt-spacings-size-12);
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: var(--dt-borders-radius-container-default);
+  min-width: 0;
+}
+
+.pvs-capkit__name {
+  font-weight: 600;
+}
+
+/* 3.8.3 — the PoC Builder's Guardian kit: five guardian cards (on the capacity kit's grid, five to a row on a wide screen),
+   each listing its objectives. */
+.pvs-capkit.pvs-grdkit {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.pvs-grdkit__objectives {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-grdkit__objectives > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 3.8.5 — the app's consumption: reads by day (layer 3), the budget line (layer 4), a read waiting in economy mode. */
+.pvs-dayreads {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  block-size: 64px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-dayreads li {
+  flex: 1 1 0;
+  block-size: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.pvs-dayreads li span {
+  display: block;
+  inline-size: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--pvs-v6-edge);
+}
+.pvs-budget-banner {
+  margin-block-end: 12px;
+}
+.pvs-deferred {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px dashed var(--dt-colors-border-neutral-default);
+  border-radius: 8px;
+}

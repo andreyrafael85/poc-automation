@@ -116,7 +116,14 @@ import { v378Strings } from './v378';
 import { v379Strings } from './v379';
 import { v380Strings } from './v380';
 import { v381Strings } from './v381';
+import { v382Strings } from './v382';
+import { v383Strings } from './v383';
+import { v385Strings } from './v385';
+import { v386Strings } from './v386';
+import { v387Strings } from './v387';
 import { port38Strings } from './port38';
+import { v390aStrings } from './v390a';
+import { v390bStrings } from './v390b';
 
 export { LOCALES, LOCALE_LABELS, LOCALE_TAG, type Locale, type Entry } from './locales';
 
@@ -926,7 +933,14 @@ const dictionary = {
   ...v379Strings,
   ...v380Strings,
   ...v381Strings,
+  ...v382Strings,
+  ...v383Strings,
+  ...v385Strings,
+  ...v386Strings,
+  ...v387Strings,
   ...port38Strings,
+  ...v390aStrings,
+  ...v390bStrings,
 } as const satisfies Record<string, Entry>;
 
 export type StringKey = keyof typeof dictionary;

@@ -39,7 +39,8 @@ const words = (extra: Partial<DashboardWords> = {}): DashboardWords => ({
 
 describe('the dashboards keep their own names', () => {
   it('opens each card with its own key, and gives a borrowed name back', () => {
-    expect(read('pages/PocBuilder.tsx')).toMatch(/<SpecialtyCard key=\{open\} id=\{open\}/);
+    // 3.8.5 (v7): each dashboard's card renders its own form, keyed by its id.
+    expect(read('pages/PocBuilder.tsx')).toMatch(/<SpecialtyCard key=\{id\} id=\{id\}/);
     expect(read('features/dashboard/SpecialtyDashboards.tsx')).toMatch(/const borrowed =\s+formerName \|\| \(existing !== null && SPECIALTY_IDS\.some/);
   });
 });
@@ -193,7 +194,8 @@ describe('the words', () => {
   });
 
   it('keeps 3.7.3 in What’s new among ten releases', () => {
-    expect(WHATS_NEW).toContainEqual({ key: 'help.whatsNew.i115', published: '2026-11-23' });
+    // 3.8.3: i115 left the ten What's new shows (the entry stays in its fragment).
+    expect(WHATS_NEW).not.toContainEqual({ key: 'help.whatsNew.i115', published: '2026-11-23' });
     expect(WHATS_NEW.length).toBe(10);
     expect(entryFor('help.whatsNew.i115').en.startsWith('3.7.3 — ')).toBe(true);
   });

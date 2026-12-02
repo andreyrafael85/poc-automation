@@ -16,6 +16,7 @@ import { CAPACITY_THRESHOLDS, summariseCapacityRow, toHostCapacity } from '../..
 import { arrivalCalendar, arrivalSeries } from '../../models/problemTimeline';
 import { num, str } from '../../utils/records';
 import { formatBytes } from '../../utils/time';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * The Overview's cockpit (3.3.7, the owner's "parte gráfica incrível"): the reference dashboard's
@@ -50,7 +51,7 @@ export const OverviewCockpit = () => {
   const capacity = useCatalogQuery('infra.capacity', scope);
   const capacitySummary = useCatalogQuery('infra.capacity.summary', scope);
 
-  const pct = (value: number) => `${formatNumber(Math.round(value * 10) / 10)} %`;
+  const pct = (value: number) => `${formatNumber(truncPct(value * 10) / 10)} %`;
 
   // --- row 1: arrivals over time, and the estate by layer -----------------------------------
   const arrivals = timeline.outcome === 'ok' ? arrivalSeries(timeline.records, Date.parse(resolvedTimeframe.endIso)) : [];
@@ -85,7 +86,7 @@ export const OverviewCockpit = () => {
       signal: t('cockpit.act.failure'),
       share: Math.min(1, service.rate / (FAILURE_LINE_PCT * 4)),
       measured: pct(service.rate),
-      versus: `${service.rate >= FAILURE_LINE_PCT ? '+' : '−'}${formatNumber(Math.round(Math.abs(service.rate - FAILURE_LINE_PCT) * 10) / 10)} pp`,
+      versus: `${service.rate >= FAILURE_LINE_PCT ? '+' : '−'}${formatNumber(truncPct(Math.abs(service.rate - FAILURE_LINE_PCT) * 10) / 10)} pp`,
       status: statusAgainst(service.rate, FAILURE_LINE_PCT),
     }));
   const ceiling = CAPACITY_THRESHOLDS.saturatedPct;
@@ -150,7 +151,7 @@ export const OverviewCockpit = () => {
                 centerValue={formatNumber(estate)}
                 centerLabel={t('cockpit.donut.center')}
                 formatter={(value) => formatNumber(value)}
-                shareFormatter={(percent) => `${formatNumber(Math.round(percent * 10) / 10)} %`}
+                shareFormatter={(percent) => `${formatNumber(truncPct(percent * 10) / 10)} %`}
               />
             </ChartFrame>
           )}

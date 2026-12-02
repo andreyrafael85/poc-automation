@@ -1,6 +1,7 @@
 import { assumed } from '../../config/assumptions';
 import type { StringKey } from '../../i18n/strings';
 import type { AssessmentSignals } from './findings';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * 3.7.9 — the Autonomous Value Cycle (the owner's CVA framework document, approved 2026-11-23 with the
@@ -82,9 +83,9 @@ export function valueCycle(signals: AssessmentSignals, extras: CycleExtras): Val
     key: 'cycle.fig.mapped',
     params: { hosts: hosts ?? 0, services: signals.servicesWithTraffic ?? 0 },
   });
-  push('fullStack', 'context', fullStack === null ? null : fullStack >= assumed('maturity.fullStack.proficient'), { key: 'cycle.fig.pct', params: { pct: Math.round(fullStack ?? 0) } });
-  push('logContext', 'context', logContext === null ? null : logContext >= assumed('findings.logContext.low'), { key: 'cycle.fig.pct', params: { pct: Math.round(logContext ?? 0) } });
-  push('owners', 'context', owned === null ? null : owned >= assumed('assessment.ownership.min'), { key: 'cycle.fig.pct', params: { pct: Math.round(owned ?? 0) } });
+  push('fullStack', 'context', fullStack === null ? null : fullStack >= assumed('maturity.fullStack.proficient'), { key: 'cycle.fig.pct', params: { pct: truncPct(fullStack ?? 0) } });
+  push('logContext', 'context', logContext === null ? null : logContext >= assumed('findings.logContext.low'), { key: 'cycle.fig.pct', params: { pct: truncPct(logContext ?? 0) } });
+  push('owners', 'context', owned === null ? null : owned >= assumed('assessment.ownership.min'), { key: 'cycle.fig.pct', params: { pct: truncPct(owned ?? 0) } });
   push('dashboards', 'context', extras.dashboards > 0, { key: 'cycle.fig.count', params: { n: extras.dashboards } });
   push('pipeline', 'context', extras.pipeline);
 
@@ -111,7 +112,7 @@ export function valueCycle(signals: AssessmentSignals, extras: CycleExtras): Val
     'automationRate',
     'action',
     workflows === null || workflows.executions === 0 ? null : share(workflows.succeeded, workflows.executions) >= assumed('assessment.strength.workflows'),
-    { key: 'cycle.fig.pct', params: { pct: workflows === null || workflows.executions === 0 ? 0 : Math.round(share(workflows.succeeded, workflows.executions)) } },
+    { key: 'cycle.fig.pct', params: { pct: workflows === null || workflows.executions === 0 ? 0 : truncPct(share(workflows.succeeded, workflows.executions)) } },
   );
 
   // 05 — Prevention: how to avoid it happening again.

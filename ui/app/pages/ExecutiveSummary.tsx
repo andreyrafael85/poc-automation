@@ -53,6 +53,7 @@ import { ObjectivesTable } from '../features/cockpit/ObjectivesTable';
 import { CockpitRow } from '../engine/chart/CockpitRow';
 import { missingFact, useSummaryFact } from '../hooks/useSummaryFact';
 import { Day0VsToday } from '../features/executive/Day0VsToday';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * Executive summary.
@@ -74,7 +75,7 @@ export const ExecutiveSummary = () => {
   const { signals, isLoading: signalsLoading } = useInsightSignals();
   const commercialVisible = useCommercialVisible();
   const insights = forAudience(prioritise(deriveInsights(signals, { t, formatNumber })), commercialVisible);
-  const percent = (value: number | null) => (value === null ? undefined : `${Math.round(value)}%`);
+  const percent = (value: number | null) => (value === null ? undefined : `${truncPct(value)}%`);
   const windowLabel = t(`timeframe.${resolvedTimeframe.expression}` as StringKey);
 
   const inventory = useCatalogQuery('cov.inventory', scope);
@@ -292,7 +293,7 @@ export const ExecutiveSummary = () => {
               caption={t('cc.ring.coverage.caption')}
               ariaLabel={t('cc.ring.coverage.aria')}
               missingLabel={t('tl.notMeasured')}
-              fact={factFrom(story.inventory, story.coveragePct === null ? null : Math.round(story.coveragePct), {
+              fact={factFrom(story.inventory, story.coveragePct === null ? null : truncPct(story.coveragePct), {
                 calculation: t('cc.ring.coverage.calc'),
                 unit: '%',
               })}
@@ -305,7 +306,7 @@ export const ExecutiveSummary = () => {
               caption={t('cc.ring.health.captionWindow', { window: t('timeframe.pinned.7d') })}
               ariaLabel={t('cc.ring.health.aria')}
               missingLabel={t('tl.notMeasured')}
-              fact={factFrom(story.problems, story.closurePct === null ? null : Math.round(story.closurePct), {
+              fact={factFrom(story.problems, story.closurePct === null ? null : truncPct(story.closurePct), {
                 calculation: t('cc.ring.health.calc'),
                 unit: '%',
               })}
@@ -322,7 +323,7 @@ export const ExecutiveSummary = () => {
               }
               ariaLabel={t('cc.ring.services.aria')}
               missingLabel={t('tl.notMeasured')}
-              fact={factFrom(story.serviceTotals, story.serviceHealthPct === null ? null : Math.round(story.serviceHealthPct), {
+              fact={factFrom(story.serviceTotals, story.serviceHealthPct === null ? null : truncPct(story.serviceHealthPct), {
                 calculation: t('cc.ring.services.calc'),
                 unit: '%',
               })}

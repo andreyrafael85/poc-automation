@@ -34,7 +34,8 @@ const SERVICE = `SERVICE-${'A'.repeat(16)}`;
 describe('Settings', () => {
   it('gives the two buttons a filled background and counts a dashboard of the PoC Builder, not the retired one', () => {
     const settings = read('pages/Settings.tsx');
-    expect(settings).toMatch(/variant="accent"\s+color="primary"[\s\S]{0,200}data-testid="settings-apply-all"/);
+    // 3.8.6 (v8.7): save is a primary button in the step panel's footer, solid when no "save and go to the next step" sits beside it.
+    expect(settings).toMatch(/color="primary" disabled=\{!anyDirty \|\| !canSave\} onClick=\{applyAll\} data-testid="settings-apply-all"/);
     expect(settings).toMatch(/variant="emphasized"\s+color="neutral"[\s\S]{0,200}data-testid="settings-discard"/);
     // 3.7.7: the readiness moved to features/setup/readiness.ts (shared with the first-run wizard).
     const readiness = read('features/setup/readiness.ts');
@@ -186,7 +187,8 @@ describe('the OpenPipeline pipeline', () => {
 describe('the PoC Builder, one subject per tab', () => {
   it('has a tab for SLOs, Workflows, Synthetic, OpenPipeline and Anomaly detection, and the plan keeps what they create', () => {
     const builder = read('pages/PocBuilder.tsx');
-    for (const key of ['slos', 'workflows', 'synthetic', 'openpipeline', 'anomaly']) expect(builder).toContain(`builder.tab.${key}`);
+    // 3.8.5 (v7): the subjects are objectives now — each kit on its card, its form in the side panel.
+    for (const kit of ['<SloKit />', '<WorkflowKit />', '<WeeklyKit />', '<MonitorKit type="BROWSER" />', '<MonitorKit />', '<OpenPipelineKit />', '<AnomalyKit />']) expect(builder).toContain(kit);
     expect(read('features/builder/PocAutomationKits.tsx')).toContain("t('builder.mon.fromSettings'");
     // Both ends say where the main address comes from and where it goes.
     expect(read('pages/Settings.tsx')).toContain("t('settings.customer.urlUse')");
@@ -230,7 +232,7 @@ describe('an SE or partner working in English', () => {
 
   it('builds the Builder’s generated words from the screen’s language, never a fixed one', () => {
     const kits = read('features/builder/PocAutomationKits.tsx');
-    // 3.8.5 (ported): the screen's language goes as it is — English, Portuguese or Spanish.
+    // 3.8.5: the screen's language goes as it is — English, Portuguese or Spanish.
     expect(kits.match(/locale === 'pt-BR' \? 'pt-BR' : 'en'/g)).toBeNull();
     expect(kits.match(/^ {6}locale,$/gm)?.length).toBe(2);
   });
@@ -238,7 +240,8 @@ describe('an SE or partner working in English', () => {
 
 describe('What’s new', () => {
   it('keeps 3.7.4 among the ten releases', () => {
-    expect(WHATS_NEW).toContainEqual({ key: 'help.whatsNew.i116', published: '2026-11-23' });
+    // 3.8.4: i116 left the ten What's new shows (the entry stays in its fragment).
+    expect(WHATS_NEW).not.toContainEqual({ key: 'help.whatsNew.i116', published: '2026-11-23' });
     expect(WHATS_NEW.length).toBe(10);
     expect(entryFor('help.whatsNew.i116').en.startsWith('3.7.4 — ')).toBe(true);
   });

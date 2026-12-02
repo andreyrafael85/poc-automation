@@ -16,6 +16,8 @@ over any document.
    `scripts/release-gates.sh <label>` runs them in one go.
 3. **Deploy with a new version number every time**, always passing `--environment-url` and
    `--optimize --enable-code-splitting` (`docs/DEPLOYMENT.md`). The manifest's `environmentUrl` stays a placeholder.
+   A fix of a released version takes the next patch number (x.y.z only: a pre-release such as x.y.z-1 sorts below
+   its release, and the platform refuses to install it over that release).
 4. **Scopes**: a new or removed scope is a manifest change with a comment, a line in `docs/PERMISSIONS.md` and a
    deploy. `ui/app/tests/catalog.test.ts` checks that every catalog scope is declared and every storage scope used.
 5. **Commercial figures only in Licensing.** Licensing figures appear only in Licensing and as `projection` figures
@@ -26,18 +28,23 @@ over any document.
    `unavailable(...)`, never `?? 0`. No invented or AI-made numbers.
 8. **Data goes through the catalog.** New queries are entries in `ui/app/queries/catalog.ts` (purpose, DQL without
    interpolation or window, `requiredScope`, `timeframe`, scan `guards`, a `validation` record) read with
-   `useCatalogQuery`. A query that needs an id is a parameterised entry in `queries/catalogTemplates.ts`, rendered
+   `useCatalogQuery`. A heavier read may be marked `economy: 'on-demand'` (it waits for "Read now" in economy mode,
+   outcome `deferred`); six problem entries are answered from the one shared read `prob.digest` (`queries/digest.ts`)
+   and read their own query when the digest is incomplete. A query that needs an id is a parameterised entry in `queries/catalogTemplates.ts`, rendered
    only by `queries/params.ts` — never concatenate an id into DQL. Dashboard tiles and notebook sections read a
    catalog entry or a validated query of `features/dashboard/blueprints.ts`. The workflow actions read only catalog
    entries. `ui/app/tests/td08.catalogParams.test.ts` fails if `useDql` is imported outside `useCatalogQuery`.
 9. **Nothing is created on the tenant automatically.** Every PoC Builder kit writes only after the SE's click and a
-   confirmation, is kept in the Register and can be removed by the clean-up; workflows and anomaly detectors are
-   handed to their platform apps and saved there by the user.
+   confirmation, is kept in the Register and can be removed by the clean-up (the starter pack creates only the
+   dashboards missing, after one confirmation); workflows are handed to the Workflows app
+   and saved there by the user, and anomaly detectors run as a service user the platform accepts.
 10. **The Tech Wrapup fingerprint** (`ui/app/tests/deckFingerprint.test.ts`) stays green; re-pin it only for a
     deliberate deck change, and record why in the test's re-pin log.
-11. **Languages**: every key exists in `en` and `pt-BR`; Portuguese UI text is positive and hedged. A new i18n
-    fragment needs three edits: the file, the import and spread in `ui/app/i18n/strings.ts`, and the `fragments`
-    list in `ui/app/tests/i18n.test.ts`.
+11. **Languages**: every key exists in `en`, `pt-BR` and `es`; Portuguese and Spanish UI text is positive and hedged.
+    A new i18n fragment carries `es` on each entry and needs three edits: the file, the import and spread in
+    `ui/app/i18n/strings.ts`, and the `fragments` list in `ui/app/tests/i18n.test.ts`. The fragments written before
+    3.8.5 take their Spanish from `ui/app/i18n/es/<fragment>.ts`, so a value changed in place there needs its Spanish
+    changed too; `ui/app/tests/v385.test.tsx` fails on a key with no Spanish.
 12. **No secrets in the repository**: never commit `.env` files, `.dt-app/` tokens, credentials or tenant ids; the
     partner and master passwords exist only as PBKDF2 verifiers. Tests read passwords from environment variables.
 13. **Keep the storage contract.** The App State keys (`pvs.*`), the PoC export format (`poc-value-studio.poc`) and
@@ -75,7 +82,7 @@ the `.d.ts` files under `node_modules/@dynatrace/strato-components/<category>/<c
 
 - **Add a route:** the `lazy()` import and `<Route>` in `ui/app/App.tsx`; an entry in `NAVIGATION` and the route in
   exactly one stage of `STORY_STAGES` (`ui/app/config/navigation.ts`); decide `EXECUTIVE_HIDDEN_ROUTES`,
-  `SE_ONLY_ROUTES` and `RESTRICTED_ROUTES`; add `nav.*` keys in both languages.
+  `SE_ONLY_ROUTES` and `RESTRICTED_ROUTES`; add `nav.*` keys in the three languages.
 - **Query data:** add a catalog entry and `catalog.purpose.<id>`, read it with `useCatalogQuery(id, useQueryScope())`,
   render `Fact`s, then run `npm run docs:catalog`.
 - **Style:** use `ui/app/engine/` and Strato design tokens; gradients only in `engine/spectrum.css`; font weight

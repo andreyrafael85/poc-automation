@@ -1,6 +1,6 @@
 # Architecture
 
-> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.7.9
+> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.8.8
 >
 > The code is the source of truth. This document describes how the app is built and the rules it keeps.
 
@@ -8,7 +8,7 @@
 
 1. [Purpose and audience](#1-purpose-and-audience)
 2. [Platform pieces and folders](#2-platform-pieces-and-folders)
-3. [The nine stages: pages and routes](#3-the-nine-stages-pages-and-routes)
+3. [The seven stages: pages and routes](#3-the-seven-stages-pages-and-routes)
 4. [Access and roles](#4-access-and-roles)
 5. [Data: the query catalog and provenance](#5-data-the-query-catalog-and-provenance)
 6. [Persistence](#6-persistence)
@@ -62,8 +62,8 @@ What the app never does:
 | **Document service** | Dashboards, notebook and launchpad of the Builder; the real-proofs set; the weekly notebook | `features/dashboard`, `features/builder/pocDocuments.ts`, `features/wrapup/prints`, `features/weekly/weeklyNotebook.ts` |
 | **SLO API** | Create and remove the PoC's SLOs | `features/builder/pocAutomation.ts` |
 | **Synthetic API** (Environment API v2) | List public locations; create and remove Browser and HTTP monitors | `features/builder/pocAutomation.ts` |
-| **Settings 2.0** | The OpenPipeline logs pipeline and its route in the logs routing | `features/builder/pocSettings.ts` |
-| **Intents** | Hand a ready workflow to the Workflows app, and an anomaly detector to the Anomaly Detection app; the SE saves them there | `pocAutomation.ts`, `pocSettings.ts` |
+| **Settings 2.0** | The anomaly detectors (run by a service user), the OpenPipeline logs pipeline and its route in the logs routing | `features/builder/pocSettings.ts` |
+| **Intents** | Hand a ready workflow to the Workflows app, and optionally an anomaly detector (event filled in) to the Anomaly Detection app; the SE saves them there | `pocAutomation.ts`, `pocSettings.ts` |
 | **Workflow actions** | "PoC Automation · Triage" and "PoC Automation · Weekly", offered inside Workflows | `actions/*.action.ts`, `features/triage`, `features/weekly` |
 | **Dynatrace Assist** | A workflow task that reads the summary and writes a short reading into the e-mail | `dynatrace.davis.copilot.workflow.actions:davis-copilot` |
 
@@ -113,9 +113,9 @@ flowchart LR
 | `ui/app/hooks/` | `useCatalogQuery` — the single door to Grail — and hooks built on it |
 | `ui/app/models/` | Pure models: provenance, PoC plan, licensing, RCA, series, maps |
 | `ui/app/engine/` | Visual engine: panels, figures, evidence styles, print styles, `engine/strato/`, `engine/chart/` |
-| `ui/app/features/` | Features by domain: `builder`, `dashboard`, `triage`, `weekly`, `setup`, `wrapup`, `assessment` (with the value cycle), `opportunities` (the 30-60-90 action plan), `consumption`, `licensing`, `cockpit`, `rca`, `logs`… |
+| `ui/app/features/` | Features by domain: `builder`, `dashboard`, `triage`, `weekly`, `setup`, `wrapup`, `assessment` (with the value cycle), `opportunities` (the 30-60-90 action plan), `consumption` (the app's own reads, economy mode), `operations` (SLOs, alerting, notifications), `platformBuild` (what the customer built), `v7` (the Settings menu and the first-visit guide), `v8` (the side-menu layout of 3.8.6, styles still shared), `v9` (the pill menus and whole pages of the PoC Builder and Settings, since 3.8.7), `timeline` (the road of the PoC, since 3.8.6), `licensing`, `cockpit`, `rca`, `logs`… |
 | `ui/app/pages/` | One page per route |
-| `ui/app/i18n/` | The typed en / pt-BR dictionary, in fragments |
+| `ui/app/i18n/` | The typed en / pt-BR / es dictionary, in fragments (`i18n/es/` holds the Spanish of the fragments written before 3.8.5) |
 | `ui/app/tests/` | Vitest + Testing Library |
 | `actions/` | The two workflow actions and their forms (widgets) |
 | `scripts/` | Release, gates, deploy, the visual harness, the catalog generator, the brand pack (`brand:status`, `brand:install`, `brand:strip`) |
@@ -130,17 +130,17 @@ Execution principles:
 
 ---
 
-## 3. The nine stages: pages and routes
+## 3. The seven stages: pages and routes
 
-The menu groups the pages into **nine stages** that follow the arc of a PoC (`STORY_STAGES` in
+The menu groups the pages into **seven stages** that follow the arc of a PoC (`STORY_STAGES` in
 `ui/app/config/navigation.ts`). The pager at the foot of each page leads to the next page of the story.
 
 | # | Stage | Page | Route | Purpose |
 | --- | --- | --- | --- | --- |
 | 1 | Context | Overview | `/` | The environment and the PoC on one screen: the flow from the user to the cloud, change since Day 0, problem arrivals |
-| 2 | PoC objectives | PoC timeline | `/timeline` | The days of the PoC, daily signals, success criteria |
-| 3 | Coverage achieved | Coverage | `/coverage` | What exists, what is covered and mapped, the depth map, the coverage index, the **Autonomous Value Cycle**, findings and an action plan, before and after |
-| 3 | | Platform adoption | `/adoption` | How many people use the platform, when, which apps, how much is AI-assisted |
+| 2 | PoC objectives | PoC timeline | `/timeline` | Since 3.8.6 the road of the PoC (at most ten milestones it really had, from the kick-off to the planned end), daily signals, success criteria |
+| 3 | Coverage achieved | Coverage | `/coverage` | What exists, what is covered and mapped (since 3.8.5 with OneAgent versions, coverage by host group and cloud, single-point-of-failure candidates), the depth map, the coverage index, the **Autonomous Value Cycle**, SRE and platform (since 3.8.5 with the SLOs, alerting profiles and problem notifications), findings and an action plan, before and after |
+| 3 | | Platform adoption | `/adoption` | How many people use the platform, when, which apps, how much is AI-assisted, and (since 3.8.5) what the customer built: dashboards, notebooks and launchpads, owners counted, never named |
 | 4 | Evidence | Dynatrace Intelligence | `/problems` | Problems, recurrence, status rows by category, the problem console |
 | 4 | | AIOps & RCA | `/rca` | From the noisiest incident to its cause: propagation, investigation, affected entities, history |
 | 4 | | Services & tracing | `/services` | Health, quadrants, trend, ranking |
@@ -156,14 +156,14 @@ The menu groups the pages into **nine stages** that follow the arc of a PoC (`ST
 | 4 | | AI Observability | `/ai-observability` | GenAI tokens in and out, models, services and calls (tokens only), with a link to the platform's AI Observability app |
 | 4 | | Security | `/security` | Vulnerabilities reachable at runtime and where they run |
 | 4 | | Competitor overlap | `/competitor` | Other monitoring tools running in the environment |
-| 5 | Impact | Executive summary | `/executive` | The verdict for sponsors: Day 0 against today, MTTR |
-| 5 | | Consumption and events | `/consumption` | How use is spread across capabilities (SE and partner only) |
-| 6 | Demonstrated value | Value & ROI | `/value` | Measured and projected value from visible assumptions |
-| 6 | | SE Report | `/report` | The report, the first-day message, the Tech Wrapup deck and the real proofs |
-| 7 | Recommendations | Opportunities | `/opportunities` | Next capabilities to enable, from the findings, and the **30-60-90 action plan** (a tab) |
-| 8 | Next steps | Licensing | `/licensing` | Licensing, for the SE and partners |
-| 9 | Settings & Build | PoC Builder | `/builder` | What the PoC created on the environment and what else to create |
-| 9 | | Settings | `/settings` | Customer and engagement, PoC plan, the team's working figures, partner, prerequisites, assumptions, partner access |
+| 5 | Demonstrated value | Executive summary | `/executive` | The verdict for sponsors: Day 0 against today, MTTR |
+| 5 | | Value & ROI | `/value` | Measured and projected value from visible assumptions |
+| 5 | | SE Report | `/report` | The report, the first-day message, the Tech Wrapup deck and the real proofs |
+| 6 | Recommendations | Opportunities | `/opportunities` | Next capabilities to enable, from the findings, and the **30-60-90 action plan** (a tab) |
+| 6 | | Consumption and events | `/consumption` | How use is spread across capabilities (SE and partner only) |
+| 6 | | Licensing | `/licensing` | Licensing, for the SE and partners, with App consumption: what the app read on the tenant, its heaviest queries and economy mode |
+| 7 | Settings & Build | PoC Builder | `/builder` | What the PoC created on the environment and what else to create |
+| 7 | | Settings | `/settings` | Since 3.8.7 pill menus on top: an overview of the five steps as cards and a Tools page, each step a page with "Save and go to <next step>"; since 3.8.5 a preparation path: five steps (customer, plan, automation — with the service user that runs the anomaly detectors —, value and commercial, partner and access) and three tools (assumptions, the read budget, move or start a PoC); the old `?tab=…` addresses still open their step |
 
 ### The Autonomous Value Cycle
 
@@ -187,7 +187,7 @@ Who sees what:
 
 | Set | Routes | Effect |
 | --- | --- | --- |
-| `EXECUTIVE_HIDDEN_ROUTES` | `/builder`, `/settings` and the technical pages | Leave the menu in executive mode (the whole stage 9 disappears) |
+| `EXECUTIVE_HIDDEN_ROUTES` | `/builder`, `/settings` and the technical pages | Leave the menu in executive mode (the whole stage 7 disappears) |
 | `SE_ONLY_ROUTES` | `/licensing`, `/consumption` | Commercial material: SE and partner only, outside executive mode; blocked even by URL |
 | `RESTRICTED_ROUTES` | `/`, `/executive`, `/timeline` | What a customer without access can open; everything else asks for the partner password |
 
@@ -211,7 +211,7 @@ Files: `ui/app/config/access.ts` (pure rules), `ui/app/config/AccessContext.tsx`
 - **The master password.** For partners who install the app on their own tenant. Only a verifier is in the code
   (`MASTER_VERIFIER`, 600,000 rounds); this repository ships a placeholder (`deadbeef…`) that no password matches —
   put your own before deploying, or leave it.
-- **The setup guide** (`ui/app/features/setup/`). Seven readiness steps; until five are saved, the SE and the
+- **The setup guide** (`ui/app/features/setup/`). Eight readiness steps for the SE (the service user that runs the anomaly detectors among them, since 3.8.1); until five sevenths of them are saved (six of eight), the SE and the
   partner see the guide instead of the pages and the menu stays hidden — Settings and the PoC Builder stay open.
   Customers and executive mode never see it.
 - **Commercial data and executive mode.** Commercial data is native to the SE and the partner; `CommercialScope`
@@ -224,7 +224,7 @@ Files: `ui/app/config/access.ts` (pure rules), `ui/app/config/AccessContext.tsx`
 
 ### The catalog
 
-Every read from Grail is a catalog entry: **128 queries**, 102 fixed in `ui/app/queries/catalog.ts` and 26
+Every read from Grail is a catalog entry: **138 queries**, 112 fixed in `ui/app/queries/catalog.ts` and 26
 parameterised in `ui/app/queries/catalogTemplates.ts`, in 15 domains. The readable register,
 [QUERY-CATALOG.md](QUERY-CATALOG.md), is generated by `npm run docs:catalog`.
 
@@ -267,9 +267,28 @@ sequenceDiagram
 ```
 
 The hook memoises the request, sends the scan guards as request fields, and **classifies** the result:
-`loading`, `ok`, `empty`, `no-permission`, `scan-limit`, `error`, `refused` — a missing scope is never shown as
-"no data". A test fails if `useDql` is imported anywhere else. The workflow actions, which run outside React, read
-the same catalog through the query execution client with each entry's guards.
+`loading`, `ok`, `empty`, `no-permission`, `scan-limit`, `error`, `refused` and, since 3.8.5, `deferred` — a missing
+scope is never shown as "no data". A test fails if `useDql` is imported anywhere else. The workflow actions, which run
+outside React, read the same catalog through the query execution client with each entry's guards.
+
+**Economy mode and the problem digest (since 3.8.5).** Two branches inside `useCatalogQuery`, so no page changes how
+it reads:
+
+- *Economy.* An entry may carry `economy: 'on-demand'` (`log.errors.grouped`, `biz.events.total`, `rum.sessions`,
+  `log.quality`, `log.quality.service`). When the scope says economy (from Settings, or forced once the PoC's optional
+  read budget is used), such a read does not run: the outcome is `deferred`, the records are empty and "Read now" runs
+  it (`features/consumption/economy.ts`); `QueryStateBoundary` draws the deferred state.
+- *Digest.* Six problem entries (`prob.summary`, `prob.timeline`, `prob.exposure`, `prob.exposure.rca`,
+  `prob.recurrent.total`, `prob.topentities.total`) are answered from one shared read, `prob.digest` (the problems of
+  the last 7 days, one row per problem record, duplicates out), derived exactly in `queries/digest.ts` — the same
+  filters, groups and order; counts, sums, averages and maxima only (`prob.mttx`, a percentile, keeps its own read).
+  When the digest stops at its scan ceiling, is truncated or fails, each entry reads its own DQL as before.
+- *Metrics first.* `hooks/useMetricFirst.ts` (`useLogQuality`, `useRcaLogs`) reads the log-count metric entries
+  (`log.quality.metric`, `rca.logs.metric`) and falls back to `log.quality` / `rca.logs` when the metric does not
+  answer on the environment.
+
+What the app itself read on the environment comes from the platform's record of its query executions
+(`app.query.daily`, `app.query.top`, by the app's id) and is shown in GiB on Licensing → App consumption.
 
 ### Provenance
 
@@ -342,14 +361,14 @@ environment never travel.
   a skip link, focus moved to the content on route change, WCAG 2.5.8 target sizes.
 - **The visual harness** (`scripts/visual/`): a production build served with mocks of the platform SDKs and the
   `rich` and `sparse` fixtures — no tenant is read. `capture.mjs` walks the routes on desktop, tablet and phone,
-  light and dark, en and pt-BR, and checks contrast, keyboard, touch targets, duplicate ids, the console, layout fit
+  light and dark, en, pt-BR and es, and checks contrast, keyboard, touch targets, duplicate ids, the console, layout fit
   and accessibility; `--exports` renders and checks the PDFs and the decks; `--states` runs interaction states.
 
 ---
 
 ## 8. The PoC Builder
 
-Route `/builder`, stage 9. Page `ui/app/pages/PocBuilder.tsx`; logic in `ui/app/features/builder/` and
+Route `/builder`, stage 7. Page `ui/app/pages/PocBuilder.tsx`; logic in `ui/app/features/builder/` and
 `ui/app/features/dashboard/`.
 
 **Principles.** Nothing is created automatically: each kit writes only after the SE's click and a confirmation,
@@ -358,22 +377,40 @@ Everything created enters the **Register** and can leave through the **clean-up*
 follows the language of the screen. The customer's logo is redrawn at most 320 × 120 px in the top-left corner of
 each dashboard, notebook and launchpad.
 
-| Tab | Kit | What it creates | API |
+Since 3.8.6 (the fix of 3.8.5) the page has a **side menu of nine Dynatrace features**, each with its Strato icon and
+its count — Dashboards, Notebooks and launchpad, SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability
+Guardian, OpenPipeline, Inventory and clean-up (`pages/PocBuilder.tsx`, styles in `features/v8/v8.css`). Beside it,
+the feature's kits are low cards two to a row (the result, the product, the prerequisites, what it reads), each
+opening its form in a Strato `Sheet`; a top line "Created on the environment: n of N" with the next step; a **starter
+pack** under Dashboards (Environment health and SLOs, Operations and reliability, AIOps command center, Cloud — one
+confirmation, only those missing), a first-visit guide (`features/v7/PartnerTour.tsx`, per viewer, in browser
+storage) and the inventory as a timeline with the clean-up. Settings (`pages/Settings.tsx`,
+`features/v7/SettingsRail.tsx`) uses the same menu for its five steps and three tools, the step in a panel of a fixed
+size with the previous step, discard, save and "Save and go to the next step"; every field and save rule is unchanged.
+
+| Feature | Kit | What it creates | API |
 | --- | --- | --- | --- |
-| **Smart Dashboards · 8** | Compact cards; the full card opens one at a time | 8 dashboards; "Update" replaces the same document | Document service |
-| **Notebook and launchpad** | `PocDocumentKit` | "PoC investigation" notebook and "PoC launchpad" | Document service |
-| **SLOs** | `SloKit` | Availability and performance per service; fleet SLOs | SLO API |
-| **Workflows** | `WorkflowKit`, `WeeklyKit` | Triage and weekly workflows, handed to Workflows (or downloaded as `.json`) | Workflows intent |
+| **Dashboards** | Dashboard cards | 10 dashboards ("Update" replaces the same document) | Document service |
+| **Notebooks and launchpad** | `PocDocumentKit` | The "PoC investigation" notebook and the "PoC launchpad" | Document service |
+| **SLOs** | `SloKit` | Availability and performance SLOs per service and fleet SLOs | SLO API |
+| **Workflows** | `WorkflowKit`, `WeeklyKit`, `CapacityKit`, `TokenKit` | Triage and weekly workflows, four predictive-capacity workflows and the token security agent, handed to Workflows (or downloaded as `.json`) | Workflows intent |
 | **Synthetic** | `MonitorKit` | Browser and HTTP monitors of the customer's addresses | Synthetic API |
+| **Anomaly detection** | `AnomalyKit` | Detectors on the golden signals, run by the service user set in Settings — checked with the platform when the kit opens, a "Ready" badge enabling the creation (or opened in the Anomaly Detection app) | Settings 2.0 (and the Anomaly Detection intent) |
+| **Site Reliability Guardian** | `GuardianKit` | Five Site Reliability Guardians (the PoC's SLOs, infrastructure, services, applications, security) and a daily validation workflow handed to Workflows | Settings 2.0 (`app:dynatrace.site.reliability.guardian:guardians`) and the Workflows intent |
 | **OpenPipeline** | `OpenPipelineKit` | A logs pipeline, its route, and a check | Settings 2.0 |
-| **Anomaly detection** | `AnomalyKit` | Detectors on the golden signals, opened in the Anomaly Detection app | Anomaly Detection intent |
-| **Register** | list + `CleanupPanel` | — | per type |
+| **Inventory and clean-up** | inventory + `CleanupPanel` | — | per type |
 
 **The dashboards** (`features/dashboard/blueprints.ts`): Environment health and SLOs (the platform's SLO tiles for
 the SLOs the Builder created), Operations and reliability, Infrastructure and cloud, Digital experience and business,
 Runtime security, Logs and data quality (record reads sampled 1:100 and labelled), Kubernetes and containers,
-Databases and dependencies. Each tile reads a catalog entry or a query of `VALIDATED_DQL`, each with its validation
-record; banners use Strato colour tokens.
+Databases and dependencies, and, since 3.8.5, the AIOps command center (the pulse of problems, what is open now,
+behaviour, noise and impact — one record per problem, duplicates out, over the dashboard's own window) and, since 3.8.6,
+Cloud — integrations and health (whatever of AWS, Azure and Google Cloud is connected, its managed services and their
+health signals, read one by one so a cloud or service not connected drops out; metrics and entities only), in place of
+Capacity and efficiency (a PoC that created it keeps it in the register, the launchpad and the clean-up —
+`RETIRED_SPECIALTY_IDS`). Each tile reads a catalog entry or a query of `VALIDATED_DQL`, each with its validation
+record; the section banners use Strato colour tokens, or, since 3.8.1, the customer's brand colour chosen in Settings
+(which offers navy and green too).
 
 **The notebook** follows the order an engineer investigates (status, traffic, latency, errors, saturation,
 problems, logs, Kubernetes, security); the app runs each section once on create or update, with the user's own
@@ -391,6 +428,36 @@ there.
 | --- | --- | --- |
 | Triage | A Dynatrace Intelligence problem with analysis ready, every category; the trigger is on, so saving turns it on | `poc_triage` → `dynatrace_assist` → `notify_team` |
 | Weekly summary | Cron `0 9 * * 1` in the SE's time zone | `poc_weekly` → `weekly_assist` → `notify_team` |
+| Predictive capacity (four: host disk, host memory, host CPU, Kubernetes memory against its limit) | Cron `0 7 * * *` (daily) | `forecast_capacity` → `capacity_assist` → `notify_team` and `raise_event` |
+| Token security agent | Cron `30 7 * * *` (daily) | `token_audit` → `token_assist` → `notify_team`, only when there is a finding |
+| Guardian validation | Cron `0 8 * * *` (daily, over the last 24 hours) | one platform validation task per guardian created |
+
+**Predictive capacity** (`features/builder/pocCapacity.ts`, `CapacityKit.tsx`, since 3.8.2). Each workflow runs a
+JavaScript task that asks Dynatrace Intelligence's forecast analyzer (`dt.statistics.GenericForecastAnalyzer`, through
+`@dynatrace-sdk/client-davis-analyzers`) for the fullest series seven or fourteen days ahead, reading metrics only, and
+acts only when the forecast reaches the line the SE set on the kit: an e-mail with Dynatrace Assist's reading and,
+since 3.8.3 always, a predictive resource-contention event — titled and described for the customer — for each series
+over the line now or crossing it. The forecast runs as the workflow's actor — no scope of this app is involved.
+
+**The token security agent** (`features/builder/pocTokens.ts`, `TokenKit.tsx`, since 3.8.3). A JavaScript task reads,
+with the permissions of whoever saves the workflow, the environment's access tokens (API tokens, personal access
+tokens, ActiveGate tokens) and its credential vault — the APIs return metadata only, never a secret. Each enabled
+token gets its findings (no expiry, expiring within 14 days, unused for 30 days, never used, high-privilege scopes) and
+one recommendation: disable (never used, or unused for 90 days), set an expiry and rotate, or review. Only when there
+is a finding does it send an e-mail (private by default: it names tokens and their owners) with a table, Dynatrace
+Assist's reading and, as steps, the account-level checks an environment workflow cannot reach (OAuth clients, platform
+tokens, administrator roles). It never changes anything.
+
+**Site Reliability Guardians** (`features/builder/pocGuardians.ts`, `GuardianKit.tsx`, since 3.8.3). Five guardians,
+each a settings object of the Site Reliability Guardian app: the PoC's SLOs (each SLO's own indicator as a DQL
+objective — the guardian's SLO reference takes only classic SLO metric keys), infrastructure performance, services,
+applications and security (the last 2 hours of vulnerability reports). Each objective has a comparison, a failing line
+and a warning. Created on the SE's click after a confirmation (`settings:objects:write`), kept in the Register and
+removed by the clean-up. The validation workflow runs the platform's validation action for each guardian every day;
+the results stay in the Site Reliability Guardian app. Since 3.8.4 the infrastructure guardian reads the mean over every
+host (CPU, memory, disk), "Update" rewrites a guardian already created in place (`PUT …/settings/objects/{id}`, keeping
+its validation history), and the tab notes that the Site Reliability Guardian app's own "Automate" creates a different
+workflow, started by a deployment event (`guardian.validation.triggered`), which has no timeframe when run on demand.
 
 Not written by the app, workflows are in neither the Register nor the clean-up.
 
@@ -418,13 +485,27 @@ same pipeline), and writes the list back with its update token, so a change made
 overwritten. The clean-up removes the route first, then the pipeline.
 
 **Anomaly detection.** One detector per golden signal: failure rate (static threshold above 5 % for 3 of 5 minutes),
-response time p90 (auto-adaptive, above) and a traffic drop (auto-adaptive, below). With no service ticked, a
-detector watches every service. The detector is opened in the **Anomaly Detection app** already filled in, through
-its documented intent, and saved there by the SE — the platform accepts a detector's owner only from its own app.
+response time p90 (auto-adaptive, above, 5 of 10 minutes) and a traffic drop (auto-adaptive, below, 10 of 15 minutes).
+Since 3.8.3 a minute counts only with at least 10 requests and the traffic detector watches only services that average
+that many a minute, so quiet services do not alert; the events name the service's problem, not the PoC. Since 3.8.4
+the queries ask for one-minute samples (`interval: 1m`), which the platform requires of a detector's query. With no service ticked, a
+detector watches every service; the SE may also create one detector per signal and per service ticked. A detector
+runs its query on behalf of an actor, and the platform takes a **service user** as that actor (a person's own account
+is refused). Since 3.8.1 that service user is set in **Settings → PoC plan** (`ServiceUserPicker`), a step of the
+preparation: the account's UUID opens its service users in Account Management; the SE picks one already running
+detectors on the environment (offered once the platform accepts them) or pastes the id of one made for the PoC, and
+the settings service checks it with a `validateOnly` call (nothing written) before it is saved with the PoC. The kit
+only reads it and can check it again; creating a service user stays in Account Management. Since 3.8.3 Settings lists
+the service users the signed-in person may use by name (the IAM service, under `iam:service-users:use`), saves the
+name with the id, and shows the least policy a detector's actor needs, ready to paste in Account Management. Since
+3.8.4 it offers the top five (those already running detectors first) and always saves the id checked, naming it. The
+detectors are created only on the SE's click after a confirmation, kept in the Register and removed by the clean-up.
+A detector can also be opened in the **Anomaly Detection app** through its documented intent, with its event already
+filled in, and saved there by the SE (then it is not in the Register). The kit links to Settings → all the alerts.
 
 **Register and clean-up.** The Register lists everything the PoC created, with absolute links on the environment.
 The clean-up removes what the SE ticks: documents at their current version, SLOs with the optimistic lock, monitors,
-the pipeline (its route first); a 404 just leaves the Register.
+detectors, the pipeline (its route first); a 404 just leaves the Register.
 
 ---
 
@@ -486,14 +567,20 @@ stubs: the app then writes every deck on a neutral template of its own (`feature
 
 ## 11. Languages
 
-- Two languages, `en` and `pt-BR`. The language comes from the platform or from what the user saved (saved wins).
-- The dictionary is **typed** (`Record<Locale, string>` per key), so a key without a translation does not compile;
-  it is split into fragments in `ui/app/i18n/`. A new fragment needs three edits: the file, the import and spread in
-  `i18n/strings.ts`, and the `fragments` list in `ui/app/tests/i18n.test.ts`.
+- Three languages, `en`, `pt-BR` and, since 3.8.5, `es` (neutral Latin-American Spanish; `es-419` for numbers and
+  dates). The language comes from the platform or from what the user saved (saved wins).
+- The dictionary is **typed**, split into fragments in `ui/app/i18n/`. An entry is `{ en; 'pt-BR'; es? }`: the
+  fragments written before 3.8.5 keep their two languages and take their Spanish from `i18n/es/<fragment>.ts`
+  (merged in `ES_STRINGS`); a fragment written since carries `es` on each entry. `textOf` / `textFor` in
+  `i18n/strings.ts` pick the text; `tests/v385.test.tsx` fails on a key with no Spanish anywhere, and the i18n tests
+  check every language's placeholders. A new fragment needs three edits: the file, the import and spread in
+  `i18n/strings.ts`, and the `fragments` list in `ui/app/tests/i18n.test.ts`; a value of an older fragment changed in
+  place needs its Spanish changed too.
 - `scripts/scan-untranslated.mjs` (run by a test) fails on a literal text left in a component.
 - Everything the PoC Builder writes on the environment — names, titles, sections, the AI prompts — comes from the
-  dictionary in the screen's language, and the workflows pass that language to the actions.
-- Portuguese UI text is positive and hedged ("in progress", "to confirm", "next step").
+  dictionary in the screen's language, and the workflows pass that language to the actions (whose forms offer
+  English, Português and Español).
+- Portuguese and Spanish UI text is positive and hedged ("in progress", "to confirm", "next step").
 
 ---
 
@@ -503,7 +590,7 @@ stubs: the app then writes every deck on a neutral template of its own (`feature
 | --- | --- |
 | **AppEngine** | The platform's runtime for apps (UI and functions) |
 | **App State** | The platform's key-value store per app; `app` (shared) or `user` (private) scope |
-| **Catalog** | The 128 validated DQL queries, the app's only data source |
+| **Catalog** | The 138 validated DQL queries, the app's only data source |
 | **Autonomous Value Cycle** | The Coverage page's reading of the value the PoC delivered: a Foundation and five links of value events, with an autonomy ladder |
 | **Day 0** | The PoC's first day (start date in Settings), the base of "since Day 0" changes |
 | **Dynatrace Assist** | The platform's generative AI, used as a task in the triage and weekly workflows |

@@ -46,6 +46,10 @@ import { Callout, Panel, Stack } from '../engine';
 import { decimal } from '../utils/activeLocale';
 import { assumed } from '../config/assumptions';
 import { logTrendSeries } from "../features/trends/trendSeries";
+import { truncPct } from '../utils/truncPct';
+
+/** 3.9.1: one reading of a share on this page — one decimal, cut, never rounded up (15.98% reads 15.9% everywhere). */
+const cut1 = (value: number) => truncPct(value * 10) / 10;
 
 /**
  * Logs and data quality.
@@ -251,7 +255,7 @@ export const LogsAndDataQuality = () => {
     if (serviceContext !== null) {
       logsAssist.push(
         t("p.logs.assist.s.context", {
-          pct: formatNumber(Number(serviceContext.percent.toFixed(1))),
+          pct: formatNumber(cut1(serviceContext.percent)),
           records: formatNumber(totalRecords),
         }),
       );
@@ -259,7 +263,7 @@ export const LogsAndDataQuality = () => {
     if (unclassifiedShare !== null && unclassifiedShare.percent > 0) {
       logsAssist.push(
         t("p.logs.assist.s.unclassified", {
-          pct: formatNumber(Number(unclassifiedShare.percent.toFixed(1))),
+          pct: formatNumber(cut1(unclassifiedShare.percent)),
         }),
       );
     }
@@ -325,13 +329,13 @@ export const LogsAndDataQuality = () => {
         quality,
         serviceContext === null
           ? null
-          : Number(serviceContext.percent.toFixed(2)),
+          : cut1(serviceContext.percent),
         { calculation: t("p.logs.band.contextCalc"), unit: "%" },
       ),
       display:
         serviceContext === null
           ? undefined
-          : `${decimal(serviceContext.percent, 2)}%`,
+          : `${decimal(cut1(serviceContext.percent), 1)}%`,
       detail: t("p.logs.band.contextDetail"),
       tone:
         serviceContext !== null && serviceContext.percent < assumed('findings.logContext.low')
@@ -345,13 +349,13 @@ export const LogsAndDataQuality = () => {
         quality,
         unclassifiedShare === null
           ? null
-          : Number(unclassifiedShare.percent.toFixed(1)),
+          : cut1(unclassifiedShare.percent),
         { calculation: t("p.logs.band.unclassifiedCalc"), unit: "%" },
       ),
       display:
         unclassifiedShare === null
           ? undefined
-          : `${decimal(unclassifiedShare.percent, 1)}%`,
+          : `${decimal(cut1(unclassifiedShare.percent), 1)}%`,
       detail: t("p.logs.band.unclassifiedDetail"),
       tone:
         unclassifiedShare !== null && unclassifiedShare.percent > assumed('findings.unclassified.high')
@@ -507,7 +511,7 @@ const ContextMeter = ({ label, part, total, family }: { label: string; part: num
       <span className="pvs-rank__track" aria-hidden="true">
         <span className="pvs-rank__fill" style={{ display: "block", width: `${Math.max(pct > 0 ? 1.5 : 0, pct)}%` }} />
       </span>
-      <Text className="pvs-logctx__share">{part === null ? "—" : `${formatDecimal(pct, pct > 0 && pct < 1 ? 2 : 1)}%`}</Text>
+      <Text className="pvs-logctx__share">{part === null ? "—" : `${formatDecimal(pct > 0 && pct < 1 ? truncPct(pct * 100) / 100 : cut1(pct), pct > 0 && pct < 1 ? 2 : 1)}%`}</Text>
     </div>
   );
 };

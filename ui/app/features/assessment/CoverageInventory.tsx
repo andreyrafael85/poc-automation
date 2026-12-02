@@ -1,4 +1,5 @@
 import React from 'react';
+import { CoverageGaps } from './CoverageExtras';
 
 import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
 import { Flex } from '@dynatrace/strato-components/layouts';
@@ -305,8 +306,11 @@ export const CoverageInventory = () => {
         />
       </Flex>
 
+      {/* 3.8.5 (F-03, F-04, F-05): OneAgent versions, coverage by group and cloud, single-point-of-failure candidates. */}
+      <CoverageGaps />
+
       <div data-print-hide>
-        <DqlDisclosure entries={[getQuery('cov.inventory'), getQuery('cov.hosts.breakdown'), getQuery('cov.buckets')]} />
+        <DqlDisclosure entries={[getQuery('cov.inventory'), getQuery('cov.hosts.breakdown'), getQuery('cov.buckets'), getQuery('cov.oneagent.versions'), getQuery('cov.gaps.groups'), getQuery('cov.spof')]} />
       </div>
     </Stack>
   );

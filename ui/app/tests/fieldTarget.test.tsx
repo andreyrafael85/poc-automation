@@ -27,12 +27,15 @@ describe('a "Fill in" address', () => {
       ['rate-label', 'ui/app/pages/Settings.tsx'],
       ['plan-start-label', 'ui/app/features/pocPlan/PocPlanEditor.tsx'],
       ['plan-criteria-add', 'ui/app/features/pocPlan/PocPlanEditor.tsx'],
-      ['builder-dashboard-kits', 'ui/app/pages/PocBuilder.tsx'],
+      ['service-user-field', 'ui/app/pages/Settings.tsx'],
     ];
     for (const [id, file] of targets) {
       expect(readiness, id).toContain(`'${id}'`);
       expect(readFileSync(join(process.cwd(), file), 'utf8'), `${id} in ${file}`).toContain(`id="${id}"`);
     }
+    // 3.9.1: each feature page of the PoC Builder carries its id (`builder-page-<feature>`), and `?kit=` opens it.
+    expect(readiness).toContain("'builder-page-dashboards'");
+    expect(readFileSync(join(process.cwd(), 'ui/app/pages/PocBuilder.tsx'), 'utf8')).toContain('id={`builder-page-${props.feature}`}');
     expect(readiness).not.toMatch(/path: '\/settings\?tab=\w+' \}/);
   });
 });

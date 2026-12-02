@@ -12,6 +12,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { arrivalCalendar, arrivalSeries } from '../../models/problemTimeline';
 import { absentCaptionKey } from '../../utils/absentCaption';
 import { num, ratio, str } from '../../utils/records';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * The Dynatrace Intelligence page's rings and heat calendar as panels of their own (3.4.10, owner's report: "no
@@ -46,7 +47,7 @@ export const ProblemRingsPanel = () => {
   const { t } = useTranslation();
   const factFrom = useSummaryFact();
   const { summary, recurrentTotal, closurePct, recurrencePct, activePct } = useProblemRings();
-  const rounded = (value: number | null) => (value === null ? null : Math.round(value));
+  const rounded = (value: number | null) => (value === null ? null : truncPct(value));
   // 3.4.18 (DN-6): the platform's GaugeChart, each ratio with its evidence (the rings of 3.2 carried none).
   return (
     <Panel pad="roomy">

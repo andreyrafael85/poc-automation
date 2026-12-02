@@ -3274,16 +3274,120 @@ const catalogEntries = {
     },
   },
 
+  // F-03 — OneAgent versions on the hosts (the support lifetime is the SE's line in the assumptions register).
+  'cov.oneagent.versions': {
+    id: 'cov.oneagent.versions',
+    domain: 'coverage',
+    purpose:
+      'Hosts by OneAgent version, monitoring mode and operating system, from the entity model — which agents run behind ' +
+      'the newest version seen in the environment.',
+    dql: [
+      'fetch dt.entity.host',
+      '| fieldsAdd version = installerVersion',
+      '| summarize hosts = count(), by: {version, monitoringMode, osType}',
+      '| sort hosts desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 399,
+      scannedBytesOnDemand: 0,
+      records: 9,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: 77 hosts on five versions, from 1.325 to 1.349 (63 on 1.349).',
+    },
+  },
 
+  // F-04 — where the gaps are: coverage by host group and cloud.
+  'cov.gaps.groups': {
+    id: 'cov.gaps.groups',
+    domain: 'coverage',
+    purpose:
+      'Hosts by host group and cloud with how many run Full-Stack, Infrastructure or Discovery — which teams or areas are ' +
+      'covered and which are not yet, not only the total.',
+    dql: [
+      'fetch dt.entity.host',
+      '| summarize hosts = count(), fullStack = countIf(monitoringMode == "FULL_STACK"), infraOnly = countIf(monitoringMode == "INFRASTRUCTURE"),',
+      '    discovery = countIf(monitoringMode == "DISCOVERY"), modeNotReported = countIf(isNull(monitoringMode)),',
+      '    by: {hostGroup = hostGroupName, cloud = cloudType}',
+      '| sort hosts desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 38,
+      scannedBytesOnDemand: 0,
+      records: 6,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: 6 groups — 58 hosts with no group nor cloud (mode not reported), EC2 12 (7 Full-Stack, 3 Infrastructure), ard-gke 3 Full-Stack.',
+    },
+  },
 
+  // F-05 — single points of failure: a service several others call, running on one instance.
+  'cov.spof': {
+    id: 'cov.spof',
+    domain: 'topology',
+    purpose:
+      'Services that at least two other services call and that run on a single process instance, from the entity model — ' +
+      'candidates for a single point of failure, to confirm with the team (a list).',
+    dql: [
+      'fetch dt.entity.service',
+      '| fieldsAdd instances = arraySize(runs_on[dt.entity.process_group_instance]), callers = arraySize(called_by[dt.entity.service])',
+      '| filter callers >= 2 and instances == 1',
+      '| fields name = entity.name, id, serviceType, callers, instances',
+      '| sort callers desc',
+      '| limit 15',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1, maxResultRecords: 15 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 571,
+      scannedBytesOnDemand: 0,
+      records: 11,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: TradeManagement (database, 4 callers, 1 instance), FlagController (3), LoanConsumer (2)…',
+    },
+  },
 
-
-
-
-
-
-
-
+  'cov.spof.total': {
+    id: 'cov.spof.total',
+    domain: 'topology',
+    purpose: 'How many services are single-point-of-failure candidates (two or more callers, one instance) — the total behind the list.',
+    dql: [
+      'fetch dt.entity.service',
+      '| fieldsAdd instances = arraySize(runs_on[dt.entity.process_group_instance]), callers = arraySize(called_by[dt.entity.service])',
+      '| summarize candidates = countIf(callers >= 2 and instances == 1), hubs = countIf(callers >= 2)',
+    ].join('\n'),
+    shape: 'scalar',
+    visualization: 'SingleValue',
+    requiredScope: 'storage:entities:read',
+    timeframe: 'global',
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 571,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes: 'Lab at 0 B: the aggregate companion of cov.spof.',
+    },
+  },
 
 } satisfies Record<string, CatalogEntry>;
 

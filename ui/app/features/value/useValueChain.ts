@@ -8,6 +8,7 @@ import { formatHours } from '../../models/cost';
 import { diagnoseEntityModel } from '../../models/entityHealth';
 import { num, ratio, str } from '../../utils/records';
 import type { ChainLink } from './ValueChain';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * The figures of the value chain (3.2.6), read once for Value & ROI and the general report: the
@@ -81,7 +82,7 @@ export function useValueChain(): ChainLink[] {
       Icon: StopwatchIcon,
       family: 'turquoise',
       step: t('roi3.chain.resolve'),
-      value: closurePct === null ? null : formatNumber(Math.round(closurePct)),
+      value: closurePct === null ? null : formatNumber(truncPct(closurePct)),
       unit: '%',
       caption: mttrHours === null ? t('roi.driver.resolution.caption') : t('roi3.chain.resolveCaption', { mttr: formatHours(mttrHours) }),
       provenance: 'derived',

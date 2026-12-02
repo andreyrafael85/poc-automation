@@ -1,0 +1,157 @@
+/* 3.8.6 — the road of the PoC (features/timeline/PocRoad.tsx). Tokens only; weights ≤ 600; text ≥ 12 px. */
+
+.pvs-road {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pvs-road [data-tone='c1'] { --pvs-road-c: var(--dt-colors-charts-categorical-vivid-color-01-default); }
+.pvs-road [data-tone='c2'] { --pvs-road-c: var(--dt-colors-charts-categorical-vivid-color-02-default); }
+.pvs-road [data-tone='c4'] { --pvs-road-c: var(--dt-colors-charts-categorical-vivid-color-04-default); }
+.pvs-road [data-tone='c5'] { --pvs-road-c: var(--dt-colors-charts-categorical-vivid-color-05-default); }
+.pvs-road [data-tone='c6'] { --pvs-road-c: var(--dt-colors-charts-categorical-vivid-color-06-default); }
+.pvs-road [data-tone='c8'] { --pvs-road-c: var(--dt-colors-charts-categorical-vivid-color-08-default); }
+.pvs-road [data-tone='edge'] { --pvs-road-c: var(--pvs-v6-edge, var(--dt-colors-charts-categorical-vivid-color-01-default)); }
+.pvs-road [data-tone='faint'] { --pvs-road-c: var(--dt-colors-text-neutral-subdued); }
+
+.pvs-road__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pvs-road__big {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.pvs-road__of {
+  font-size: 16px;
+  color: var(--dt-colors-text-neutral-subdued);
+  margin-right: 6px;
+}
+
+.pvs-road__stage {
+  overflow-x: auto;
+}
+.pvs-road__stage svg {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+  overflow: visible;
+}
+.pvs-road__bar {
+  fill: color-mix(in srgb, var(--dt-colors-charts-categorical-vivid-color-01-default) 38%, transparent);
+}
+.pvs-road__axis {
+  font-size: 12px;
+  fill: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-road__ahead {
+  stroke: var(--dt-colors-border-neutral-default);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 1 9;
+}
+.pvs-road__done {
+  stroke: var(--pvs-v6-edge, var(--dt-colors-charts-categorical-vivid-color-01-default));
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.pvs-road__pin line {
+  stroke: var(--pvs-road-c);
+  stroke-width: 1.5;
+}
+.pvs-road__dot {
+  fill: var(--dt-colors-background-surface-default);
+  stroke: var(--pvs-road-c);
+  stroke-width: 2;
+}
+.pvs-road__num {
+  fill: var(--pvs-road-c);
+  stroke: var(--dt-colors-background-surface-default);
+  stroke-width: 2;
+}
+.pvs-road__pin text {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--dt-colors-background-surface-default);
+}
+.pvs-road__today {
+  fill: var(--dt-colors-background-surface-default);
+  stroke: var(--pvs-v6-edge, var(--dt-colors-charts-categorical-vivid-color-01-default));
+  stroke-width: 4;
+}
+
+.pvs-road__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-road__card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 10px;
+  background: var(--dt-colors-background-surface-default);
+  font-size: 12px;
+}
+.pvs-road__card[data-hot='true'] {
+  border-color: var(--pvs-road-c);
+}
+.pvs-road__card[data-state='now'] {
+  border-color: var(--pvs-v6-edge, var(--dt-colors-border-primary-default));
+}
+.pvs-road__card[data-state='ahead'] {
+  border-style: dashed;
+}
+.pvs-road__n {
+  grid-row: span 3;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dt-colors-background-surface-default);
+  background: var(--pvs-road-c);
+}
+.pvs-road__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dt-colors-text-neutral-subdued);
+  min-width: 0;
+}
+.pvs-road__icon {
+  display: inline-grid;
+  color: var(--pvs-road-c);
+}
+.pvs-road__icon svg {
+  width: 14px;
+  height: 14px;
+}
+.pvs-road__card b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pvs-road__value {
+  color: var(--dt-colors-text-neutral-subdued);
+}
+
+@media print {
+  .pvs-road__stage svg {
+    min-width: 0;
+  }
+}

@@ -13,6 +13,7 @@ import { DqlDisclosure } from '../components/DqlDisclosure';
 import { AssistPanel } from '../components/AssistPanel';
 import { NetworkLayer } from '../components/NetworkLayer';
 import { DepthMap } from '../features/assessment/DepthMap';
+import { CoverageGaps } from '../features/assessment/CoverageExtras';
 import { PageSummary, type SummaryItem } from '../components/PageSummary';
 import { SectionIntro } from '../components/SectionIntro';
 import { TrendChart } from '../components/TrendChart';
@@ -491,6 +492,9 @@ export const InfrastructureAndCloud = () => {
           pageSize={20}
         />
       </Stack>
+            {/* 3.9.1: the 3.8.5 F-03/F-04/F-05 (OneAgent versions, coverage gaps, single points of failure), from the
+                Coverage page's "What is mapped" tab that left it. */}
+            <CoverageGaps />
           </Stack>
         </Tab>
       </Tabs>

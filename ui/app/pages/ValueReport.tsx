@@ -59,6 +59,7 @@ import { MAX_REPORT_DAYS, formatBytes, formatNanos, windowDays } from '../utils/
 import { FrontendErrors, HostsAtCeiling, ProblemArrivals, SlowestServices } from '../features/cockpit/panels';
 import { StratoModeProvider } from '../engine/strato';
 import { decimal } from '../utils/activeLocale';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * Printable value report.
@@ -535,7 +536,7 @@ export const ValueReport = () => {
             <GaugeRing
               family="blue-turquoise"
               value={coveragePct}
-              valueDisplay={coveragePct === null ? undefined : `${Math.round(coveragePct)}%`}
+              valueDisplay={coveragePct === null ? undefined : `${truncPct(coveragePct)}%`}
               label={t('cc.ring.coverage.label')}
               caption={coveragePct === null ? t('tl.notMeasured') : t('cc.ring.coverage.caption')}
               ariaLabel={t('cc.ring.coverage.aria')}
@@ -544,7 +545,7 @@ export const ValueReport = () => {
             <GaugeRing
               family="turquoise"
               value={closurePct}
-              valueDisplay={closurePct === null ? undefined : `${Math.round(closurePct)}%`}
+              valueDisplay={closurePct === null ? undefined : `${truncPct(closurePct)}%`}
               label={t('cc.ring.health.label')}
               caption={
                 closurePct === null
@@ -557,7 +558,7 @@ export const ValueReport = () => {
             <GaugeRing
               family="pink-purple"
               value={activePct}
-              valueDisplay={activePct === null ? undefined : `${Math.round(activePct)}%`}
+              valueDisplay={activePct === null ? undefined : `${truncPct(activePct)}%`}
               label={t('ai.ring.active.label')}
               caption={activePct === null ? t('tl.notMeasured') : t('ai.ring.active.caption')}
               ariaLabel={t('ai.ring.active.aria')}
@@ -580,7 +581,7 @@ export const ValueReport = () => {
                 // window: each says so, so "6,883 problems" is never read as the last 24 hours.
                 [t('report.kpi.entities'), monitoredEntities === null ? null : formatNumber(monitoredEntities), []],
                 [t('report.kpi.problems'), problemsDetected === null ? null : formatNumber(problemsDetected), [pinned7d]],
-                [t('report.kpi.closed'), closurePct === null ? null : `${Math.round(closurePct)}%`, [pinned7d]],
+                [t('report.kpi.closed'), closurePct === null ? null : `${truncPct(closurePct)}%`, [pinned7d]],
                 [t('report.kpi.mttr'), overallMttrNs === null ? null : formatNanos(overallMttrNs), [pinned7d]],
                 [t('report.kpi.active'), activeProblems === null ? null : formatNumber(activeProblems), [pinned7d]],
                 [t('report.kpi.technologies'), technologiesCount === 0 ? null : formatNumber(technologiesCount), []],

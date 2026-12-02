@@ -13,7 +13,8 @@ import { TrendChart } from '../components/TrendChart';
 import { useChartFormat } from '../components/spectrum';
 import { BarList } from '../components/viz/BarList';
 import { seriesOf } from '../models/series';
-import { useQueryScope } from '../config/StudioContext';
+import { useQueryScope, useStudio } from '../config/StudioContext';
+import { OperationsPanel } from '../features/assessment/CoverageExtras';
 import { PALETTE } from '../design/palette';
 import { useCatalogQuery } from '../hooks/useCatalogQuery';
 import { useSummaryFact } from '../hooks/useSummaryFact';
@@ -94,6 +95,7 @@ const toRows = (records: GrailRecord[]): WorkflowRow[] =>
 export const AutomationAndWorkflows = () => {
   const { t, tCount, formatNumber, formatCount } = useTranslation();
   const scope = useQueryScope();
+  const { executiveMode } = useStudio();
   const totals = useCatalogQuery('auto.workflows.total', scope);
   const failing = useCatalogQuery('auto.failing', scope);
   const fmt = useChartFormat();
@@ -325,6 +327,10 @@ export const AutomationAndWorkflows = () => {
           {t('p.auto.whereNextRec')}
         </Text>
       </Flex>
+
+      {/* 3.9.1: the 3.8.5 F-12 (SLOs, alerting profiles and notifications — where the problems go), from the
+          Coverage page's "What is mapped" tab that left it. */}
+      {!executiveMode && <OperationsPanel />}
 
       <DqlDisclosure
         entries={[getQuery('auto.workflows.total'), getQuery('auto.failing'), getQuery('auto.trend'), getQuery('auto.workflows'), getQuery('prob.recurrent')]}
