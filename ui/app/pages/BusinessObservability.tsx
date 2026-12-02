@@ -7,6 +7,7 @@ import { Heading, Paragraph, Text } from '@dynatrace/strato-components/typograph
 import { PageSummary, type SummaryItem } from '../components/PageSummary';
 import { useQueryScope } from '../config/StudioContext';
 import { useCatalogQuery } from '../hooks/useCatalogQuery';
+import { DeferredNote } from '../features/consumption/ConsumptionLayers';
 import { useSummaryFact } from '../hooks/useSummaryFact';
 import { CatalogTable } from '../components/CatalogTable';
 import { DqlDisclosure } from '../components/DqlDisclosure';
@@ -114,6 +115,8 @@ export const BusinessObservability = () => {
       />
 
       <PageSummary items={headline} footnote={t('p.biz.band.footnote')} />
+      {/* From 3.8.5: in economy mode the total of business events waits for a click. */}
+      <DeferredNote result={totals} />
 
       {/* 3.3.12: the most frequent event types beside what the page cannot say (a cockpit row). */}
       <CockpitRow data-testid="biz-cockpit">

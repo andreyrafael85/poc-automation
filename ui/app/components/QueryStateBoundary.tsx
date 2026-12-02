@@ -13,6 +13,7 @@ import { Paragraph, Text } from '@dynatrace/strato-components/typography';
 import type { CatalogQueryResult } from '../hooks/useCatalogQuery';
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
+import { decimal } from '../utils/activeLocale';
 
 /**
  * Renders one of five explicit states around a catalog query, so that the
@@ -43,6 +44,26 @@ export const QueryStateBoundary = ({
   // Translate the window label rather than printing the English one inside a
   // translated sentence.
   const window = t(`timeframe.${timeframe.expression}` as StringKey);
+
+  // From 3.8.5: economy mode — the read waits for a click, with the data one read measured on the lab.
+  if (outcome === 'deferred') {
+    const gib = entry.validation.scannedBytesOnDemand === null ? null : entry.validation.scannedBytesOnDemand / 1024 ** 3;
+    return (
+      <MessageContainer variant="neutral" data-testid={`deferred-${entry.id}`}>
+        <MessageContainer.Title>{t('econ.deferred.title')}</MessageContainer.Title>
+        {gib !== null && (
+          <MessageContainer.Description>
+            <Text>{t('econ.deferred.gib', { gib: decimal(gib, gib >= 10 ? 1 : 2) })}</Text>
+          </MessageContainer.Description>
+        )}
+        <MessageContainer.Actions>
+          <Button onClick={() => result.release?.()} variant="emphasized" data-testid={`deferred-read-${entry.id}`}>
+            {t('econ.deferred.read')}
+          </Button>
+        </MessageContainer.Actions>
+      </MessageContainer>
+    );
+  }
 
   if (outcome === 'loading') {
     return (

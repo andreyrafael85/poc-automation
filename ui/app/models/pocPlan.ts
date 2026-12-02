@@ -74,7 +74,20 @@ export interface PocPlan {
   pipeline?: PocDashboardRef;
   /** 3.7.9: the autonomy target the SE agreed with the customer for this PoC (the Value cycle's ladder). */
   autonomyTarget?: 'observe' | 'explain' | 'prioritise' | 'propose' | 'act';
+  /**
+   * From 3.8.5 (the app's consumption): an optional budget of GiB the app may read on this tenant during the PoC (null: no
+   * budget) and the economy mode (the heavier log, business-event and session reads wait for a click). Inside the plan key.
+   */
+  consumption?: PocConsumption;
 }
+
+export interface PocConsumption {
+  budgetGiB: number | null;
+  economy: boolean;
+}
+
+/** The largest budget accepted, GiB (a typing slip of extra zeros is refused, not stored). */
+export const MAX_BUDGET_GIB = 100_000;
 
 /** 3.6.9: the SLOs one service gets — requests without a failure, minutes within the response-time line. */
 export const SERVICE_SLO_KINDS = ['availability', 'performance'] as const;
@@ -238,6 +251,12 @@ export function parsePocPlan(raw: unknown): PocPlan {
     : [];
   const pipeline = dashboardRef(raw['pipeline'], MAX_SLO_ID);
   const target = raw['autonomyTarget'];
+  const consumptionRaw = isRecord(raw['consumption']) ? raw['consumption'] : null;
+  const budget = consumptionRaw === null ? null : finite(consumptionRaw['budgetGiB']);
+  const consumption: PocConsumption | null =
+    consumptionRaw === null
+      ? null
+      : { budgetGiB: budget !== null && budget > 0 && budget <= MAX_BUDGET_GIB ? budget : null, economy: consumptionRaw['economy'] === true };
   const autonomyTarget = typeof target === 'string' && ['observe', 'explain', 'prioritise', 'propose', 'act'].includes(target) ? (target as PocPlan['autonomyTarget']) : undefined;
   return {
     startDate,
@@ -252,6 +271,7 @@ export function parsePocPlan(raw: unknown): PocPlan {
     ...(detectors.length > 0 ? { detectors } : {}),
     ...(pipeline !== null ? { pipeline } : {}),
     ...(autonomyTarget === undefined ? {} : { autonomyTarget }),
+    ...(consumption === null || (consumption.budgetGiB === null && !consumption.economy) ? {} : { consumption }),
   };
 }
 

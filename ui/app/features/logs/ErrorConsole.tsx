@@ -6,6 +6,7 @@ import { useQueryScope } from '../../config/StudioContext';
 import { Panel, Stack } from '../../engine';
 import { useCatalogQuery } from '../../hooks/useCatalogQuery';
 import { useLogQuality } from '../../hooks/useMetricFirst';
+import { DeferredNote } from '../consumption/ConsumptionLayers';
 import { useSummaryFact } from '../../hooks/useSummaryFact';
 import { useTranslation } from '../../i18n/useTranslation';
 import { num, str, type GrailRecord } from '../../utils/records';
@@ -53,6 +54,18 @@ export const ErrorConsole = () => {
   const factFrom = useSummaryFact();
   const recent = useCatalogQuery('log.errors.grouped', scope);
   const quality = useLogQuality(scope);
+  // From 3.8.5: in economy mode the grouped error read waits for a click.
+  if (recent.outcome === 'deferred')
+    return (
+      <Panel pad="roomy" data-testid="logs-console">
+        <Stack gap="group">
+          <Heading level={4} as="h2">
+            {t('v6.logconsole.title')}
+          </Heading>
+          <DeferredNote result={recent} />
+        </Stack>
+      </Panel>
+    );
   if (recent.outcome !== 'ok') return null;
   const lines = logLines(recent.records);
   const atLeast = recent.quality.scanLimited;

@@ -1,10 +1,21 @@
+import React from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { AppRoot } from '@dynatrace/strato-components/core';
 
 import { fromDigest, DIGEST_IDS, grailTimestamp } from '../queries/digest';
-import { getQuery } from '../queries/catalog';
+import { CATALOG, getQuery } from '../queries/catalog';
+import { CLEAN_QUALITY } from '../queries/grailMetadata';
+import { BUDGET_WARN_SHARE, budgetState, readSince } from '../features/consumption/economy';
+import { catalogIdOf, dayReads } from '../features/consumption/appReads';
+import { budgetPct } from '../features/consumption/ConsumptionLayers';
+import { parsePocPlan } from '../models/pocPlan';
+import { QueryStateBoundary } from '../components/QueryStateBoundary';
+import { StudioProvider } from '../config/StudioContext';
+import type { CatalogQueryResult } from '../hooks/useCatalogQuery';
 
 /**
  * Pieces of release 3.8.5 ported into this branch (adapted from its `v385.test.tsx`): "metrics first", economy mode and
@@ -85,5 +96,100 @@ describe('"metrics first" (phases 1 and 2)', () => {
     expect(digest.dql).toContain('filter not dt.davis.is_duplicate');
     expect(digest.timeframe).toEqual({ relative: 'now-7d', label: 'timeframe.pinned.7d' });
     expect(digest.guards?.maxResultRecords).toBe(20000);
+  });
+});
+
+describe('economy mode and the PoC read budget', () => {
+  it('marks only the heavier billable reads as on demand in economy mode', () => {
+    const onDemand = Object.values(CATALOG).filter((entry) => entry.economy === 'on-demand').map((entry) => entry.id).sort();
+    expect(onDemand).toEqual(['biz.events.total', 'log.errors.grouped', 'log.quality', 'log.quality.service', 'rum.sessions']);
+  });
+
+  it('warns at 80 % of the budget and spends it at 100 %; no budget, no level', () => {
+    expect(BUDGET_WARN_SHARE).toBe(0.8);
+    expect(budgetState(null, 10).level).toBe('none');
+    expect(budgetState(100, null).level).toBe('none');
+    expect(budgetState(100, 79).level).toBe('ok');
+    expect(budgetState(100, 80).level).toBe('warn');
+    expect(budgetState(100, 100).level).toBe('spent');
+    const day = Date.UTC(2026, 10, 20);
+    expect(readSince([{ dayMs: day, readBytes: 2 * 1024 ** 3 }, { dayMs: day + 86_400_000, readBytes: 1024 ** 3 }], day + 1)).toBe(1);
+  });
+
+  it('floors the share of the budget shown, never rounding it up', () => {
+    expect(budgetPct(budgetState(100, 79.9).pct)).toBe(79);
+    expect(budgetPct(budgetState(100, 99.99).pct)).toBe(99);
+    expect(budgetPct(null)).toBe(0);
+    expect(source('ui/app/features/consumption/ConsumptionLayers.tsx')).not.toMatch(/Math\.round\(state\.pct|Math\.round\(BUDGET/);
+  });
+
+  it('keeps the budget and the economy mode inside the plan, refusing a slip of zeros', () => {
+    expect(parsePocPlan({ consumption: { budgetGiB: 500, economy: true } })?.consumption).toEqual({ budgetGiB: 500, economy: true });
+    expect(parsePocPlan({ consumption: { budgetGiB: 5e9, economy: false } })?.consumption).toBeUndefined();
+    expect(parsePocPlan({ consumption: { budgetGiB: null, economy: false } })?.consumption).toBeUndefined();
+  });
+
+  it('puts the budget on the cost tab of our Settings, without his Settings rail', () => {
+    const settings = source('ui/app/pages/Settings.tsx');
+    const cost = settings.slice(settings.indexOf("<Tab title={t('settings.tab.cost')}"), settings.indexOf("<Tab title={t('settings.tab.partner')}"));
+    expect(cost).toContain('<BudgetSettings />');
+    expect(settings).not.toContain('SettingsRail');
+  });
+
+  it('waits for "Read now" in economy mode and runs the read on the click', () => {
+    const entry = getQuery('log.errors.grouped');
+    const release = vi.fn();
+    const result: CatalogQueryResult = {
+      entry,
+      records: [],
+      raw: undefined,
+      quality: CLEAN_QUALITY,
+      outcome: 'deferred',
+      provenance: 'loading',
+      evidence: { queryId: entry.id, source: entry.domain, timeframe: 'last 24 hours' },
+      timeframe: { startIso: '2026-08-30T12:00:00.000Z', endIso: '2026-08-31T12:00:00.000Z', label: 'last 24 hours', expression: 'now-24h' },
+      missingScopes: [],
+      errorMessage: null,
+      isLoading: false,
+      refetch: () => undefined,
+      release,
+    };
+    render(
+      <AppRoot>
+        <StudioProvider>
+          <QueryStateBoundary result={result}>
+            <div>PAYLOAD</div>
+          </QueryStateBoundary>
+        </StudioProvider>
+      </AppRoot>,
+    );
+    expect(screen.queryByText('PAYLOAD')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('deferred-read-log.errors.grouped'));
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the data the app read on the tenant', () => {
+  it('reads the platform record of its own queries at 0 B', () => {
+    for (const id of ['app.query.daily', 'app.query.top'] as const) {
+      expect(getQuery(id).validation.scannedBytesOnDemand, id).toBe(0);
+      expect(getQuery(id).dql).toContain('"my.poc.automation"');
+    }
+    expect(getQuery('app.query.top').guards?.maxResultRecords).toBe(15);
+  });
+
+  it('orders the days and matches a recorded query to its catalog entry by its text', () => {
+    expect(dayReads([{ day: '2026-11-21T00:00:00.000000000Z', queries: 2, readBytes: 5 }, { day: '2026-11-20T00:00:00.000000000Z', queries: 1, readBytes: 3 }]).map((day) => day.readBytes)).toEqual([3, 5]);
+    expect(catalogIdOf(getQuery('prob.summary').dql.replace(/\n/g, '\n  '))).toBe('prob.summary');
+    expect(catalogIdOf('fetch logs | limit 1')).toBeNull();
+  });
+
+  it('shows data read only: no price, no projection, no cost of the app', () => {
+    for (const path of ['ui/app/features/consumption/ConsumptionLayers.tsx', 'ui/app/features/consumption/appReads.ts']) {
+      const text = source(path);
+      expect(text, path).not.toContain('PUBLIC_QUERY_USD_PER_GIB');
+      expect(text, path).not.toContain('AppCostProjection');
+      expect(text, path).not.toContain('readProjection');
+    }
   });
 });

@@ -66,13 +66,14 @@ export const DOMAIN_WEIGHT: Readonly<Record<DomainId, number>> = {
 };
 
 /** The outcome of one catalog read, as far as a domain needs to know it. */
-export type ReadOutcome = 'loading' | 'ok' | 'empty' | 'no-permission' | 'scan-limit' | 'error' | 'refused';
+export type ReadOutcome = 'loading' | 'ok' | 'empty' | 'no-permission' | 'scan-limit' | 'error' | 'refused' | 'deferred';
 
 /** The first read that keeps a domain from being measured, in the order that explains it best. */
 function gapOf(outcomes: readonly ReadOutcome[]): DomainGap | null {
   if (outcomes.includes('no-permission')) return 'no-permission';
   if (outcomes.includes('error') || outcomes.includes('refused')) return 'failed';
-  if (outcomes.includes('loading')) return 'loading';
+  // A read waiting in economy mode has not answered yet: never "no telemetry".
+  if (outcomes.includes('loading') || outcomes.includes('deferred')) return 'loading';
   // A scan limit stopped a read early: the counts are a lower bound, so the domain leaves the index.
   if (outcomes.includes('scan-limit')) return 'partial';
   return null;
