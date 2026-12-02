@@ -2,6 +2,7 @@ import { useAccess } from '../../config/AccessContext';
 import { useStudio } from '../../config/StudioContext';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
+import { fieldPath } from '../../utils/fieldTarget';
 
 /**
  * 3.7.7 (the owner: "para novas POCs ou quando o deploy for feito limpo na tenant, gerar um wizard … atingir ao menos 5/7
@@ -39,15 +40,15 @@ export function readinessSteps(
 ): ReadinessStep[] {
   const filled = (value: string | null | undefined) => (value ?? '').trim() !== '';
   const steps: ReadinessStep[] = [
-    { key: 'customer', done: filled(saved.customerName), path: '/settings?tab=customer' },
-    { key: 'logo', done: saved.customerLogoDataUrl !== null, path: '/settings?tab=customer' },
-    { key: 'description', done: filled(saved.pocDescription) || filled(saved.scopeDescription), path: '/settings?tab=customer' },
-    { key: 'dates', done: saved.startDate !== null && saved.endDate !== null, path: '/settings?tab=plan' },
-    { key: 'criteria', done: saved.criteria > 0, path: '/settings?tab=plan' },
+    { key: 'customer', done: filled(saved.customerName), path: fieldPath('/settings?tab=customer', 'customer-name-label') },
+    { key: 'logo', done: saved.customerLogoDataUrl !== null, path: fieldPath('/settings?tab=customer', 'logo-label') },
+    { key: 'description', done: filled(saved.pocDescription) || filled(saved.scopeDescription), path: fieldPath('/settings?tab=customer', 'poc-description-label') },
+    { key: 'dates', done: saved.startDate !== null && saved.endDate !== null, path: fieldPath('/settings?tab=plan', 'plan-start-label') },
+    { key: 'criteria', done: saved.criteria > 0, path: fieldPath('/settings?tab=plan', 'plan-criteria-add') },
   ];
   // The dashboard is the SE's (only they create it); the hourly cost is commercial — listed only where it is visible.
-  if (who.canManageAccess) steps.push({ key: 'dashboard', done: saved.dashboards > 0, path: '/builder' });
-  if (who.commercialVisible) steps.push({ key: 'rate', done: saved.ratePerHour !== null, path: '/settings?tab=cost' });
+  if (who.canManageAccess) steps.push({ key: 'dashboard', done: saved.dashboards > 0, path: fieldPath('/builder?kit=dashboards', 'builder-dashboard-kits') });
+  if (who.commercialVisible) steps.push({ key: 'rate', done: saved.ratePerHour !== null, path: fieldPath('/settings?tab=cost', 'rate-label') });
   return steps;
 }
 

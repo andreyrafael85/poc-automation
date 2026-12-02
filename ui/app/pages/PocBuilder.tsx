@@ -27,6 +27,7 @@ import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { CUT_SLO_ID } from '../models/pocPlan';
 import type { PocDashboardRef } from '../models/pocPlan';
+import { useFieldTarget } from '../utils/fieldTarget';
 
 /**
  * 3.6.6 — the PoC builder (the owner: Settings moves to a stage of its own, beside "a page to run deploys on the PoC
@@ -80,6 +81,8 @@ export const PocBuilder = () => {
     setSearch(next, { replace: true });
   };
   const { guide } = useGuide();
+  // The setup guide's "Fill in · A dashboard created on the PoC Builder" lands on the dashboard kits (utils/fieldTarget.ts).
+  useFieldTarget();
   const recommended = builderRecommendations(guide);
   const stageName = (stage: CycleLink) => `${STAGE_NUMBER[stage]} ${t(LINK_KEY[stage].name)}`;
   const tabTitle = (key: TabKey, title: string) => (key === 'ledger' ? title : `${STAGE_NUMBER[stageOfKit(key)]} · ${title}`);
@@ -234,7 +237,7 @@ export const PocBuilder = () => {
           </Tab>
           <Tab title={tabTitle('dashboards', t('builder.tab.dashboards', { n: formatNumber(kits.length) }))} keepMounted>
             <Stack gap="section" className="pvs-tabpane">
-              <ul className="pvs-kits" aria-label={t('builder.tab.dashboards', { n: formatNumber(kits.length) })}>
+              <ul id="builder-dashboard-kits" className="pvs-kits" aria-label={t('builder.tab.dashboards', { n: formatNumber(kits.length) })}>
                 {kits.map((kit) => {
                   const link = kit.ref === null ? null : documentLink(kit.ref.id);
                   return (

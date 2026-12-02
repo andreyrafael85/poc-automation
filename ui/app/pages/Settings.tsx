@@ -35,6 +35,7 @@ import { ReadinessList, type ReadinessItem } from '../engine/chart/ReadinessList
 import { STEP_LABEL, useReadiness, type ReadinessKey } from '../features/setup/readiness';
 import { RingRankPanel } from '../engine/chart/RingRankPanel';
 import { ALLOWED_LOGO_TYPES, MAX_LOGO_BYTES, isSafeImageDataUrl, validateLogo } from '../utils/logo';
+import { useFieldTarget } from '../utils/fieldTarget';
 
 /**
  * Engagement parameters.
@@ -103,6 +104,8 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const { t } = useTranslation();
   // Read once, on mount, from the address: no router needed (the page also renders outside one).
   const access = useAccess();
+  // A "Fill in" link names the exact field (`field=`): the page opens on its tab and puts the cursor in it.
+  useFieldTarget();
   const [initialTab] = useState(() => {
     const tab = new URLSearchParams(window.location.search).get('tab') ?? '';
     return SETTINGS_TAB_INDEX[tab] ?? 0;
