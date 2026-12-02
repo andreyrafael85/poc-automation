@@ -341,8 +341,9 @@ export const ProblemImpact = ({ hideActiveCount = false }: ProblemImpactProps = 
             {topRecurring.length > 0 ? (
               <BarList role="exposure"
                 ariaLabel={t('f.impact.recurringAria')}
-                items={topRecurring.map((row) => ({
-                  key: `${row.name}|${row.rootCause}`,
+                items={topRecurring.map((row, index) => ({
+                  // Two patterns can share a name and an unnamed cause (different root entities): the rank keeps keys unique.
+                  key: `${index}|${row.name}|${row.rootCause}`,
                   label: row.named ? `${row.name} · ${row.rootCause}` : row.name,
                   value: row.occurrences,
                   display: `${formatNumber(row.occurrences)}×`,
