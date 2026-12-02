@@ -132,11 +132,11 @@ describe('the PoC Builder’s triage workflow', () => {
 });
 
 describe('What’s new', () => {
-  it('keeps 3.7.0 among the ten releases', () => {
-    // 3.7.1: newer releases come first.
-    expect(WHATS_NEW).toContainEqual({ key: 'help.whatsNew.i112', published: '2026-11-22' });
+  it('lets 3.7.0 leave the ten releases (3.9.0), its text kept in the dictionary', () => {
+    // 3.7.1: newer releases come first; 3.9.0 pushed 3.7.0 out of the ten.
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i112')).toBe(false);
     expect(WHATS_NEW.length).toBe(10);
     expect(entryFor('help.whatsNew.i112').en.startsWith('3.7.0 — ')).toBe(true);
-    expect(entryFor('help.whatsNew.title').en).toBe('What’s new in 3.7');
+    expect(entryFor('help.whatsNew.title').en).toBe('What’s new in 3.9');
   });
 });

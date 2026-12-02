@@ -47,7 +47,8 @@ describe('one Coverage page', () => {
     // Next release (request): Pulse Assessment comes in by name — its stage and its guide page say it.
     // Next release: the Value cycle page's link panel names Pulse Assessment in its caption.
     // Next release: the value cycle guide names Pulse Assessment where a step is measured by it.
-    const PULSE = new Set(['stage.assessment', 'stage.assessment.blurb', 'nav.pulseGuide', 'cycle.pulse.caption', 'pulse.summary.title', 'cva.source.pulse', 'cva.noPulse']);
+    // 3.9.0: its What's new names Pulse Assessment, the engine it embeds.
+    const PULSE = new Set(['help.whatsNew.i122', 'stage.assessment', 'stage.assessment.blurb', 'nav.pulseGuide', 'cycle.pulse.caption', 'pulse.summary.title', 'cva.source.pulse', 'cva.noPulse']);
     const said = ALL_KEYS.filter((key) => key !== 'help.whatsNew.i85' && !PULSE.has(key)).filter((key) => {
       const entry = entryFor(key);
       return /Assessment/.test(entry.en) || /Assessment/.test(entry['pt-BR']);

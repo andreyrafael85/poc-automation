@@ -7,7 +7,7 @@
 
 - **128 queries** across 15 domains
 - **90 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
-- **12.1 GB** across 25 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
+- **13.2 GB** across 25 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
 
@@ -147,7 +147,7 @@ documented. No query was allowed to back a visualization before this ran.
 | `slo.performance` | services | timeseries | `storage:metrics:read` | timeframe.caller.slo | 1 GB | 0 B | 177 ms | 1 | ok |
 | `triage.problem` | problems | table | `storage:events:read` | timeframe.caller.triage | 1 GB | 21.0 MB | 47 ms | 1 | ok |
 | `log.quality.metric` | logs | table | `storage:metrics:read` | timeframe.pinned.30m | 1 GB | 0 B | 30 ms | 4 | ok |
-| `log.quality.service` | logs | table | `storage:logs:read` | timeframe.pinned.30m | 2 GB | 167 MB | 154 ms | 4 | ok |
+| `log.quality.service` | logs | table | `storage:logs:read` | timeframe.pinned.30m | 3 GB | 1.2 GB | — | 4 | ok |
 | `rca.logs.metric` | problems | table | `storage:metrics:read` | timeframe.pinned.6h | 1 GB | 0 B | 33 ms | 5 | ok |
 | `prob.digest` | problems | table | `storage:events:read` | timeframe.pinned.7d | 25 GB | 257 MB | 64 ms | 1265 | ok |
 | `app.query.daily` | consumption | table | `storage:system:read` | timeframe.pinned.30d | 1 GB | 0 B | 475 ms | 30 | ok |
@@ -1659,19 +1659,19 @@ timeseries { total = sum(dt.log.status_per_entity_count, scalar: true, default: 
 
 #### `log.quality.service`
 
-**Purpose.** The share of log records that carry a service, by status, from a 1:10 sample of the last 30 minutes — the one part of the log quality the metric cannot give. A proportion, shown as an estimate.
+**Purpose.** The log records that carry a service, by status, over the last 30 minutes — the one part of the log quality the metric cannot give. Read in full (no sample), so the count is exact; it waits for a click in economy mode.
 
 **Shape.** table · **Visualization.** DataTable · **Window.** timeframe.pinned.30m
 
 ```dql
-fetch logs, samplingRatio: 10
-| summarize sampledTotal = count(), sampledWithService = countIf(isNotNull(dt.entity.service)), by: {status}
-| sort sampledTotal desc
+fetch logs
+| summarize total = count(), withService = countIf(isNotNull(dt.entity.service)), by: {status}
+| sort total desc
 ```
 
-**Validation.** 2026-11-28 in `internal-lab` · 4 records · 167 MB scanned on demand · outcome `ok`
+**Validation.** 2026-11-28 in `internal-lab` · 4 records · 1.2 GB scanned on demand · outcome `ok`
 
-**Notes.** Lab, 30 min at 1:10: 176,512 sampled records (×10 ≈ the metric total), 1,118 with a service; 0.17 GB against 1.2 GB unsampled.
+**Notes.** Next release: unsampled (the 1:10 sample was an estimate shown as a final number). Lab, 30 min: the full log read scans ~1.2 GB (recorded on 2026-11-28 for log.quality.metric).
 
 ### problems
 

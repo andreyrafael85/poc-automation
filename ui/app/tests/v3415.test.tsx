@@ -21,11 +21,11 @@ const read = (file: string) => readFileSync(join(process.cwd(), file), 'utf8');
 describe('Strato 3.18', () => {
   it('is the installed design system, with its tokens 1.8.1 and icons 2.7.0', () => {
     const pkg = JSON.parse(read('package.json')) as { dependencies: Record<string, string> };
-    expect(pkg.dependencies['@dynatrace/strato-components']).toBe('^3.18.0');
+    expect(pkg.dependencies['@dynatrace/strato-components']).toBe('^3.19.0');
     expect(pkg.dependencies['@dynatrace/strato-design-tokens']).toBe('^1.8.1');
     expect(pkg.dependencies['@dynatrace/strato-icons']).toBe('^2.7.0');
     const installed = JSON.parse(read('node_modules/@dynatrace/strato-components/package.json')) as { version: string };
-    expect(installed.version).toBe('3.18.0');
+    expect(installed.version).toBe('3.19.0'); // 3.9.0: Strato 3.19, with the embedded Pulse 3.0.24
   });
 
   it('copies a DQL block through the explicit actions menu and still shows the query itself', () => {
