@@ -129,10 +129,11 @@ describe('the menu in nine stages, and the Roadmap as the 30-60-90 action plan',
 });
 
 describe('What’s new', () => {
-  it('keeps 3.7.9 right after 3.9.0, and ten', () => {
-    expect(WHATS_NEW[0]?.key).toBe('help.whatsNew.i122');
-    expect(entryFor('help.whatsNew.i122').en).toMatch(/^3\.9\.0 — /);
-    expect(WHATS_NEW[1]?.key).toBe('help.whatsNew.i121');
+  it('keeps 3.9.1 first and ten, the 3.7.9 entry kept in its fragment', () => {
+    // 3.9.1 (on 3.8.8): 3.8.0–3.8.8 and 3.9.1 fill the ten; 3.7.9 left the list, its text stays.
+    expect(WHATS_NEW[0]?.key).toBe('help.whatsNew.i131');
+    expect(entryFor('help.whatsNew.i131').en).toMatch(/^3\.9\.1 — /);
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i121')).toBe(false);
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i121').en).toMatch(/^3\.7\.9 — /);
   });

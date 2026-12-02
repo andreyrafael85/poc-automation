@@ -97,6 +97,10 @@ import { es_v376 } from './v376';
 import { es_v377 } from './v377';
 import { es_v378 } from './v378';
 import { es_v379 } from './v379';
+import { es_v380 } from './v380';
+import { es_v381 } from './v381';
+import { es_v382 } from './v382';
+import { es_v383 } from './v383';
 
 export const ES_STRINGS: Readonly<Record<string, string>> = {
   ...es_pages,
@@ -196,6 +200,10 @@ export const ES_STRINGS: Readonly<Record<string, string>> = {
   ...es_v377,
   ...es_v378,
   ...es_v379,
+  ...es_v380,
+  ...es_v381,
+  ...es_v382,
+  ...es_v383,
   // Last: this branch's own wording wins over a text written for another release.
   ...es_branch,
 };

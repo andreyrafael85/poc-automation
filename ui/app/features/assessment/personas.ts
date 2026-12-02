@@ -1,6 +1,7 @@
 import type { StringKey } from '../../i18n/strings';
 import type { CoverageIndex } from './coverageIndex';
 import type { AssessmentFinding, AssessmentSignals } from './findings';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * The conversation guide by audience (3.4.9, proposal §C8 F-08: "roteiro por persona — CIO, SRE, desenvolvimento,
@@ -108,7 +109,7 @@ export function openingFigures(
     if (signals.servicesWithTraffic !== null) out.push({ key: 'asm.persona.fig.services', params: { count: formatNumber(signals.servicesWithTraffic) } });
     if (signals.servicesAboveOnePct !== null) out.push({ key: 'asm.persona.fig.failing', params: { count: formatNumber(signals.servicesAboveOnePct) } });
     if (signals.logRecords !== null && signals.logRecordsWithContext !== null && signals.logRecords > 0) {
-      out.push({ key: 'asm.persona.fig.logContext', params: { pct: formatNumber(Math.round((signals.logRecordsWithContext / signals.logRecords) * 1000) / 10) } });
+      out.push({ key: 'asm.persona.fig.logContext', params: { pct: formatNumber(truncPct((signals.logRecordsWithContext / signals.logRecords) * 1000) / 10) } });
     }
   }
   if (persona === 'security' && signals.vulnerabilities !== null) {

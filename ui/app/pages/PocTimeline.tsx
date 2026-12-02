@@ -22,15 +22,13 @@ import {
   compareWeeks,
   firstAutomationDay,
   inventoryDeltas,
-  pocMilestones,
   problemDays,
-  trackStops,
   type AdoptionId,
-  type PocMilestone,
 } from '../models/pocBaseline';
 import { pocDay } from '../models/pocPlan';
 
 import { SectionIntro } from '../components/SectionIntro';
+import { PocRoad } from '../features/timeline/PocRoad';
 import { useQueryScope, useStudio } from '../config/StudioContext';
 import { Callout, EVIDENCE, Cluster, Figure, Grid, Panel, Stack } from '../engine';
 import type { IconComponent } from '../engine/evidence';
@@ -43,6 +41,7 @@ import { formatBytes, windowDays } from '../utils/time';
 import { num, str } from '../utils/records';
 import { absentCaptionKey } from '../utils/absentCaption';
 import type { CatalogQueryResult, QueryOutcome } from '../hooks/useCatalogQuery';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * The PoC as a story — its own dates first (3.2.5), then seven milestones, one value narrative.
@@ -272,49 +271,6 @@ const PlanNeeded = ({ future }: { future: boolean }) => {
   );
 };
 
-const MILESTONE_KEY: Record<PocMilestone['kind'], StringKey> = {
-  kickoff: 'tl.track.kickoff',
-  'first-root-cause': 'tl.track.firstRoot',
-  'first-automation': 'tl.track.firstAutomation',
-  today: 'tl.track.today',
-  'planned-end': 'tl.track.end',
-};
-
-/** The order of a merged mark's names (the first one draws the dot): today, the kick-off, then what happened. */
-const MARK_KIND_ORDER: readonly PocMilestone['kind'][] = ['today', 'kickoff', 'first-root-cause', 'first-automation', 'planned-end'];
-
-/** The PoC from its kick-off to today and its planned end, with the days the data can date. */
-const PocTrack = ({ milestones, day }: { milestones: readonly PocMilestone[]; day: number | null }) => {
-  const { t, formatDay } = useTranslation();
-  const today = milestones.find((milestone) => milestone.kind === 'today');
-  const stops = trackStops(milestones);
-  const rows = Math.max(1, ...stops.map((stop) => stop.row + 1));
-  // A label near either end is aligned to that end, so it is never cut off.
-  const align = (position: number) => (position < 0.12 ? 'start' : position > 0.88 ? 'end' : 'center');
-  const name = (kind: PocMilestone['kind']) => (kind === 'today' && day !== null ? t('tl.track.todayDay', { day: String(day) }) : t(MILESTONE_KEY[kind]));
-  return (
-    <figure className="pvs-track" data-rows={String(rows)} aria-label={t('tl.track.aria', { day: day === null ? '—' : String(day) })}>
-      <div className="pvs-track__rail" aria-hidden="true">
-        <span className="pvs-track__fill" style={{ width: `${Math.round((today?.position ?? 1) * 100)}%` }} />
-      </div>
-      <ol className="pvs-track__marks">
-        {stops.map((stop) => {
-          const kinds = [...stop.kinds].sort((a, b) => MARK_KIND_ORDER.indexOf(a) - MARK_KIND_ORDER.indexOf(b));
-          return (
-            <li key={stop.day} className="pvs-track__mark" data-kind={kinds[0]} data-row={stop.row > 0 ? String(stop.row) : undefined} data-align={align(stop.position)} style={{ left: `${(stop.position * 100).toFixed(2)}%` }}>
-              <span className="pvs-track__dot" aria-hidden="true" />
-              <span className="pvs-track__label">
-                {kinds.map((kind, index) => (index === 0 ? <strong key={kind}>{name(kind)}</strong> : <span key={kind} className="pvs-track__also">{name(kind)}</span>))}
-                <span>{formatDay(stop.day)}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </figure>
-  );
-};
-
 interface BaselineProps {
   startDate: string;
   /** The first day read: the start date, or later when it is older than the read window. */
@@ -352,8 +308,8 @@ const PocBaseline = ({ startDate, effectiveStart, clamped, endDate, day0, today,
   const day = pocDay(startDate);
   const days = problemDays(daily.records, effectiveStart);
   const weeks = compareWeeks(days);
+  const { pocPlan } = useStudio();
   const firstAutomation = firstAutomationDay(signals.records, effectiveStart);
-  const milestones = pocMilestones(startDate, endDate, days, undefined, firstAutomation);
   const adoption = adoptionSignals(signals.records, rumDaily.records, effectiveStart);
   const perDay = (id: AdoptionId, value: number | null) =>
     value === null ? '—' : id === 'logs' ? formatBytes(value) : value >= 10_000 ? fmt.compact(value) : formatNumber(Math.round(value));
@@ -381,7 +337,24 @@ const PocBaseline = ({ startDate, effectiveStart, clamped, endDate, day0, today,
               {day === null ? t('tl.track.notStarted') : t('tl.track.lead', { day: formatNumber(day), start: startLabel })}
             </Paragraph>
           </Stack>
-          <PocTrack milestones={milestones} day={day} />
+          {/* 3.8.6 (v8.7, approved by the owner): the road — at most ten milestones the PoC really had, in place of the line with dots. */}
+          <PocRoad
+            startDate={startDate}
+            endDate={endDate}
+            days={days}
+            signals={signals.records}
+            rum={rumDaily.records}
+            pocPlan={pocPlan}
+            kickoffValue={(() => {
+              const hosts = deltas.find((entry) => entry.category === 'Hosts')?.day0 ?? null;
+              return hosts === null ? startLabel : t('road.kickoff.value', { n: formatNumber(hosts) });
+            })()}
+            todayValue={
+              weeks !== null && weeks.latest.mttrHours !== null && weeks.mttrChangePct !== null
+                ? t('road.today.value', { now: hours(weeks.latest.mttrHours), change: pct(weeks.mttrChangePct) })
+                : t('road.today.valueNone')
+            }
+          />
           {clamped && <Text className="pvs-caption">{t('tl.track.clamped', { from: formatDay(effectiveStart) })}</Text>}
         </Stack>
       </Panel>
@@ -477,7 +450,7 @@ const PocBaseline = ({ startDate, effectiveStart, clamped, endDate, day0, today,
               // Today is partial: the headline is the latest period's mean, or the last complete day.
               const lastComplete = [...signal.days].reverse().find((entry) => !entry.partial)?.v ?? null;
               const change =
-                signal.changePct === null ? '—' : `${signal.changePct > 0.5 ? '+' : signal.changePct < -0.5 ? '−' : ''}${formatNumber(Math.abs(Math.round(signal.changePct)))}%`;
+                signal.changePct === null ? '—' : `${signal.changePct > 0.5 ? '+' : signal.changePct < -0.5 ? '−' : ''}${formatNumber(Math.abs(truncPct(signal.changePct)))}%`;
               return (
                 <Panel key={signal.id} pad="roomy" className="pvs-spec-band" data-spectrum={look.family}>
                   <span className="pvs-spec-band__edge" aria-hidden="true" />

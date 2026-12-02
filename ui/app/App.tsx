@@ -9,7 +9,6 @@ import { Navigate, NavigationType, Route, Routes, useLocation, useNavigate, useN
 import { setMeterPage } from './features/consumption/sessionMeter';
 
 import { StageNav } from './components/StageNav';
-import { StoryPager } from './components/StoryPager';
 import { StudioHeader } from './components/StudioHeader';
 import { PresentationBar, PresentationProvider } from './features/presentation/Presentation';
 import { AppFooter } from './components/AppFooter';
@@ -304,7 +303,8 @@ const Shell = () => {
                 )}
               </Suspense>
             </RouteBoundary>
-            {!preparing && <StoryPager />}
+            {/* 3.8.8 (the owner's validation of 3.8.7): the story pager ("Previous: …" / "Next: …") left the foot of the
+                pages — the menu and the pages' own ways back lead on; `components/StoryPager.tsx` stays for one release. */}
             <AppFooter />
           </PageCanvas>
         </div>

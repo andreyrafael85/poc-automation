@@ -52,16 +52,16 @@ const GUIDE_STEPS: readonly StringKey[] = [
 export const WHATS_NEW_SHOWN = 10;
 
 export const WHATS_NEW: readonly { key: StringKey; published: string }[] = [
-  { key: 'help.whatsNew.i122', published: '2026-12-02' },
-  { key: 'help.whatsNew.i121', published: '2026-11-23' },
-  { key: 'help.whatsNew.i120', published: '2026-11-23' },
-  { key: 'help.whatsNew.i119', published: '2026-11-23' },
-  { key: 'help.whatsNew.i118', published: '2026-11-23' },
-  { key: 'help.whatsNew.i117', published: '2026-11-23' },
-  { key: 'help.whatsNew.i116', published: '2026-11-23' },
-  { key: 'help.whatsNew.i115', published: '2026-11-23' },
-  { key: 'help.whatsNew.i114', published: '2026-11-23' },
-  { key: 'help.whatsNew.i113', published: '2026-11-22' },
+  { key: 'help.whatsNew.i131', published: '2026-12-02' },
+  { key: 'help.whatsNew.i130', published: '2026-11-29' },
+  { key: 'help.whatsNew.i129', published: '2026-11-29' },
+  { key: 'help.whatsNew.i128', published: '2026-11-28' },
+  { key: 'help.whatsNew.i127', published: '2026-11-28' },
+  { key: 'help.whatsNew.i126', published: '2026-11-28' },
+  { key: 'help.whatsNew.i125', published: '2026-11-27' },
+  { key: 'help.whatsNew.i124', published: '2026-11-27' },
+  { key: 'help.whatsNew.i123', published: '2026-11-27' },
+  { key: 'help.whatsNew.i122', published: '2026-11-26' },
 ];
 
 const Steps = ({ keys }: { keys: readonly StringKey[] }) => {

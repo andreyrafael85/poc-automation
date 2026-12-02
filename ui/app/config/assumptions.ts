@@ -145,6 +145,8 @@ export const ASSUMPTIONS = {
   // 24 hours, ≈ 0.072 GiB per hour of window; it scales with the tenant's logs like the rest of the log part.
   'consumption.lab.errorCountPerHour': { ...convention('consumption', 0.072, 'gib'), origin: 'platform', audience: 'se' },
   'consumption.preflight.visitLine': { ...convention('consumption', 10, 'gib'), audience: 'se' },
+  // 3.8.5 (F-03): an agent this many minor releases behind the newest one seen in the environment is worth updating.
+  'assessment.oneagent.behindMinor': convention('assessment', 10, 'count'),
   // 3.4.13: the PoC's use of the app, for its expected cost on the Licensing page (CONSUMO-DO-APP.md §6: 2 people, ≈ 1 full visit a day each, 30 days).
 
   // ---------------------------------------------------------------- services

@@ -9,6 +9,7 @@ import { useQuietPlotSvgs, WhenSized } from './mode';
 import { StratoArc } from './StratoArc';
 import { useTranslation } from '../../i18n/useTranslation';
 import { isUnavailable, UNAVAILABLE_LABEL_KEY, type Fact } from '../../models/provenance';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * Ratios and splits on the platform's meters (3.4.18, D-09/D-13/D-29, DN-6).
@@ -42,7 +43,8 @@ export const StratoGauge = ({ label, fact, value, caption, color = ACCENT, forma
   const missing = isUnavailable(fact) || value === null;
   const reason =
     fact.provenance in UNAVAILABLE_LABEL_KEY ? t(UNAVAILABLE_LABEL_KEY[fact.provenance as keyof typeof UNAVAILABLE_LABEL_KEY]) : t('tl.notMeasured');
-  const format = formatter ?? ((v: number) => `${Math.round(v)} %`);
+  // 3.9.1: cut, never rounded up; a share above 0 and under 1 keeps a decimal so it never reads as zero (5 of 1,165 → 0.4 %).
+  const format = formatter ?? ((v: number) => `${v > 0 && v < 1 ? truncPct(v * 10) / 10 : truncPct(v)} %`);
 
   return (
     <div

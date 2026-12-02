@@ -4,6 +4,7 @@ import { Text } from '@dynatrace/strato-components/typography';
 
 import type { Tone } from '../../design/palette';
 import { SURFACE, TONE } from '../../engine';
+import { truncPct } from '../../utils/truncPct';
 
 interface HealthRingProps {
   /** 0–100. `null` renders the "not measured" ring — a dash, never a zero. */
@@ -77,7 +78,7 @@ export const HealthRing = ({
           )}
         </svg>
         <div className="pvs-ring__value" style={{ fontSize: size * 0.24 }}>
-          {measured ? (valueDisplay ?? String(Math.round(pct))) : '—'}
+          {measured ? (valueDisplay ?? String(pct > 0 && pct < 1 ? truncPct(pct * 10) / 10 : truncPct(pct))) : '—'}
         </div>
       </div>
       <Text className="pvs-ring__label">{label}</Text>

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { Button } from '@dynatrace/strato-components/buttons';
+import { Chip } from '@dynatrace/strato-components/content';
 import { Checkbox } from '@dynatrace/strato-components/forms';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
 import { ExternalLinkIcon } from '@dynatrace/strato-icons';
@@ -13,33 +14,47 @@ import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import { num, str } from '../../utils/records';
 import { appIdOrManifest } from './PocDocumentKit';
+import { actorLabel, refusalWords } from './ServiceUserPicker';
 import { Confirm, Result, SLO_SERVICES_PRESELECTED, SLO_SERVICES_SHOWN, failureKey, type Busy } from './PocAutomationKits';
 import {
-  ANOMALY_APP_LINK,
+  ANOMALY_SETTINGS_LINK,
   DETECTOR_KINDS,
   FAILURE_RATE_LINE,
   LOG_LEVEL_MATCHER,
   OPENPIPELINE_LINK,
   OPENPIPELINE_ROUTING_LINK,
   PIPELINE_SCHEMA,
+  DETECTOR_SCHEMA,
+  buildDetector,
+  checkActor,
   detectorIntent,
   openDetectorInApp,
+  refusalOf,
+  responseBodyOf,
   buildLogLevelPipeline,
   createSettingsObject,
   routeMatcher,
   routeToPipeline,
   type RouteSource,
   type DetectorKind,
+  type DetectorWords,
 } from './pocSettings';
+import { MAX_POC_DETECTORS, type PocDetectorRef } from '../../models/pocPlan';
 
 /**
  * 3.7.4 — the PoC Builder's anomaly detection kit: Davis anomaly detectors on the golden signals of the services the SE
- * picks (the busiest of the app's own ranking, three ticked), one detector per signal over those services, run as the SE
- * (the platform keeps a detector's queries to its actor). Created only after a confirmation; kept in the register.
+ * picks (the busiest of the app's own ranking, three ticked). 3.8.0 (the owner's validation of 3.7.9: the Anomaly Detection
+ * app refused the detector the intent opened — "Provided actor is not a valid service user or access is restricted" — and
+ * ticking services alone opened nothing): a detector runs as a **service user**, never as a person, so the SE picks one here
+ * (those already running detectors on the tenant are offered once the platform accepts them, or one is pasted), the app checks
+ * it with the settings service before anything is written (`validateOnly`), then creates the detectors itself after a
+ * confirmation — one per signal over the services ticked, or one per signal **and per service** — kept in the register and
+ * removed by the clean-up. Opening a detector in the Anomaly Detection app stays as a second way.
  */
 export const AnomalyKit = () => {
   const { t, formatNumber } = useTranslation();
-  const { parameters, pocPlan } = useStudio();
+  const { parameters, pocPlan, setPocPlan } = useStudio();
+  const access = useAccess();
   const ranking = useCatalogQuery('svc.ranking', useQueryScope());
   const services = (ranking.outcome === 'ok' ? ranking.records : [])
     .map((record) => ({ id: str(record, 'serviceId') ?? '', name: str(record, 'name') ?? '', requests: num(record, 'totalRequests') }))
@@ -48,10 +63,15 @@ export const AnomalyKit = () => {
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const chosen = picked ?? new Set(services.slice(0, SLO_SERVICES_PRESELECTED).map((service) => service.id));
   const [kinds, setKinds] = useState<Set<DetectorKind>>(new Set(DETECTOR_KINDS));
-  // Detectors created by 3.7.4–3.7.7 stay in the register (and its clean-up); new ones are saved in the Anomaly Detection app.
+  const [perService, setPerService] = useState(false);
+  const [busy, setBusy] = useState<Busy>({ kind: 'idle' });
   const existing = pocPlan.detectors ?? [];
-  const planned = DETECTOR_KINDS.filter((kind) => kinds.has(kind));
   const customer = parameters.customerName.trim() === '' ? 'PoC' : parameters.customerName.trim();
+
+  // 3.8.1: the service user is set in Settings → PoC plan; here the kit only reads it and can ask the platform again.
+  const [check, setCheck] = useState<{ state: 'checking' | 'ok' | 'refused'; reason?: string } | null>(null);
+  const saved = pocPlan.detectorActor ?? '';
+  const canCreate = access.canManageAccess;
 
   const toggle = <T,>(set: Set<T>, value: T) => {
     const next = new Set(set);
@@ -60,22 +80,82 @@ export const AnomalyKit = () => {
     return next;
   };
 
-  // 3.7.8: each ticked signal opens in the Anomaly Detection app, filled in; the SE saves it there, as themself.
   const ids = services.filter((service) => chosen.has(service.id)).map((service) => service.id);
+  const signals = DETECTOR_KINDS.filter((kind) => kinds.has(kind));
+  const split = perService && ids.length > 0;
+  const room = Math.max(0, MAX_POC_DETECTORS - existing.length);
+  // What would be created: one detector per signal over the ticked services (none ticked: every service), or one per signal and service.
+  const plan = (split ? signals.flatMap((kind) => ids.map((id) => ({ kind, serviceIds: [id] }))) : signals.map((kind) => ({ kind, serviceIds: ids }))).slice(0, room);
+  const nameOf = (id: string) => services.find((service) => service.id === id)?.name ?? id;
+  const words = (kind: DetectorKind, serviceIds: readonly string[]): DetectorWords => ({
+    title:
+      split && serviceIds[0] !== undefined
+        ? t('builder.ad.nameService', { signal: t(`builder.ad.kind.${kind}` as StringKey), service: nameOf(serviceIds[0]), customer })
+        : t('builder.ad.name', { signal: t(`builder.ad.kind.${kind}` as StringKey), customer }),
+    description: serviceIds.length === 0 ? t('builder.ad.descriptionAll') : t('builder.ad.description', { n: formatNumber(serviceIds.length) }),
+    eventName: t(`builder.ad.event.${kind}` as StringKey),
+    // 3.8.3: what the event means for the service, per signal (it no longer names the PoC).
+    eventDescription: t(`builder.ad.eventText.${kind}` as StringKey, { line: formatNumber(FAILURE_RATE_LINE) }),
+  });
+
+  const recheck = async () => {
+    setCheck({ state: 'checking' });
+    const refusal = await checkActor(saved);
+    setCheck(refusal === null ? { state: 'ok' } : { state: 'refused', reason: refusalWords(refusal, t) });
+  };
+  // 3.8.2 (the owner: "precisa ter alguma identificação se o usuário foi criado corretamente no configurações para habilitar
+  // criar o detector"): the kit asks the platform on opening (nothing written) and creates only once the answer is yes.
+  useEffect(() => {
+    if (saved === '' || !canCreate) return;
+    void recheck();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per saved service user
+  }, [saved, canCreate]);
+  const ready = check?.state === 'ok';
+
+  const run = async () => {
+    setBusy({ kind: 'busy' });
+    const made: PocDetectorRef[] = [];
+    let failed = 0;
+    let reason: string | null = null;
+    for (const item of plan) {
+      const text = words(item.kind, item.serviceIds);
+      const value = buildDetector(item.kind, item.serviceIds, text, saved);
+      if (value === null) {
+        failed += 1;
+        continue;
+      }
+      try {
+        const id = await createSettingsObject(DETECTOR_SCHEMA, value);
+        const serviceId = split ? item.serviceIds[0] : undefined;
+        made.push({
+          id,
+          name: text.title,
+          kind: item.kind,
+          createdAt: new Date().toISOString(),
+          createdBy: access.identity.email || null,
+          shared: true,
+          ...(serviceId === undefined ? {} : { serviceId }),
+        });
+      } catch (error) {
+        failed += 1;
+        const refusal = refusalOf(await responseBodyOf(error), '');
+        reason = refusal === '' ? t(failureKey(error)) : refusal;
+      }
+    }
+    if (made.length > 0) setPocPlan({ ...pocPlan, detectors: [...existing, ...made] });
+    setBusy({ kind: 'done', ok: made.length, failed, reason });
+  };
+
   const open = (kind: DetectorKind) => {
-    const payload = detectorIntent(
-      kind,
-      ids,
-      {
-        title: t('builder.ad.name', { signal: t(`builder.ad.kind.${kind}` as StringKey), customer }),
-        description: ids.length === 0 ? t('builder.ad.descriptionAll') : t('builder.ad.description', { n: formatNumber(ids.length) }),
-        eventName: t(`builder.ad.event.${kind}` as StringKey),
-        eventDescription: t('builder.ad.eventDescription'),
-      },
-      appIdOrManifest(),
-    );
+    const payload = detectorIntent(kind, ids, words(kind, ids), appIdOrManifest());
     if (payload !== null) openDetectorInApp(payload);
   };
+
+  const scope = split
+    ? t('builder.ad.perServiceScope', { n: formatNumber(ids.length) })
+    : chosen.size === 0
+      ? t('builder.ad.noneMeansAll')
+      : t('builder.ad.chosen', { n: formatNumber(chosen.size) });
 
   return (
     <Panel pad="roomy" data-testid="builder-anomaly-kit">
@@ -114,24 +194,109 @@ export const AnomalyKit = () => {
               ))}
             </ul>
           )}
+          <Checkbox value={perService} onChange={() => setPerService(!perService)} disabled={ids.length === 0} data-testid="builder-ad-per-service">
+            {t('builder.ad.perService')}
+          </Checkbox>
         </Stack>
-          <Text className="pvs-caption" data-testid="builder-ad-scope">
-            {chosen.size === 0 ? t('builder.ad.noneMeansAll') : t('builder.ad.chosen', { n: formatNumber(chosen.size) })}
-          </Text>
-        {existing.length > 0 && <Text className="pvs-caption">{t('builder.ad.existing', { n: formatNumber(existing.length) })}</Text>}
-        <Text className="pvs-caption" data-testid="builder-ad-how">
-          {t('builder.ad.viaApp')}
+        <Text className="pvs-caption" data-testid="builder-ad-scope">
+          {scope}
         </Text>
-        <Cluster>
-          {planned.map((kind) => (
-            <Button key={kind} variant="emphasized" onClick={() => open(kind)} data-testid={`builder-ad-open-${kind}`}>
-              {t('builder.ad.openKind', { signal: t(`builder.ad.kind.${kind}` as StringKey) })}
-            </Button>
-          ))}
-          <Link href={ANOMALY_APP_LINK} target="_blank" rel="noopener noreferrer">
-            {t('builder.ad.openApp')} <ExternalLinkIcon />
-          </Link>
-        </Cluster>
+
+        <Stack gap="tight" data-testid="builder-ad-actor">
+          <Cluster>
+            <Text className="pvs-label">{t('builder.ad.actor.title')}</Text>
+            {saved !== '' && check !== null && (
+              <span data-testid="builder-ad-actor-badge" data-state={check.state}>
+                <Chip size="condensed" variant="accent" color={check.state === 'ok' ? 'success' : check.state === 'refused' ? 'critical' : 'neutral'}>
+                  {t(check.state === 'ok' ? 'builder.ad.actor.badgeOk' : check.state === 'refused' ? 'builder.ad.actor.badgeRefused' : 'builder.ad.actor.badgeChecking')}
+                </Chip>
+              </span>
+            )}
+          </Cluster>
+          {saved !== '' ? (
+            <Text data-testid="builder-ad-actor-saved">{t('builder.ad.actor.saved', { id: actorLabel(saved, pocPlan.detectorActorName) })}</Text>
+          ) : (
+            <Text className="pvs-caption" data-testid="builder-ad-actor-none">
+              {t('builder.ad.actor.fromSettings')}
+            </Text>
+          )}
+          <Cluster>
+            {saved !== '' && canCreate && (
+              <Button variant="default" onClick={() => void recheck()} disabled={check?.state === 'checking'} data-testid="builder-ad-actor-recheck">
+                {t('builder.ad.actor.recheck')}
+              </Button>
+            )}
+            <Link href="/settings?tab=plan" data-testid="builder-ad-actor-settings">
+              {t('builder.ad.actor.openSettings')}
+            </Link>
+          </Cluster>
+          {check !== null && (
+            <Text className="pvs-caption" data-testid="builder-ad-actor-result" data-state={check.state}>
+              {check.state === 'checking'
+                ? t('builder.ad.actor.checking')
+                : check.state === 'ok'
+                  ? t('builder.ad.actor.okBuilder')
+                  : t('builder.ad.actor.refused', { reason: check.reason ?? '' })}
+            </Text>
+          )}
+        </Stack>
+
+        {existing.length > 0 && <Text className="pvs-caption">{t('builder.ad.existing', { n: formatNumber(existing.length) })}</Text>}
+        {!canCreate ? (
+          <Text className="pvs-muted">{t('builder.seOnly')}</Text>
+        ) : busy.kind === 'confirm' ? (
+          <Confirm
+            title={t('builder.ad.confirm.title', { n: formatNumber(plan.length) })}
+            body={`${scope} ${t('builder.ad.confirm.body')}`}
+            onGo={() => void run()}
+            onCancel={() => setBusy({ kind: 'idle' })}
+            testId="builder-ad-confirm"
+          />
+        ) : (
+          <Stack gap="tight">
+            <Cluster>
+              <Button
+                variant="accent"
+                color="primary"
+                onClick={() => setBusy({ kind: 'confirm' })}
+                disabled={plan.length === 0 || saved === '' || !ready || busy.kind === 'busy'}
+                data-testid="builder-ad-create"
+              >
+                {t('builder.ad.createFor', {
+                  n: formatNumber(plan.length),
+                  services: split
+                    ? t('builder.ad.eachService', { n: formatNumber(ids.length) })
+                    : chosen.size === 0
+                      ? t('builder.ad.allServices')
+                      : t('builder.ad.someServices', { n: formatNumber(chosen.size) }),
+                })}
+              </Button>
+              <Link href={ANOMALY_SETTINGS_LINK} target="_blank" rel="noopener noreferrer" data-testid="builder-ad-settings-link">
+                {t('builder.ad.openApp')} <ExternalLinkIcon />
+              </Link>
+            </Cluster>
+            {signals.length === 0 && <Text className="pvs-caption">{t('builder.ad.pickSignal')}</Text>}
+            {signals.length > 0 && saved === '' && <Text className="pvs-caption">{t('builder.ad.pickActor')}</Text>}
+            {plan.length < (split ? signals.length * ids.length : signals.length) && (
+              <Text className="pvs-caption">{t('builder.ad.room', { n: formatNumber(MAX_POC_DETECTORS) })}</Text>
+            )}
+          </Stack>
+        )}
+        <Result busy={busy} />
+
+        <Stack gap="tight">
+          <Text className="pvs-label">{t('builder.ad.orApp')}</Text>
+          <Text className="pvs-caption" data-testid="builder-ad-how">
+            {t('builder.ad.viaApp')}
+          </Text>
+          <Cluster>
+            {signals.map((kind) => (
+              <Button key={kind} variant="default" onClick={() => open(kind)} data-testid={`builder-ad-open-${kind}`}>
+                {t('builder.ad.openKind', { signal: t(`builder.ad.kind.${kind}` as StringKey) })}
+              </Button>
+            ))}
+          </Cluster>
+        </Stack>
       </Stack>
     </Panel>
   );

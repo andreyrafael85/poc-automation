@@ -8,7 +8,7 @@ import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typ
 import { AnalyticsIcon, ExternalLinkIcon } from '@dynatrace/strato-icons';
 
 import { useAccess } from '../../config/AccessContext';
-import { useDashboardLogo } from './dashboardLogo';
+import { useDashboardBanner, useDashboardLogo } from './dashboardLogo';
 import { useQueryScope, useStudio } from '../../config/StudioContext';
 import { Cluster, Panel, Stack } from '../../engine';
 import { useCatalogQuery } from '../../hooks/useCatalogQuery';
@@ -86,6 +86,7 @@ export const SpecialtyCard = ({ id, evidence }: { id: SpecialtyId; evidence: Rea
   const access = useAccess();
   const blueprint = SPECIALTY_BLUEPRINTS[id];
   const logo = useDashboardLogo();
+  const banner = useDashboardBanner();
   const existing = pocPlan.specialtyDashboards?.[id] ?? null;
   const customer = parameters.customerName.trim();
   const dashboardName = t(`dash3.${id}.name` as StringKey);
@@ -114,6 +115,7 @@ export const SpecialtyCard = ({ id, evidence }: { id: SpecialtyId; evidence: Rea
     buildDashboard(blueprint, {
       title: name.trim() === '' ? dashboardName : name.trim(),
       logo,
+      banner,
       intro: t(`dash3.${id}.audience` as StringKey),
       question: t(`dash3.${id}.question` as StringKey),
       objectivesTitle: '',
@@ -248,3 +250,53 @@ export const SpecialtyCard = ({ id, evidence }: { id: SpecialtyId; evidence: Rea
     </Panel>
   );
 };
+
+/**
+ * 3.8.5 (v7-B, the owner's approval of the v7 proposal): the recommended starter pack — several dashboards created after one
+ * confirmation, each exactly as its card would create it (its default name, the customer's logo and banner, the PoC's SLOs),
+ * one after the other, each kept in the register. Only the dashboards not created yet; the SE's click, never on its own
+ * (rule 10). Must render inside the PoC Builder's logo context.
+ */
+export function useSpecialtyCreator(): (ids: readonly SpecialtyId[], shared: boolean) => Promise<{ created: SpecialtyId[]; failed: SpecialtyId[] }> {
+  const { t } = useTranslation();
+  const { parameters, pocPlan, setPocPlan } = useStudio();
+  const access = useAccess();
+  const logo = useDashboardLogo();
+  const banner = useDashboardBanner();
+  const evidence = useDashboardEvidence();
+  return async (ids, shared) => {
+    const customer = parameters.customerName.trim();
+    const refs: Record<string, { id: string; name: string; createdAt: string; createdBy: string | null; shared: boolean }> = {};
+    const created: SpecialtyId[] = [];
+    const failed: SpecialtyId[] = [];
+    for (const id of ids) {
+      const blueprint = SPECIALTY_BLUEPRINTS[id];
+      const base = t(`dash3.${id}.name` as StringKey);
+      const name = (customer === '' ? base : t('dash3.defaultName', { dashboard: base, customer })).slice(0, 128);
+      try {
+        const content = buildDashboard(blueprint, {
+          title: name,
+          logo,
+          banner,
+          intro: t(`dash3.${id}.audience` as StringKey),
+          question: t(`dash3.${id}.question` as StringKey),
+          objectivesTitle: '',
+          objectives: [],
+          sectionTitle: (section, index) => t(`dash3.section.${id}.${section}` as StringKey, { n: String(index) }),
+          footer: t('dash3.footer'),
+          tileTitle: (key) => t(`dash2.tile.${key}` as StringKey),
+          evidence: new Set(evidence),
+          slos: (pocPlan.slos ?? []).map((slo) => ({ id: slo.id, name: slo.name, kind: slo.kind })),
+          sloNone: t('dash3.sloNone'),
+        });
+        const documentId = await createPocDashboard(content, name, shared);
+        refs[id] = { id: documentId, name, createdAt: new Date().toISOString(), createdBy: access.identity.email || null, shared };
+        created.push(id);
+      } catch {
+        failed.push(id);
+      }
+    }
+    if (created.length > 0) setPocPlan({ ...pocPlan, specialtyDashboards: { ...pocPlan.specialtyDashboards, ...refs } });
+    return { created, failed };
+  };
+}

@@ -1,5 +1,44 @@
 # Changelog
 
+## 3.9.1 — 3.9.0 on 3.8.8: nothing of 3.8.x left behind
+
+3.9.0 was built on 3.7.9 and carried over only part of 3.8.5. 3.9.1 starts from 3.8.8 and puts the 3.9.0 work on top.
+
+**From 3.8.0–3.8.8 (unchanged)**
+
+- The PoC Builder and Settings with pill menus and whole pages, the kit pages with the way back at their foot, the
+  starter pack and the ten Smart Dashboards (Cloud in place of Capacity), the PoC road with measured milestones, the
+  service user of the anomaly detectors (a setup step), the Site Reliability Guardian kit, the header with two actions
+  (signing in and out in the access chip, What's new in the Help menu).
+
+**From 3.9.0 (kept)**
+
+- Pulse Assessment is the analysis and discovery engine (`docs/PULSE.md`, `AGENTS.md` rule 14, the boundary test).
+- The menu in the order a partner runs the PoC: Preparation, Bring your data, Assessment, the PoC Builder, then the
+  evidence, Intelligence & automation, the result, recommendations and next steps.
+- Logs: the counts from the metric at once; the records with a service read in full, never sampled.
+- The data the app reads is shown in GiB and never priced (the expected-cost panel and its projection stay out).
+- No SE named in the app; "Fill in" lands on the exact field — now also the service user and the PoC Builder's
+  dashboards (`/builder?kit=<feature>` opens a feature's page).
+- 0 vulnerabilities; the SDKs of 3.9.0 (Strato 3.19, react-router 7, client-document `makePublic` / `makePrivate`).
+
+**Fixed in the functional review (harness on every route, then live on a lab tenant)**
+
+- Percentages on screen are cut, never rounded up — gauges, rings, donuts, ratios, the Overview, Executive summary,
+  Value, SE Report and the PoC road (`utils/truncPct.ts`); a share above 0 and under 1 keeps a decimal, so 5 open of
+  1,165 reads 0.4 %, never 0 %. The log service context reads one figure on the whole Logs page.
+- Andrey's 3.8.5 panels found a page again: OneAgent versions, coverage gaps and single points of failure under
+  Infrastructure → Host inventory; SLOs, alerting profiles and notifications on Automation.
+- Settings: the help box no longer counts "four steps" above the five; the setup guide no longer says "five of the
+  seven"; the Partner step no longer promises the prerequisites (they are in Bring your data).
+- An unknown `/pulse/…` address opens the Overall score instead of a blank page; a long prerequisite step wraps on a
+  phone.
+
+**Left out on purpose**
+
+- The PoC Builder's framework recommendations panel of 3.9.0: the 3.8.7 overview already names the next steps.
+- The Prerequisites guide inside Settings: it lives in Bring your data.
+
 ## 3.9.0 — Pulse Assessment is the analysis engine
 
 **One engine for every judgement**
@@ -28,6 +67,215 @@
 - On a phone the docked menu starts closed and closes once a page is chosen.
 - Unique keys in the recurring-problems list; 0 npm vulnerabilities; lint covers `vitest.config.ts` again.
 - Functional review: 35 routes on a live tenant, 108 + 252 harness captures, 168/168 interaction states, 6/6 exports.
+## 3.8.8 — the fix of 3.8.7: cards that fit, the way back at the foot of a kit
+
+- The PoC Builder's and Settings' cards take the height of their own content; a row is as tall as its tallest card
+  (they no longer cover the row below).
+- A kit's page has "Back to <feature>" and "Next kit: <name>" at its foot; the button at the top right left.
+- The "Previous / Next" pager no longer closes the app's pages.
+
+## 3.8.7 — the PoC Builder and Settings with pill menus on top and whole pages
+
+- The PoC Builder has a row of pill menus — an Overview and the nine Dynatrace features, each with its Strato icon and
+  its count. The Overview shows six figures from the PoC plan and the next steps; each feature is a page with its kits
+  as cards or a list, a search and a state filter; each kit opens on a page of its own (its form, and beside it what it
+  creates, what it reads and what has to be ready), with the way back above it. The side panel left; the inventory shows
+  the clean-up first.
+- Settings opens on an overview of its five steps as cards (the next one highlighted) and the tools; each step and each
+  tool is a page, with the customer's preview and "Why this step" beside the form, and a bar at the bottom to save and
+  go to the next step. The old `?tab=…` addresses still open their step.
+- Shared pieces in `ui/app/features/v9/` (`PillNav`, `Crumbs`, `Bar`, `v9.css`), Strato tokens only. Texts in English,
+  Portuguese and Spanish (`i18n/v387.ts`). No new scope, query, App State key or dependency.
+
+## 3.8.6 — the fix of 3.8.5: one side menu for the PoC Builder and Settings, the road of the PoC, a Cloud dashboard
+
+**The PoC Builder and Settings**
+
+- The PoC Builder has a side menu of nine Dynatrace features, each with its Strato icon and its count — Dashboards,
+  Notebooks and launchpad, SLOs, Workflows, Synthetic, Anomaly detection, Site Reliability Guardian, OpenPipeline,
+  Inventory and clean-up. Beside it the feature's kits are low cards, two to a row, each opening its form in a side
+  panel; a top line counts what was created on the environment and names the next step; the starter pack sits under
+  Dashboards. The 3.8.5 objectives and recommended path left.
+- Settings uses the same menu for its five preparation steps (numbered, with their state) and three tools; the step
+  opens in a panel of a fixed size with the previous step, discard, save and "Save and go to the next step". Every
+  field and save rule is unchanged.
+
+**The road of the PoC**
+
+- The PoC timeline is a road from the kick-off to the planned end: at most ten milestones — the kick-off first, the
+  planned end last, today just before it — chosen by weight from what the PoC really had (the first root cause, the
+  first automation, what the PoC Builder created, the first real users, problems resolved, the fastest resolution, the
+  peak, logs arriving, the quietest day), with six more held in reserve for a milestone that was not measured; at most
+  two per day. Every milestone has a measured day, from reads the page already does or the PoC Builder's inventory —
+  nothing estimated, no new query. Measured pins above the road, created ones below, the problems per day as bars
+  beneath, the cards equal and in order.
+
+**Dashboards**
+
+- "Cloud — integrations and health" in place of "Capacity and efficiency" (also in the starter pack): it finds
+  whatever of AWS, Azure and Google Cloud is connected, the cloud services sending metrics, the compute of each cloud,
+  the hosts with OneAgent per cloud and the managed services' health signals — read one by one, so a cloud or a
+  service not connected drops out; metrics and entities only. A PoC that created "Capacity and efficiency" keeps it in
+  the register, the launchpad and the clean-up.
+
+**Also**
+
+- The app-consumption view in Licensing was reorganised; the credit line in Settings is shorter.
+- No new scope (26), no new dependency, no new App State key; the query catalog stays at 138.
+
+## 3.8.5 — Spanish, Settings and the PoC Builder by objective, the app's own reads
+
+**Spanish**
+
+- A third language, neutral Latin-American Spanish (`es-419` for numbers and dates): every page, the exports, the
+  workflow actions' forms and e-mails, the RCA narrative and everything the PoC Builder writes on the tenant. A test
+  fails on a key without its Spanish.
+
+**Settings and the PoC Builder**
+
+- Settings is a preparation rail: five steps (customer, plan, automation, value and commercial, partner and access)
+  and three tools (assumptions, the read budget, move or start a PoC), beside the step in cards; a strip showing what
+  the customer sees, colour swatches, a drop zone for the logo and a save bar always in view. The old `?tab=…`
+  addresses still open their step.
+- The PoC Builder is organised by objective — Smart Dashboards, Measure and assure, Detect and notify, Test the
+  experience, Organise the data, What the PoC created —, each kit a card (the result, the product, the prerequisites,
+  what it reads) that opens its form in a side panel; a recommended path of six steps; a starter pack (Environment
+  health and SLOs, Operations and reliability, AIOps command center, Capacity and efficiency — only those missing,
+  after one confirmation); a first-visit guide; the inventory as a timeline with the clean-up.
+- Two more Smart Dashboards, ten in all: **AIOps command center** (the pulse of problems, what is open now, behaviour,
+  noise and impact — one record per problem, duplicates out, over the dashboard's own window) and **Capacity and
+  efficiency** (what to reclaim, what is at risk, the trend, Kubernetes; metrics only).
+
+**The app's own reads**
+
+- Licensing → App consumption shows what the app read on the tenant, day by day and by query, from the platform's own
+  record of its query executions (in GiB).
+- Economy mode: the heavier reads wait for "Read now". An optional read budget for the PoC (in GiB) warns at 80 % and
+  turns economy mode on at 100 %.
+- Metrics first: the log counts by level read a metric before the logs, and fall back to the logs when the metric does
+  not answer; six problem panels share one read of the problems, derived exactly, each reading its own query again when
+  that read is incomplete.
+
+**Coverage and adoption**
+
+- Coverage → What is mapped: hosts by OneAgent version, coverage by host group and cloud, single-point-of-failure
+  candidates.
+- Coverage → SRE and platform: the SLOs, the alerting profiles and the problem notifications (read only).
+- Platform adoption: what the customer built — dashboards, notebooks and launchpads, owners counted, never named, the
+  PoC's own documents apart.
+
+**Design**
+
+- The header keeps two actions (Present, Refresh); sign in and sign out live in the access chip's menu, and What's new
+  in the Help menu.
+- The AI chip reads "Intelligence", with a tooltip "AI-powered feature".
+
+No new scope (26), no new dependency, 138 catalogued queries.
+
+## 3.8.4 — the fix of 3.8.3
+
+**Anomaly detectors**
+
+- The detectors' queries ask for one-minute samples (`interval: 1m`): the platform requires them, and the response-time
+  (p90) detector was refused without it.
+
+**Site Reliability Guardians**
+
+- The infrastructure guardian reads the mean over every host — CPU, memory and disk use (container mounts left out) —,
+  as the services guardian reads every service, with lines to match (CPU 80 % / 70 %, memory and disk 85 % / 75 %).
+- "Update" rewrites the guardians already created with the current objectives, keeping their validation history.
+- The Guardian tab explains the Site Reliability Guardian app's own "Automate": it creates a different workflow, started
+  by a deployment event (`guardian.validation.triggered`, with the guardian's tag and the window to validate), which
+  stops when run on demand; for daily runs use the PoC Builder's validation workflow.
+
+**The service user in Settings → PoC plan**
+
+- Five of the service users you may use are offered, those already running detectors first (was twelve).
+- The id checked is always the one saved, whatever was chosen before, and the panel says so with its name.
+
+## 3.8.3 — Site Reliability Guardians, the token security agent, sturdier anomaly detectors
+
+**The Guardian tab on the PoC Builder**
+
+- Five Site Reliability Guardians: the PoC's SLOs (each SLO's own indicator as a DQL objective), infrastructure
+  performance, services, applications and security (vulnerabilities). Each is created only on the SE's click after a
+  confirmation, kept in the Register and removed by the clean-up.
+- A validation workflow that runs the guardians every day over the last 24 hours, handed to the Workflows app (or
+  downloaded as .json) and saved there by the SE; the results stay in the Site Reliability Guardian app.
+
+**The token security agent**
+
+- The Workflows tab gains a daily workflow that audits the environment's access tokens (API tokens, personal access
+  tokens, ActiveGate tokens) and its credential vault — metadata only, never a secret — and, only when it finds
+  something, e-mails the findings (no expiry, expiring soon, unused, never used, high-privilege scopes), what to disable
+  or rotate, and Dynatrace Assist's reading. It never changes anything; disabling stays a click in the access tokens
+  page.
+
+**Anomaly detectors and the service user**
+
+- Sturdier rules: a minute counts only with at least 10 requests, the traffic detector watches only services that
+  average that many a minute, and latency and traffic drops need a sustained breach (5 of 10 and 10 of 15 minutes).
+- The detectors' events name the service's problem, no longer the PoC.
+- Settings → PoC plan shows the service users by name (with their id) and the least policy a detector's actor needs,
+  ready to paste in Account Management.
+
+**Predictive capacity**
+
+- The capacity workflows always raise a predictive event for a series over the line now or crossing it, with a title
+  and description written for the customer.
+
+## 3.8.2 — predictive capacity, and the service user ready on the anomaly kit
+
+**Predictive capacity on the PoC Builder**
+
+- The Workflows tab gains "Predictive capacity": four workflows that ask Dynatrace Intelligence every day for a
+  forecast — the fullest host disks, host memory, host CPU, and each Kubernetes container's memory against its limit.
+- Each acts only when the forecast reaches its line (adjustable on the kit, seven or fourteen days ahead): an e-mail
+  with Dynatrace Assist's reading and, optionally, a resource-contention event that opens a problem.
+- Like the triage and the weekly summary, they are built by the app and handed to the Workflows app (or downloaded as
+  .json), where the SE saves them with their own permissions; the forecast runs as the workflow's actor.
+
+**The service user, ready on the anomaly kit**
+
+- The manifest declares `iam:service-users:use`, so the PoC Builder can write the anomaly detectors with the service
+  user set in Settings as their actor.
+- The anomaly kit checks that service user with the platform when it opens and shows a "Ready" badge; "Ready" enables
+  the creation of the detectors.
+
+## 3.8.1 — the service user in Settings, the brand colour on the dashboards, seven stages
+
+**The service user that runs the anomaly detectors moves to Settings**
+
+- Settings → PoC plan holds the service user that runs the PoC Builder's anomaly detectors, as a step of the
+  preparation. The account's UUID opens its service users in Account Management; the SE picks one already running
+  detectors on the environment or pastes the id of one made for the PoC, and the platform checks it before it is
+  saved — the check no longer sends an empty event description.
+- The PoC Builder only reads it and can check it again. Creating a service user stays in Account Management.
+
+**Dashboards, AI Observability and the menu**
+
+- The dashboards' section banners take the customer's brand colour chosen in Settings, which gains navy and green.
+- AI Observability in proportion: tokens over time across the page, then tokens by model, tokens by service and the
+  models in use side by side, with the tables below.
+- The menu has seven stages: the Executive summary opens Demonstrated value, and Consumption and events and Licensing
+  close Recommendations.
+
+## 3.8.0 — anomaly detectors run by a service user
+
+**The PoC Builder creates the anomaly detectors again**
+
+- A detector runs its query on behalf of an actor, and the platform takes a **service user** as that actor — a
+  person's own account is not accepted. The Anomaly detection tab now asks for that service user: those already
+  running detectors on the environment are offered once the platform accepts them, or an id is pasted and checked
+  with the platform's validate-only call before anything is written. The choice is kept with the PoC.
+- One detector per golden signal over the services ticked, or one per signal and per service, named after it;
+  created only on the SE's click after a confirmation, kept in the Register and removed by the clean-up.
+- Opening a detector in the Anomaly Detection app instead arrives with its event already filled in.
+
+**Links and AI Observability**
+
+- The OpenPipeline link opens the logs' dynamic routes; the detectors' link opens Settings → all the alerts.
+- On AI Observability, the models in use sit beside the table of tokens by service and model.
 
 ## 3.7.9 — the Autonomous Value Cycle
 

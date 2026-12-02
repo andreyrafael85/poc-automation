@@ -40,7 +40,9 @@ describe('Pulse is the analysis and discovery engine', () => {
     // still being retired"). Removing a file is welcome: delete it from this list. Adding one is not: send it to Pulse.
     const FROZEN: Record<string, string[]> = {
       'features/assessment': [
-        'ActionPlanTable.tsx', 'AdoptionList.tsx', 'ComparisonView.tsx', 'CoverageInventory.tsx', 'DepthMap.tsx', 'DomainList.tsx',
+        // 3.9.1: CoverageExtras.tsx is Andrey's 3.8.5 (OneAgent versions, coverage gaps, single points of failure), from before
+        // the rule; it is on the list to move to Pulse.
+        'ActionPlanTable.tsx', 'AdoptionList.tsx', 'ComparisonView.tsx', 'CoverageExtras.tsx', 'CoverageInventory.tsx', 'DepthMap.tsx', 'DomainList.tsx',
         'MaturityJourney.tsx', 'PersonaGuide.tsx', 'PracticeList.tsx', 'ValueCycle.tsx', 'actionPlan.ts', 'adoption.ts', 'assessment.css',
         'coverageIndex.ts', 'docLinks.ts', 'exportJson.ts', 'findings.ts', 'history.ts', 'lenses.ts', 'maturity.ts', 'personas.ts',
         'radar.ts', 'sre.ts', 'useActionPlan.ts', 'useAssessment.ts', 'useAssessmentHistory.ts', 'valueCycle.css', 'valueCycleModel.ts',

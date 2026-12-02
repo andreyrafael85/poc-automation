@@ -140,12 +140,10 @@ describe('economy mode and the PoC read budget', () => {
     expect(parsePocPlan({ consumption: { budgetGiB: null, economy: false } })?.consumption).toBeUndefined();
   });
 
-  it('puts the budget on the PoC plan tab — volume, not money, so not behind "Commercial data" — without his Settings rail', () => {
+  it('keeps the budget once in Settings, a tool of its own (3.9.1 on 3.8.8) — volume, not money', () => {
     const settings = source('ui/app/pages/Settings.tsx');
-    const plan = settings.slice(settings.indexOf("<Tab title={t('settings.tab.plan')}"), settings.indexOf("<Tab title={t('settings.tab.cost')}"));
-    expect(plan).toContain('<BudgetSettings />');
+    expect(settings).toContain('<RailSection id="budget" step={step}>\n          <BudgetSettings />');
     expect(settings.split('<BudgetSettings />').length).toBe(2);
-    expect(settings).not.toContain('SettingsRail');
   });
 
   it('waits for "Read now" in economy mode and runs the read on the click', () => {

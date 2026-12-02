@@ -85,7 +85,6 @@ export type StoryStageId =
   | 'assessment'
   | 'coverage'
   | 'evidence'
-  | 'impact'
   | 'value'
   // 3.6.6: the SE's and the partner's own work — Settings and the PoC builder — closes the menu.
   | 'manage'

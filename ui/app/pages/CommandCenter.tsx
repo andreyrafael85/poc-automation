@@ -31,6 +31,7 @@ import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { num, ratio, str } from '../utils/records';
 import { missingFact, useSummaryFact } from '../hooks/useSummaryFact';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * The Overview — the front door of the story (stage 1, "Context").
@@ -165,7 +166,7 @@ export const CommandCenter = () => {
 
   // 3.3.8: a measured split under every headline that has no time series (only the active problems
   // have one): the estate by layer, services by failure band, problems closed vs. open, errors by app.
-  const share = (part: number, whole: number) => (whole > 0 ? `${formatNumber(Math.round((part * 1000) / whole) / 10)}%` : '');
+  const share = (part: number, whole: number) => (whole > 0 ? `${formatNumber(truncPct((part * 1000) / whole) / 10)}%` : '');
   const layers = ENTITY_TILES.map((tile) => ({ key: tile.inventoryCategory, label: t(tile.labelKey), value: categoryCount(tile.inventoryCategory) ?? 0 }))
     .filter((layer) => layer.value > 0)
     .sort((a, b) => b.value - a.value);
@@ -244,21 +245,21 @@ export const CommandCenter = () => {
               value={coveragePct}
               label={t('cc.ring.coverage.label')}
               caption={t('cc.ring.coverage.caption')}
-              fact={factFrom(inventory, coveragePct === null ? null : Math.round(coveragePct), { calculation: t('cc.ring.coverage.calc'), unit: '%' })}
+              fact={factFrom(inventory, coveragePct === null ? null : truncPct(coveragePct), { calculation: t('cc.ring.coverage.calc'), unit: '%' })}
             />
             <StratoGauge
               testId="cc-gauge-closed"
               value={closurePct}
               label={t('cc.ring.health.label')}
               caption={t('cc.ring.health.captionWindow', { window: t('timeframe.pinned.7d') })}
-              fact={factFrom(problems, closurePct === null ? null : Math.round(closurePct), { calculation: t('cc.ring.health.calc'), unit: '%' })}
+              fact={factFrom(problems, closurePct === null ? null : truncPct(closurePct), { calculation: t('cc.ring.health.calc'), unit: '%' })}
             />
             <StratoGauge
               testId="cc-gauge-services"
               value={serviceHealthPct}
               label={t('cc.ring.services.label')}
               caption={servicesWithTraffic === null ? undefined : t('cc.ring.services.caption', { count: formatNumber(servicesWithTraffic) })}
-              fact={factFrom(serviceTotals, serviceHealthPct === null ? null : Math.round(serviceHealthPct), { calculation: t('cc.ring.services.calc'), unit: '%' })}
+              fact={factFrom(serviceTotals, serviceHealthPct === null ? null : truncPct(serviceHealthPct), { calculation: t('cc.ring.services.calc'), unit: '%' })}
             />
           </>
         }

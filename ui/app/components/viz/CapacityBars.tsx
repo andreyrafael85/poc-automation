@@ -5,6 +5,7 @@ import { Text } from "@dynatrace/strato-components/typography";
 
 import { TONE } from "../../engine";
 import { useTranslation } from "../../i18n/useTranslation";
+import { truncPct } from '../../utils/truncPct';
 
 export interface CapacityHost {
   key: string;
@@ -117,7 +118,7 @@ export const CapacityBars = ({
             : 0;
           const isReclaim = measured && host.reclaimable === true;
           const reclaimPct = measured
-            ? Math.round(100 - (host.peakPct as number))
+            ? truncPct(100 - (host.peakPct as number))
             : 0;
           return (
             <li key={host.key} className="pvs-capacity__row">
@@ -159,7 +160,7 @@ export const CapacityBars = ({
               <div className="pvs-capacity__readout">
                 <strong>
                   {measured
-                    ? `${isReclaim ? reclaimPct : Math.round(host.peakPct as number)}%`
+                    ? `${isReclaim ? reclaimPct : truncPct(host.peakPct as number)}%`
                     : "—"}
                 </strong>
                 {measured && (

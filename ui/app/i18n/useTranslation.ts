@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { formatRatio as formatRatioWith, type Ratio } from '../utils/records';
 import { useStudio } from '../config/StudioContext';
 import { LOCALE_TAG, pluralKey, translate, type Locale, type StringKey } from './strings';
+import { truncPct } from '../utils/truncPct';
 
 /**
  * Translation and locale-aware formatting.
@@ -90,7 +91,8 @@ export function useTranslation(): Translation {
   const formatRatio = useCallback(
     (value: Ratio | null, digits = 1) =>
       formatRatioWith(value, digits, {
-        decimal: formatDecimal,
+        // 3.9.1 (the owner: a percentage is never rounded up): the share is cut at its last digit, never rounded.
+        decimal: (n, d) => formatDecimal(truncPct(n * 10 ** d) / 10 ** d, d),
         count: (n) => n.toLocaleString(tag),
         of: translate('common.of', locale),
       }),

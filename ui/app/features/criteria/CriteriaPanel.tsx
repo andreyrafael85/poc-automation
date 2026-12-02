@@ -12,6 +12,7 @@ import { CRITERION_METRICS, criteriaQueries, criteriaScore, evaluateCriterion, t
 import type { SuccessCriterion } from '../../models/pocPlan';
 import { GaugeRing } from '../../components/spectrum';
 import type { CatalogId } from '../../queries/catalog';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * "Objectives × what was proven" (3.2.5, milestone M5): each success criterion agreed in Settings,
@@ -130,7 +131,7 @@ export const CriteriaPanel = ({
                     <div
                       className="pvs-criteria__bar"
                       role="img"
-                      aria-label={t('crit.panel.progress', { pct: String(Math.round(result.progressPct)) })}
+                      aria-label={t('crit.panel.progress', { pct: String(truncPct(result.progressPct)) })}
                     >
                       <span className="pvs-criteria__fill" style={{ width: `${Math.max(2, Math.round(result.progressPct))}%` }} />
                     </div>

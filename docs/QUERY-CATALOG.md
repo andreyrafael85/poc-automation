@@ -5,8 +5,8 @@
 
 ## Summary
 
-- **128 queries** across 15 domains
-- **90 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
+- **132 queries** across 15 domains
+- **94 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
 - **13.2 GB** across 25 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
@@ -152,6 +152,10 @@ documented. No query was allowed to back a visualization before this ran.
 | `prob.digest` | problems | table | `storage:events:read` | timeframe.pinned.7d | 25 GB | 257 MB | 64 ms | 1265 | ok |
 | `app.query.daily` | consumption | table | `storage:system:read` | timeframe.pinned.30d | 1 GB | 0 B | 475 ms | 30 | ok |
 | `app.query.top` | consumption | table | `storage:system:read` | timeframe.pinned.30d | 1 GB | 0 B | 80 ms | 15 | ok |
+| `cov.oneagent.versions` | coverage | table | `storage:entities:read` | selector | 1 GB | 0 B | 399 ms | 9 | ok |
+| `cov.gaps.groups` | coverage | table | `storage:entities:read` | selector | 1 GB | 0 B | 38 ms | 6 | ok |
+| `cov.spof` | topology | table | `storage:entities:read` | selector | 1 GB | 0 B | 571 ms | 11 | ok |
+| `cov.spof.total` | topology | scalar | `storage:entities:read` | selector | 1 GB | 0 B | 571 ms | 1 | ok |
 
 ## Detail by domain
 
@@ -695,6 +699,41 @@ fetch dt.entity.host | summarize value = count() | fieldsAdd category = "Hosts"
 **Validation.** 2026-10-05 in `internal-lab` · 10 records · 0 B scanned on demand · outcome `ok`
 
 **Notes.** The entity model honours a past window: over one day 20 days back it returned 69 hosts, 106 services and 574 process instances; over the last day 77, 75 and 1,300. Entity model, 0 bytes. Entities whose history the tenant no longer keeps are absent from Day 0, and the page says so. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, entity model (same query as cov.inventory), 32 runs).
+
+#### `cov.oneagent.versions`
+
+**Purpose.** Hosts by OneAgent version, monitoring mode and operating system, from the entity model — which agents run behind the newest version seen in the environment.
+
+**Shape.** table · **Visualization.** DataTable · **Window.** follows the app selector
+
+```dql
+fetch dt.entity.host
+| fieldsAdd version = installerVersion
+| summarize hosts = count(), by: {version, monitoringMode, osType}
+| sort hosts desc
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 9 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab at 0 B: 77 hosts on five versions, from 1.325 to 1.349 (63 on 1.349).
+
+#### `cov.gaps.groups`
+
+**Purpose.** Hosts by host group and cloud with how many run Full-Stack, Infrastructure or Discovery — which teams or areas are covered and which are not yet, not only the total.
+
+**Shape.** table · **Visualization.** DataTable · **Window.** follows the app selector
+
+```dql
+fetch dt.entity.host
+| summarize hosts = count(), fullStack = countIf(monitoringMode == "FULL_STACK"), infraOnly = countIf(monitoringMode == "INFRASTRUCTURE"),
+    discovery = countIf(monitoringMode == "DISCOVERY"), modeNotReported = countIf(isNull(monitoringMode)),
+    by: {hostGroup = hostGroupName, cloud = cloudType}
+| sort hosts desc
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 6 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab at 0 B: 6 groups — 58 hosts with no group nor cloud (mode not reported), EC2 12 (7 Full-Stack, 3 Infrastructure), ard-gke 3 Full-Stack.
 
 ### experience
 
@@ -2857,6 +2896,41 @@ fetch dt.entity.service
 **Validation.** 2026-10-05 in `internal-lab` · 6 records · 0 B scanned on demand · outcome `ok`
 
 **Notes.** A17: 94 services, 29 isolated, 7 database services; two BrokerService hubs told apart by id. Row count not recorded: the figure is the shape’s ceiling (five hubs and the totals row). TD-08 (3.3.2): the rendered text is unchanged, byte for byte, from the 3.3.1 builder B18 validated on 2026-10-05. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, entity model).
+
+#### `cov.spof`
+
+**Purpose.** Services that at least two other services call and that run on a single process instance, from the entity model — candidates for a single point of failure, to confirm with the team (a list).
+
+**Shape.** table · **Visualization.** DataTable · **Window.** follows the app selector
+
+```dql
+fetch dt.entity.service
+| fieldsAdd instances = arraySize(runs_on[dt.entity.process_group_instance]), callers = arraySize(called_by[dt.entity.service])
+| filter callers >= 2 and instances == 1
+| fields name = entity.name, id, serviceType, callers, instances
+| sort callers desc
+| limit 15
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 11 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab at 0 B: TradeManagement (database, 4 callers, 1 instance), FlagController (3), LoanConsumer (2)…
+
+#### `cov.spof.total`
+
+**Purpose.** How many services are single-point-of-failure candidates (two or more callers, one instance) — the total behind the list.
+
+**Shape.** scalar · **Visualization.** SingleValue · **Window.** follows the app selector
+
+```dql
+fetch dt.entity.service
+| fieldsAdd instances = arraySize(runs_on[dt.entity.process_group_instance]), callers = arraySize(called_by[dt.entity.service])
+| summarize candidates = countIf(callers >= 2 and instances == 1), hubs = countIf(callers >= 2)
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab at 0 B: the aggregate companion of cov.spof.
 
 ## Queries deliberately rejected during validation
 

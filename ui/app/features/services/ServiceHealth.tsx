@@ -12,6 +12,7 @@ import { useSummaryFact } from '../../hooks/useSummaryFact';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import { num, str } from '../../utils/records';
+import { truncPct } from '../../utils/truncPct';
 
 export type FailureBand = keyof typeof FAILURE_BAND_COLOR;
 
@@ -58,12 +59,12 @@ export const ServiceHealth = ({ ranking, totals }: { ranking: CatalogQueryResult
         <GaugeRing
           family="pink-purple"
           value={healthPct}
-          valueDisplay={healthPct === null ? undefined : `${Math.round(healthPct)}%`}
+          valueDisplay={healthPct === null ? undefined : `${truncPct(healthPct)}%`}
           label={t('cc.ring.services.label')}
           caption={services === null ? undefined : t('cc.ring.services.caption', { count: formatNumber(services) })}
           ariaLabel={t('cc.ring.services.aria')}
           missingLabel={t('tl.notMeasured')}
-          fact={factFrom(totals, healthPct === null ? null : Math.round(healthPct), { calculation: t('cc.ring.services.calc'), unit: '%' })}
+          fact={factFrom(totals, healthPct === null ? null : truncPct(healthPct), { calculation: t('cc.ring.services.calc'), unit: '%' })}
         />
         <Stack gap="tight" className="pvs-svc-health__hive">
           <Heading level={4} as="h2">

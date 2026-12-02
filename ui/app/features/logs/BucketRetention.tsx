@@ -8,6 +8,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import type { Fact } from '../../models/provenance';
 import { bool, num, str, type GrailRecord } from '../../utils/records';
 import { formatBytes } from '../../utils/time';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * 3.6.3 (v6, the Logs model's "limits and retention" bars): each log bucket's share of the volume held, as a bar, with
@@ -69,7 +70,7 @@ export const BucketRetention = ({ records, fact }: { records: readonly GrailReco
                 {bar.share !== null && <span className="pvs-quota__fill" style={{ width: `${Math.max(0.6, bar.share).toFixed(2)}%` }} />}
               </span>
               <span className="pvs-quota__size">{bar.bytes === null ? '—' : formatBytes(bar.bytes)}</span>
-              <span className="pvs-quota__share">{bar.share === null ? '—' : `${formatNumber(Math.round(bar.share * 10) / 10)} %`}</span>
+              <span className="pvs-quota__share">{bar.share === null ? '—' : `${formatNumber(truncPct(bar.share * 10) / 10)} %`}</span>
               <span className="pvs-quota__ret">{bar.retentionDays === null ? '—' : t('logs.ret.days', { days: formatNumber(bar.retentionDays) })}</span>
               {!bar.readable && <span className="pvs-quota__lock">{t('logs.ret.notReadable')}</span>}
             </li>

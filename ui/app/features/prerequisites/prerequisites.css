@@ -58,6 +58,10 @@
 .pvs-prq-list li,
 .pvs-prq-steps li {
   display: grid;
+  /* 3.9.1: a long step (a path through the Dynatrace menus) wraps on a 390 px phone instead of pushing the page. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: var(--dt-spacings-size-4);
   line-height: 1.45;
 }

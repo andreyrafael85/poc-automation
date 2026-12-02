@@ -23,6 +23,7 @@ import { num, str } from '../../utils/records';
 import { formatMicros } from '../../utils/time';
 import { ErrorRateMeter } from '../experience/ErrorRateMeter';
 import { problemCategoryLabel } from '../problems/categoryLabel';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * The cockpit panels of 3.3.10–3.3.14 as components of their own (3.3.15): each reads its catalog
@@ -253,7 +254,7 @@ export const FrontendErrors = () => {
         family: 'turquoise',
         value: cleanPct,
         // One decimal in the ring so it fits on the slide; the badge keeps the exact share.
-        valueDisplay: cleanPct === null ? undefined : `${formatNumber(Math.round(cleanPct * 10) / 10)}%`,
+        valueDisplay: cleanPct === null ? undefined : `${formatNumber(truncPct(cleanPct * 10) / 10)}%`,
         label: t('ringrank.dx.label'),
         caption: t('ringrank.dx.caption', { count: formatNumber(summary.totalRequests) }),
         ariaLabel: t('ringrank.dx.aria'),
@@ -297,7 +298,7 @@ export const ProblemMix = () => {
         centerValue={formatNumber(total)}
         centerLabel={t('cockpit.ai.mix.center')}
         formatter={(value) => formatNumber(value)}
-        shareFormatter={(percent) => `${formatNumber(Math.round(percent * 10) / 10)} %`}
+        shareFormatter={(percent) => `${formatNumber(truncPct(percent * 10) / 10)} %`}
       />
     </ChartFrame>
   );

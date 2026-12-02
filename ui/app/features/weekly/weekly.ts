@@ -5,6 +5,7 @@ import { num, str, type GrailRecord } from '../../utils/records';
 import { queryServiceRunner, withResults, type NotebookContent, type NotebookRunner } from '../builder/pocDocuments';
 import { buildWeeklyNotebook, notebookLink } from './weeklyNotebook';
 import { TRIAGE_RULE, mdBlocks, mdText, triageDuration, type QueryWindow, type TriageLanguage, type TriageQuery } from '../triage/triage';
+import { truncPct } from '../../utils/truncPct';
 
 /**
  * 3.7.4 — "PoC Automation · Weekly", the app's second workflow action (the owner: "Resumo semanal da PoC por e-mail … algo
@@ -90,7 +91,7 @@ export function weekFigures(summary: GrailRecord[] | null, mttx: GrailRecord[] |
   const totalNs = mttx === null ? 0 : mttx.reduce((total, record) => total + (num(record, 'totalNs') ?? 0), 0);
   const mttrNs = closed === null || closed === 0 ? null : totalNs / closed;
   const withRoot = mttxRca === null ? null : mttxRca.reduce((total, record) => total + (num(record, 'problems') ?? 0), 0);
-  const rootCausePct = withRoot === null || closed === null || closed === 0 ? null : Math.round((100 * withRoot) / closed);
+  const rootCausePct = withRoot === null || closed === null || closed === 0 ? null : truncPct((100 * withRoot) / closed);
   return { problems, open, closed, mttrNs, rootCausePct };
 }
 
@@ -99,7 +100,7 @@ export function change(now: number | null, before: number | null, measure: 'coun
   if (now === null || before === null) return '';
   const delta = now - before;
   if (delta === 0) return '=';
-  if (measure === 'percent' && before !== 0) return `${delta > 0 ? '+' : '−'}${Math.abs(Math.round((100 * delta) / before))} %`;
+  if (measure === 'percent' && before !== 0) return `${delta > 0 ? '+' : '−'}${Math.abs(truncPct((100 * delta) / before))} %`;
   return `${delta > 0 ? '+' : '−'}${Math.abs(Math.round(delta))}`;
 }
 
