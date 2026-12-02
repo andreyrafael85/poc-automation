@@ -5,9 +5,9 @@
 
 ## Summary
 
-- **122 queries** across 15 domains
-- **86 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
-- **11.7 GB** across 23 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
+- **126 queries** across 15 domains
+- **88 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
+- **12.1 GB** across 25 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
 
@@ -146,6 +146,10 @@ documented. No query was allowed to back a visualization before this ran.
 | `slo.availability` | services | timeseries | `storage:metrics:read` | timeframe.caller.slo | 1 GB | 0 B | 177 ms | 1 | ok |
 | `slo.performance` | services | timeseries | `storage:metrics:read` | timeframe.caller.slo | 1 GB | 0 B | 177 ms | 1 | ok |
 | `triage.problem` | problems | table | `storage:events:read` | timeframe.caller.triage | 1 GB | 21.0 MB | 47 ms | 1 | ok |
+| `log.quality.metric` | logs | table | `storage:metrics:read` | timeframe.pinned.30m | 1 GB | 0 B | 30 ms | 4 | ok |
+| `log.quality.service` | logs | table | `storage:logs:read` | timeframe.pinned.30m | 2 GB | 167 MB | 154 ms | 4 | ok |
+| `rca.logs.metric` | problems | table | `storage:metrics:read` | timeframe.pinned.6h | 1 GB | 0 B | 33 ms | 5 | ok |
+| `prob.digest` | problems | table | `storage:events:read` | timeframe.pinned.7d | 25 GB | 257 MB | 64 ms | 1265 | ok |
 
 ## Detail by domain
 
@@ -1594,6 +1598,40 @@ fetch logs
 
 **Notes.** A12 over 2 h at a 5 GB cap: 15,126 ERROR logs; 4 signatures × 2,754 (a cascade). Row count not recorded: the figure is the shape’s ceiling (six signatures and the totals row). TD-08 (3.3.2): the rendered text is unchanged, byte for byte, from the 3.3.1 builder B15 validated on 2026-10-05.
 
+#### `log.quality.metric`
+
+**Purpose.** Log records by status, with a host and with a Kubernetes namespace, over the last 30 minutes, from the default OpenPipeline metric dt.log.status_per_entity_count — the same counts as reading the logs, at no query cost.
+
+**Shape.** table · **Visualization.** DataTable · **Window.** timeframe.pinned.30m
+
+```dql
+timeseries { total = sum(dt.log.status_per_entity_count, scalar: true, default: 0),
+    withHost = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(dt.entity.host)),
+    withK8sNamespace = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(k8s.namespace.name)) }, by: {status}
+| fields status, total, withHost, withK8sNamespace
+| sort total desc
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 4 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab, 30 min: NONE 1,540,044, INFO 213,533, WARN 12,767, ERROR 1,599; at 0 B (the full log read scans ~1.2 GB). Parity with the log read recorded on 2026-11-18 (CONSUMO-DO-APP.md §11.1): exact.
+
+#### `log.quality.service`
+
+**Purpose.** The share of log records that carry a service, by status, from a 1:10 sample of the last 30 minutes — the one part of the log quality the metric cannot give. A proportion, shown as an estimate.
+
+**Shape.** table · **Visualization.** DataTable · **Window.** timeframe.pinned.30m
+
+```dql
+fetch logs, samplingRatio: 10
+| summarize sampledTotal = count(), sampledWithService = countIf(isNotNull(dt.entity.service)), by: {status}
+| sort sampledTotal desc
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 4 records · 167 MB scanned on demand · outcome `ok`
+
+**Notes.** Lab, 30 min at 1:10: 176,512 sampled records (×10 ≈ the metric total), 1,118 with a service; 0.17 GB against 1.2 GB unsampled.
+
 ### problems
 
 #### `prob.summary`
@@ -2082,6 +2120,43 @@ fetch dt.davis.problems
 **Validation.** 2026-11-22 in `internal-lab` · 1 records · 21.0 MB scanned on demand · outcome `ok`
 
 **Notes.** Validated live on the validation tenant (2026-11-22, last 24 hours, one open CPU-saturation problem that began 20 days before): 0.015 GiB, one row with its root cause and affected host — the latest record of a long problem is inside the day. Re-run with the duplicate filter the same day: 0.020 GiB in 47 ms, the same row.
+
+#### `rca.logs.metric`
+
+**Purpose.** Error and warning log lines by Kubernetes namespace over the last 6 hours, from the OpenPipeline metric dt.log.status_per_entity_count — the same counts as the log read, at no query cost.
+
+**Shape.** table · **Visualization.** DataTable · **Window.** timeframe.pinned.6h
+
+```dql
+timeseries { errors = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "ERROR"),
+    warnings = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "WARN") }, by: {namespace = k8s.namespace.name}
+| filter errors > 0 or warnings > 0
+| fields namespace, errors, warnings
+| sort errors desc
+| limit 12
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 5 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab, 6 h: easytrade 11,080 errors / 702 warnings, dynatrace 4,002 / 12,546, no namespace 3,118 / 140,711; at 0 B (the log read: 0.67 GB). Parity recorded on 2026-11-18 (§11.1-A): exact.
+
+#### `prob.digest`
+
+**Purpose.** One row per problem record of the last 7 days (duplicates excluded): category, status, start, time open, root cause and affected entities — read once, so several problem panels need no read of their own.
+
+**Shape.** table · **Visualization.** none (derived) · **Window.** timeframe.pinned.7d
+
+```dql
+fetch dt.davis.problems
+| filter not dt.davis.is_duplicate
+| fieldsAdd openNs = if(event.status == "ACTIVE", now() - event.start)
+| fields name = event.name, category = event.category, status = event.status, start = event.start, openNs,
+    rcaId = root_cause_entity_id, rcaName = root_cause_entity_name, affected = affected_entity_names
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 1265 records · 257 MB scanned on demand · outcome `ok`
+
+**Notes.** Lab, 7 d: 1,265 records (one per problem), 0.26 GB — once, in place of six reads of 0.29–0.47 GB each.
 
 ### processes
 

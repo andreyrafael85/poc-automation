@@ -3084,6 +3084,128 @@ const catalogEntries = {
   // parameterised templates (queries/catalogTemplates.ts, rendered by queries/params.ts).
   ...TEMPLATE_ENTRIES,
 
+  // ------------------------------------------------------------------ 3.8.5 ported from 3.8.5
+  // "Metrics first" phase 1 (docs/v3.4/CONSUMO-DO-APP.md §11.4): the log counts from the OpenPipeline metric, the service
+  // share from a 1:10 sample; the old reads stay as the reserve when the metric does not answer.
+  'log.quality.metric': {
+    id: 'log.quality.metric',
+    domain: 'logs',
+    purpose:
+      'Log records by status, with a host and with a Kubernetes namespace, over the last 30 minutes, from the default ' +
+      'OpenPipeline metric dt.log.status_per_entity_count — the same counts as reading the logs, at no query cost.',
+    dql: [
+      'timeseries { total = sum(dt.log.status_per_entity_count, scalar: true, default: 0),',
+      '    withHost = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(dt.entity.host)),',
+      '    withK8sNamespace = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(k8s.namespace.name)) }, by: {status}',
+      '| fields status, total, withHost, withK8sNamespace',
+      '| sort total desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:metrics:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 30,
+      scannedBytesOnDemand: 0,
+      records: 4,
+      outcome: 'ok',
+      notes: 'Lab, 30 min: NONE 1,540,044, INFO 213,533, WARN 12,767, ERROR 1,599; at 0 B (the full log read scans ~1.2 GB). Parity with the log read recorded on 2026-11-18 (CONSUMO-DO-APP.md §11.1): exact.',
+    },
+  },
+
+  'log.quality.service': {
+    id: 'log.quality.service',
+    domain: 'logs',
+    purpose:
+      'The share of log records that carry a service, by status, from a 1:10 sample of the last 30 minutes — the one part of ' +
+      'the log quality the metric cannot give. A proportion, shown as an estimate.',
+    dql: [
+      'fetch logs, samplingRatio: 10',
+      '| summarize sampledTotal = count(), sampledWithService = countIf(isNotNull(dt.entity.service)), by: {status}',
+      '| sort sampledTotal desc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:logs:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 2 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 154,
+      scannedBytesOnDemand: 166726416,
+      records: 4,
+      outcome: 'ok',
+      notes: 'Lab, 30 min at 1:10: 176,512 sampled records (×10 ≈ the metric total), 1,118 with a service; 0.17 GB against 1.2 GB unsampled.',
+    },
+  },
+
+  'rca.logs.metric': {
+    id: 'rca.logs.metric',
+    domain: 'problems',
+    purpose:
+      'Error and warning log lines by Kubernetes namespace over the last 6 hours, from the OpenPipeline metric ' +
+      'dt.log.status_per_entity_count — the same counts as the log read, at no query cost.',
+    dql: [
+      'timeseries { errors = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "ERROR"),',
+      '    warnings = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "WARN") }, by: {namespace = k8s.namespace.name}',
+      '| filter errors > 0 or warnings > 0',
+      '| fields namespace, errors, warnings',
+      '| sort errors desc',
+      '| limit 12',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:metrics:read',
+    timeframe: { relative: 'now-6h', label: 'timeframe.pinned.6h' },
+    guards: { scanLimitGbytes: 1, maxResultRecords: 12 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 33,
+      scannedBytesOnDemand: 0,
+      records: 5,
+      outcome: 'ok',
+      notes: 'Lab, 6 h: easytrade 11,080 errors / 702 warnings, dynatrace 4,002 / 12,546, no namespace 3,118 / 140,711; at 0 B (the log read: 0.67 GB). Parity recorded on 2026-11-18 (§11.1-A): exact.',
+    },
+  },
+
+  // "Metrics first" phase 2: one read of the problems of the last 7 days feeds the problem mix, the timeline, the exposure,
+  // the recurring totals and the reach totals (queries/digest.ts derives them exactly); above its row limit the app reads
+  // each query as before.
+  'prob.digest': {
+    id: 'prob.digest',
+    domain: 'problems',
+    purpose:
+      'One row per problem record of the last 7 days (duplicates excluded): category, status, start, time open, root cause ' +
+      'and affected entities — read once, so several problem panels need no read of their own.',
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter not dt.davis.is_duplicate',
+      '| fieldsAdd openNs = if(event.status == "ACTIVE", now() - event.start)',
+      '| fields name = event.name, category = event.category, status = event.status, start = event.start, openNs,',
+      '    rcaId = root_cause_entity_id, rcaName = root_cause_entity_name, affected = affected_entity_names',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'none (derived)',
+    requiredScope: 'storage:events:read',
+    timeframe: { relative: 'now-7d', label: 'timeframe.pinned.7d' },
+    guards: { scanLimitGbytes: 25, maxResultRecords: 20000 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 64,
+      scannedBytesOnDemand: 257114268,
+      records: 1265,
+      outcome: 'ok',
+      notes: 'Lab, 7 d: 1,265 records (one per problem), 0.26 GB — once, in place of six reads of 0.29–0.47 GB each.',
+    },
+  },
+
+
 
 
 

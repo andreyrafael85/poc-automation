@@ -360,8 +360,9 @@ describe('TD-08: useCatalogQuery with parameters', () => {
 
   it('leaves the call signature of every fixed entry unchanged', () => {
     const globalWindow = { startIso: '2026-08-30T12:00:00.000Z', endIso: '2026-08-31T12:00:00.000Z', label: 'last 24 hours', expression: 'now-24h' };
-    const { result } = renderHook(() => useCatalogQuery('prob.summary', { globalWindow, refreshToken: 0 }));
-    expect(dql.calls.at(-1)?.params.query).toBe(getQuery('prob.summary').dql);
+    // 3.8.5: prob.mttx (prob.summary now reads the shared problem digest first, "metrics first" phase 2).
+    const { result } = renderHook(() => useCatalogQuery('prob.mttx', { globalWindow, refreshToken: 0 }));
+    expect(dql.calls.at(-1)?.params.query).toBe(getQuery('prob.mttx').dql);
     expect(dql.calls.at(-1)?.enabled).toBe(true);
     expect(result.current.refusal).toBeNull();
     // A fixed entry that follows the app window does not run without one.

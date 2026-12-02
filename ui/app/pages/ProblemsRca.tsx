@@ -21,6 +21,7 @@ import { useQueryScope, useStudio } from '../config/StudioContext';
 import { QueryStateBoundary } from '../components/QueryStateBoundary';
 import { useSummaryFact } from '../hooks/useSummaryFact';
 import { useCatalogQuery } from '../hooks/useCatalogQuery';
+import { useRcaLogs } from '../hooks/useMetricFirst';
 import { getQuery } from '../queries/catalog';
 import {
   summariseRca,
@@ -173,7 +174,7 @@ export const ProblemsRca = () => {
 
   const top = useCatalogQuery('rca.top', scope);
   const kpi = useCatalogQuery('rca.kpi', scope);
-  const logs = useCatalogQuery('rca.logs', scope);
+  const logs = useRcaLogs(scope);
   const trend = useCatalogQuery('rca.trend', scope);
   const catmix = useCatalogQuery('rca.catmix', scope);
   const mttx = useCatalogQuery('prob.mttx', scope);

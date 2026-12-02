@@ -5,6 +5,7 @@ import { getCurrentUserDetails, getEnvironmentUrl } from '@dynatrace-sdk/app-env
 import { useQueryScope, useStudio } from '../../config/StudioContext';
 import { useCommercialVisible } from '../../components/SeOnly';
 import { useCatalogQuery } from '../../hooks/useCatalogQuery';
+import { useLogQuality } from '../../hooks/useMetricFirst';
 import { useIncidentErrorLogs } from '../../hooks/useIncidentErrorLogs';
 import { summariseRca, type IncidentLogs } from '../../models/rca';
 import { DYNATRACE_LOGO_WHITE } from './brand';
@@ -192,7 +193,7 @@ export function useWrapupViewModel(): WrapupViewModel {
     'k8s.restarts.total': useCatalogQuery('k8s.restarts.total', scope),
     'k8s.pressure.total': useCatalogQuery('k8s.pressure.total', scope),
     'log.ingest': useCatalogQuery('log.ingest', scope),
-    'log.quality': useCatalogQuery('log.quality', scope),
+    'log.quality': useLogQuality(scope),
     'cons.advisor': useCatalogQuery('cons.advisor', scope),
     'sec.posture': useCatalogQuery('sec.posture', scope),
     'rum.scorecard': useCatalogQuery('rum.scorecard', scope),

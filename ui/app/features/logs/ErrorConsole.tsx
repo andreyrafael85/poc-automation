@@ -5,6 +5,7 @@ import { ProvenanceBadge } from '../../components/ProvenanceBadge';
 import { useQueryScope } from '../../config/StudioContext';
 import { Panel, Stack } from '../../engine';
 import { useCatalogQuery } from '../../hooks/useCatalogQuery';
+import { useLogQuality } from '../../hooks/useMetricFirst';
 import { useSummaryFact } from '../../hooks/useSummaryFact';
 import { useTranslation } from '../../i18n/useTranslation';
 import { num, str, type GrailRecord } from '../../utils/records';
@@ -51,7 +52,7 @@ export const ErrorConsole = () => {
   const scope = useQueryScope();
   const factFrom = useSummaryFact();
   const recent = useCatalogQuery('log.errors.grouped', scope);
-  const quality = useCatalogQuery('log.quality', scope);
+  const quality = useLogQuality(scope);
   if (recent.outcome !== 'ok') return null;
   const lines = logLines(recent.records);
   const atLeast = recent.quality.scanLimited;
