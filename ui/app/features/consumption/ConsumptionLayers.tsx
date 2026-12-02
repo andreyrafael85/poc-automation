@@ -95,7 +95,7 @@ export const BudgetBanner = () => {
   );
 };
 
-/** The optional read budget, in Settings → cost (SE and partner). */
+/** The optional read budget, in Settings → PoC plan (SE and partner). */
 export const BudgetSettings = () => {
   const { t } = useTranslation();
   const access = useAccess();

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { fireEvent, render, screen } from '@testing-library/react';
+import { toBucketContext, toQualityRows } from '../models/logQuality';
 import { describe, expect, it, vi } from 'vitest';
 import { AppRoot } from '@dynatrace/strato-components/core';
 
@@ -45,16 +46,22 @@ describe('"metrics first" (phases 1 and 2)', () => {
     expect(getQuery('log.quality.metric').dql).toContain('dt.log.status_per_entity_count');
     expect(getQuery('log.quality.metric').validation.scannedBytesOnDemand).toBe(0);
     expect(getQuery('rca.logs.metric').dql).toContain('dt.log.status_per_entity_count');
-    expect(getQuery('log.quality.service').dql).toContain('samplingRatio: 10');
+    // Next release: the records with a service are read in full — an exact count, never a sample shown as final.
+    expect(getQuery('log.quality.service').dql).not.toContain('samplingRatio');
+    expect(getQuery('log.quality.service').economy).toBe('on-demand');
     const hook = source('ui/app/hooks/useMetricFirst.ts');
     expect(hook).toContain("useCatalogQuery('log.quality', ");
     expect(hook).toContain("useCatalogQuery('rca.logs', ");
   });
 
-  it('floors the estimated count with a service, never rounding it up', () => {
+  it('shows the counts at once and the records with a service as "not read" until their read answers', () => {
     const hook = source('ui/app/hooks/useMetricFirst.ts');
-    expect(hook).toContain('withService: Math.floor(total * share)');
-    expect(hook).not.toMatch(/Math\.round\(/);
+    expect(hook).toContain("withService: answered ? (withService.get(str(record, 'status') ?? '') ?? 0) : null");
+    expect(hook).not.toMatch(/Math\.round\(|samplingRatio|platform-estimate/);
+    // A null count stays null through the models: no 0 % for data that was not read.
+    expect(toQualityRows([{ status: 'INFO', total: 10, withService: null }])[0]?.withService).toBeNull();
+    expect(toQualityRows([{ status: 'INFO', total: 10, withService: 4 }])[0]?.withService).toBe(4);
+    expect(toBucketContext([{ bucket: 'b', total: 10, withService: null }])[0]?.withService).toBeNull();
   });
 
   it('wires the metric-first reads where the log quality and the RCA logs were read', () => {
@@ -65,7 +72,7 @@ describe('"metrics first" (phases 1 and 2)', () => {
       'ui/app/hooks/useInsightSignals.ts',
       'ui/app/pages/LogsAndDataQuality.tsx',
     ]) {
-      expect(source(path), path).toContain('useLogQuality(');
+      expect(source(path), path).toMatch(/useLogQuality(Parts)?\(/);
       expect(source(path), path).not.toMatch(/useCatalogQuery\(['"]log\.quality['"]/);
     }
     expect(source('ui/app/pages/ProblemsRca.tsx')).toContain('useRcaLogs(scope)');
@@ -133,10 +140,11 @@ describe('economy mode and the PoC read budget', () => {
     expect(parsePocPlan({ consumption: { budgetGiB: null, economy: false } })?.consumption).toBeUndefined();
   });
 
-  it('puts the budget on the cost tab of our Settings, without his Settings rail', () => {
+  it('puts the budget on the PoC plan tab — volume, not money, so not behind "Commercial data" — without his Settings rail', () => {
     const settings = source('ui/app/pages/Settings.tsx');
-    const cost = settings.slice(settings.indexOf("<Tab title={t('settings.tab.cost')}"), settings.indexOf("<Tab title={t('settings.tab.partner')}"));
-    expect(cost).toContain('<BudgetSettings />');
+    const plan = settings.slice(settings.indexOf("<Tab title={t('settings.tab.plan')}"), settings.indexOf("<Tab title={t('settings.tab.cost')}"));
+    expect(plan).toContain('<BudgetSettings />');
+    expect(settings.split('<BudgetSettings />').length).toBe(2);
     expect(settings).not.toContain('SettingsRail');
   });
 

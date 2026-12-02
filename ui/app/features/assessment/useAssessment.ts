@@ -126,8 +126,12 @@ export function useAssessment(): Assessment {
   const modes = hostModes(reads.hosts);
   const reported = modes === null ? null : modes.fullStack + modes.infra + modes.other;
 
-  const logTotals = reads.logs.records.reduce<{ total: number; withService: number }>(
-    (totals, record) => ({ total: totals.total + (num(record, 'total') ?? 0), withService: totals.withService + (num(record, 'withService') ?? 0) }),
+  // Records with a service: null until that read answers (it waits for a click in economy mode) — not read, never 0.
+  const logTotals = reads.logs.records.reduce<{ total: number; withService: number | null }>(
+    (totals, record) => {
+      const service = num(record, 'withService');
+      return { total: totals.total + (num(record, 'total') ?? 0), withService: totals.withService === null || service === null ? null : totals.withService + service };
+    },
     { total: 0, withService: 0 },
   );
 

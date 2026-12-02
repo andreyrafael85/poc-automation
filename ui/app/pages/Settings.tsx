@@ -519,6 +519,9 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
         <Tab title={t('settings.tab.plan')} keepMounted>
           <Stack gap="section">
             <PocPlanEditor draft={planDraft} onChange={setPlanDraft} pillars={pillarDraft} onPillarsChange={setPillarDraft} />
+            {/* From 3.8.5: the PoC's optional read budget (GiB of data the app may read), saved at once. Volume, not money:
+                it sits with the plan, not behind "Commercial data". */}
+            <BudgetSettings />
           </Stack>
         </Tab>
 
@@ -711,8 +714,6 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Callout>
             </Stack>
           </Panel>
-          {/* From 3.8.5: the PoC's optional read budget (GiB of data the app may read), saved at once. */}
-          <BudgetSettings />
           </Stack>
         </Tab>
         )}

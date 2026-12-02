@@ -668,7 +668,7 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
       ? toQualityRows(logQuality!.records).map((row) => ({
           status: row.status.toUpperCase(),
           total: row.total ?? 0,
-          withService: row.withService ?? 0,
+          withService: row.withService,
         }))
       : [];
     const logTotal = logRows.reduce((sum, row) => sum + row.total, 0);
@@ -676,8 +676,9 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
       logRows.filter((row) => row.status.includes(needle)).reduce((sum, row) => sum + row.total, 0);
     const errorLogs = statusCount('ERROR') + statusCount('SEVERE') + statusCount('CRITICAL');
     const warnLogs = statusCount('WARN');
-    const withServiceTotal = logRows.reduce((sum, row) => sum + row.withService, 0);
-    const enrichedPct = logTotal > 0 ? Math.floor((withServiceTotal / logTotal) * 100) : null;
+    // Null when the records with a service were not read (economy mode): no share, rather than 0 %.
+    const withServiceTotal = logRows.some((row) => row.withService === null) ? null : logRows.reduce((sum, row) => sum + (row.withService ?? 0), 0);
+    const enrichedPct = logTotal > 0 && withServiceTotal !== null ? Math.floor((withServiceTotal / logTotal) * 100) : null;
     if (ingested > 0 || (queried ?? 0) > 0 || logTotal > 0) {
       const logKpis: WrapupKpi[] = [];
       if (ingested > 0) logKpis.push(kpi(t('tw.logs.k.ingested'), formatBytes(ingested), { emoji: '📥' }));
