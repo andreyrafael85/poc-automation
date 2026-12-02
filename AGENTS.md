@@ -42,6 +42,12 @@ over any document.
     partner and master passwords exist only as PBKDF2 verifiers. Tests read passwords from environment variables.
 13. **Keep the storage contract.** The App State keys (`pvs.*`), the PoC export format (`poc-value-studio.poc`) and
     the document types keep their historic names; renaming them would orphan existing PoCs.
+14. **Pulse Assessment is the analysis and discovery engine — the one source for decisions** (`docs/PULSE.md`). Never
+    judge the platform or derive discoveries in this app (criteria, thresholds, scores, verdicts, insights,
+    opportunities, priorities, next steps): propose them in the Pulse repository for the maintainer's review. Never
+    edit `ui/app/pulse-assessment/` (generated; re-export it). Read Pulse only through `pulse-assessment` and
+    `pulse-assessment/summary`. `ui/app/tests/pulseBoundary.test.ts` fails on a new file in the PoC's old analysis and
+    discovery folders.
 
 ## DQL
 
