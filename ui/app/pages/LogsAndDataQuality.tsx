@@ -28,7 +28,8 @@ import { SectionIntro } from "../components/SectionIntro";
 import { QueryStateBoundary } from "../components/QueryStateBoundary";
 import { useQueryScope } from "../config/StudioContext";
 import { useCatalogQuery } from "../hooks/useCatalogQuery";
-import { useLogQuality } from "../hooks/useMetricFirst";
+import { useLogQualityParts } from "../hooks/useMetricFirst";
+import { DeferredNote } from "../features/consumption/ConsumptionLayers";
 import { getQuery } from "../queries/catalog";
 import {
   bool,
@@ -208,7 +209,7 @@ const toSfmRows = (records: GrailRecord[]): SfmRow[] =>
 export const LogsAndDataQuality = () => {
   const { t, tWindow, formatNumber, formatCount, formatRatio } = useTranslation();
   const scope = useQueryScope();
-  const quality = useLogQuality(scope);
+  const { quality, service: serviceRead } = useLogQualityParts(scope);
   const logBuckets = useCatalogQuery("log.buckets", scope);
   const ingest = useCatalogQuery("log.ingest", scope);
   const factFrom = useSummaryFact();
@@ -228,10 +229,10 @@ export const LogsAndDataQuality = () => {
   const rows = toQualityRows(quality.records);
   const bucketContext = toBucketContext(quality.records);
   const totalRecords = rows.reduce((total, row) => total + (row.total ?? 0), 0);
-  const withService = rows.reduce(
-    (total, row) => total + (row.withService ?? 0),
-    0,
-  );
+  // Null until the records with a service are read (a click in economy mode): no share, rather than 0 %.
+  const withService = rows.some((row) => row.withService === null)
+    ? null
+    : rows.reduce((total, row) => total + (row.withService ?? 0), 0);
   const unclassified = rows
     .filter((row) => row.status === "NONE" || row.status === "Not classified")
     .reduce((total, row) => total + (row.total ?? 0), 0);
@@ -447,8 +448,11 @@ export const LogsAndDataQuality = () => {
 
       <Flex flexDirection="column" gap={12}>
         <Heading level={3} as="h2">{t("p.logs.severityMix")}</Heading>
+        {/* Next release: the counts come from the metric at once; the records with a service wait for their read. */}
+        <DeferredNote result={serviceRead} />
         <CatalogTable<QualityRow>
           queryId="log.quality"
+          result={quality}
           columns={qualityColumns(t, formatCount, formatRatio)}
           transform={toQualityRows}
         />
@@ -493,16 +497,17 @@ export const LogsAndDataQuality = () => {
 };
 
 /** One share of a bucket's records as a Spectrum meter: the label, the bar and the share as text. */
-const ContextMeter = ({ label, part, total, family }: { label: string; part: number; total: number; family: SpectrumFamily }) => {
+const ContextMeter = ({ label, part, total, family }: { label: string; part: number | null; total: number; family: SpectrumFamily }) => {
   const { formatDecimal } = useTranslation();
-  const pct = total > 0 ? (part / total) * 100 : 0;
+  // Not read (economy mode): a dash and an empty bar, never 0 %.
+  const pct = part !== null && total > 0 ? (part / total) * 100 : 0;
   return (
     <div className="pvs-logctx__meter" data-spectrum={family}>
       <Text className="pvs-caption">{label}</Text>
       <span className="pvs-rank__track" aria-hidden="true">
         <span className="pvs-rank__fill" style={{ display: "block", width: `${Math.max(pct > 0 ? 1.5 : 0, pct)}%` }} />
       </span>
-      <Text className="pvs-logctx__share">{formatDecimal(pct, pct > 0 && pct < 1 ? 2 : 1)}%</Text>
+      <Text className="pvs-logctx__share">{part === null ? "—" : `${formatDecimal(pct, pct > 0 && pct < 1 ? 2 : 1)}%`}</Text>
     </div>
   );
 };

@@ -21,7 +21,9 @@ export function toQualityRows(records: readonly GrailRecord[]): QualityRow[] {
     const status = str(record, 'status') ?? 'Not classified';
     const row = byStatus.get(status) ?? { status, total: 0, withService: 0, withHost: 0, withK8sNamespace: 0 };
     row.total = (row.total ?? 0) + (num(record, 'total') ?? 0);
-    row.withService = (row.withService ?? 0) + (num(record, 'withService') ?? 0);
+    // A status whose records with a service were not read stays null ("not read"), never 0.
+    const service = num(record, 'withService');
+    row.withService = row.withService === null || service === null ? null : row.withService + service;
     row.withHost = (row.withHost ?? 0) + (num(record, 'withHost') ?? 0);
     row.withK8sNamespace = (row.withK8sNamespace ?? 0) + (num(record, 'withK8sNamespace') ?? 0);
     byStatus.set(status, row);
@@ -32,7 +34,8 @@ export function toQualityRows(records: readonly GrailRecord[]): QualityRow[] {
 export interface BucketContext {
   bucket: string;
   total: number;
-  withService: number;
+  /** Null when the records with a service were not read (economy mode). */
+  withService: number | null;
   withHost: number;
   withK8sNamespace: number;
 }
@@ -44,7 +47,8 @@ export function toBucketContext(records: readonly GrailRecord[]): BucketContext[
     const bucket = str(record, 'bucket') ?? '—';
     const row = byBucket.get(bucket) ?? { bucket, total: 0, withService: 0, withHost: 0, withK8sNamespace: 0 };
     row.total += num(record, 'total') ?? 0;
-    row.withService += num(record, 'withService') ?? 0;
+    const service = num(record, 'withService');
+    row.withService = row.withService === null || service === null ? null : row.withService + service;
     row.withHost += num(record, 'withHost') ?? 0;
     row.withK8sNamespace += num(record, 'withK8sNamespace') ?? 0;
     byBucket.set(bucket, row);

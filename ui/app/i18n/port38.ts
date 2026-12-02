@@ -12,9 +12,9 @@ export const port38Strings = {
     es: "Registros de log por estado, con host y con namespace de Kubernetes, en los últimos 30 minutos, de la métrica predeterminada de OpenPipeline dt.log.status_per_entity_count — los mismos conteos que la lectura de los logs, sin costo de consulta.",
   },
   'catalog.purpose.log.quality.service': {
-    en: "The share of log records that carry a service, by status, from a 1:10 sample of the last 30 minutes — the one part of the log quality the metric cannot give. A proportion, shown as an estimate.",
-    'pt-BR': "A parcela dos registros de log que trazem um serviço, por status, de uma amostra 1:10 dos últimos 30 minutos — a única parte da qualidade dos logs que a métrica não dá. Uma proporção, mostrada como estimativa.",
-    es: "La proporción de registros de log que traen un servicio, por estado, de una muestra 1:10 de los últimos 30 minutos — la única parte de la calidad de los logs que la métrica no da. Una proporción, mostrada como estimación.",
+    en: "The log records that carry a service, by status, over the last 30 minutes — the one part of the log quality the metric cannot give. Read in full (no sample), so the count is exact; it waits for a click in economy mode.",
+    'pt-BR': "Os registros de log que trazem um serviço, por status, nos últimos 30 minutos — a única parte da qualidade dos logs que a métrica não dá. Lidos por inteiro (sem amostra), então a contagem é exata; no modo econômico, espera um clique.",
+    es: "Los registros de log que traen un servicio, por estado, en los últimos 30 minutos — la única parte de la calidad de los logs que la métrica no da. Se leen completos (sin muestra), así que el conteo es exacto; en modo económico, espera un clic.",
   },
   'catalog.purpose.rca.logs.metric': {
     en: "Error and warning log lines by Kubernetes namespace over the last 6 hours, from the OpenPipeline metric dt.log.status_per_entity_count — the same counts as the log read, at no query cost.",

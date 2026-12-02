@@ -162,7 +162,7 @@ export const es_branch: Readonly<Record<string, string>> = {
   "cva.step.i.biz": "Capturar eventos de negocio en los puntos de negocio (pedido, pago, registro) por OpenPipeline.",
   "cva.step.i.value": "Cruzar problema, usuarios afectados y valor en riesgo en DQL, y usar el impacto para la severidad.",
   "cva.step.i.journeys": "Realizar el taller con el negocio: recorridos críticos y metas, un dueño de negocio por recorrido.",
-  "cva.step.i.privacy": "Acordar con legal y seguridad lo que se puede capturar (LGPD) y configurar el enmascaramiento.",
+  "cva.step.i.privacy": "Acordar con legal y seguridad lo que se puede capturar según la ley de protección de datos aplicable, y configurar el enmascaramiento.",
   "cva.step.i.ai": "Medir el costo de tokens, la latencia y la calidad de las respuestas, vinculados al negocio.",
   "cva.step.i.sec": "Priorizar las vulnerabilidades por explotabilidad real e impacto en el negocio.",
   "cva.step.i.mcp": "Crear y ajustar dashboards y notebooks de los recorridos por MCP o dtctl.",

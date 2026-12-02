@@ -36,6 +36,8 @@ export interface CatalogTableProps<T extends GrailRecord> {
   summary?: (result: CatalogQueryResult) => React.ReactNode;
   sortable?: boolean;
   pageSize?: number;
+  /** A result the page already holds (a metric-first read); the table then runs no query of its own. */
+  result?: CatalogQueryResult;
 }
 
 /**
@@ -81,9 +83,11 @@ export function CatalogTable<T extends GrailRecord>({
   summary,
   sortable = true,
   pageSize = 20,
+  result: given,
 }: CatalogTableProps<T>) {
   const scope = useQueryScope();
-  const result = useCatalogQuery(queryId, { ...scope, enabled });
+  const own = useCatalogQuery(queryId, { ...scope, enabled: enabled && given === undefined });
+  const result = given ?? own;
   const { t, tWindow, formatNumber, formatTime } = useTranslation();
 
   const rows = (transform ? transform(result.records) : (result.records as unknown as T[])) ?? [];

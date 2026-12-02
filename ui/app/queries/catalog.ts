@@ -3124,27 +3124,29 @@ const catalogEntries = {
     id: 'log.quality.service',
     domain: 'logs',
     purpose:
-      'The share of log records that carry a service, by status, from a 1:10 sample of the last 30 minutes — the one part of ' +
-      'the log quality the metric cannot give. A proportion, shown as an estimate.',
+      'The log records that carry a service, by status, over the last 30 minutes — the one part of the log quality the ' +
+      'metric cannot give. Read in full (no sample), so the count is exact; it waits for a click in economy mode.',
     dql: [
-      'fetch logs, samplingRatio: 10',
-      '| summarize sampledTotal = count(), sampledWithService = countIf(isNotNull(dt.entity.service)), by: {status}',
-      '| sort sampledTotal desc',
+      'fetch logs',
+      '| summarize total = count(), withService = countIf(isNotNull(dt.entity.service)), by: {status}',
+      '| sort total desc',
     ].join('\n'),
     shape: 'table',
     visualization: 'DataTable',
     requiredScope: 'storage:logs:read',
     timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
-    guards: { scanLimitGbytes: 2 },
+    // The same ceiling as the full log read it stands in for (`log.quality`); a read the ceiling cuts shows as partial.
+    guards: { scanLimitGbytes: 3 },
     economy: 'on-demand',
     validation: {
       validatedOn: '2026-11-28',
       environmentId: ENV,
-      durationMs: 154,
-      scannedBytesOnDemand: 166726416,
+      durationMs: null,
+      // The lab's full 30-minute log read (recorded with log.quality.metric on 2026-11-28).
+      scannedBytesOnDemand: 1_200_000_000,
       records: 4,
       outcome: 'ok',
-      notes: 'Lab, 30 min at 1:10: 176,512 sampled records (×10 ≈ the metric total), 1,118 with a service; 0.17 GB against 1.2 GB unsampled.',
+      notes: 'Next release: unsampled (the 1:10 sample was an estimate shown as a final number). Lab, 30 min: the full log read scans ~1.2 GB (recorded on 2026-11-28 for log.quality.metric).',
     },
   },
 
