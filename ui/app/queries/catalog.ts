@@ -1717,6 +1717,7 @@ const catalogEntries = {
 
   'log.quality': {
     id: 'log.quality',
+    economy: 'on-demand',
     domain: 'logs',
     purpose:
       'Severity mix and topology-enrichment coverage of ingested logs. This is the ' +
@@ -1783,6 +1784,7 @@ const catalogEntries = {
 
   'log.errors.grouped': {
     id: 'log.errors.grouped',
+    economy: 'on-demand',
     domain: 'logs',
     purpose:
       'The error records of every readable bucket in the selected window, grouped by message — numbers written as # and ids ' +
@@ -2361,6 +2363,7 @@ const catalogEntries = {
 
   'biz.events.total': {
     id: 'biz.events.total',
+    economy: 'on-demand',
     domain: 'business',
     purpose:
       'Exact business-event totals: how many events were captured and how many distinct event types ' +
@@ -2615,6 +2618,7 @@ const catalogEntries = {
   // ------------------------------------------------------------- experience
   'rum.sessions': {
     id: 'rum.sessions',
+    economy: 'on-demand',
     domain: 'experience',
     purpose:
       'Real user session volume. Retained to make the digital-experience gap explicit ' +
@@ -3132,6 +3136,7 @@ const catalogEntries = {
     requiredScope: 'storage:logs:read',
     timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
     guards: { scanLimitGbytes: 2 },
+    economy: 'on-demand',
     validation: {
       validatedOn: '2026-11-28',
       environmentId: ENV,
@@ -3204,6 +3209,69 @@ const catalogEntries = {
       notes: 'Lab, 7 d: 1,265 records (one per problem), 0.26 GB — once, in place of six reads of 0.29–0.47 GB each.',
     },
   },
+
+  // The app's consumption, layer 3: what the tenant recorded of this app's own queries (0 B).
+  'app.query.daily': {
+    id: 'app.query.daily',
+    domain: 'consumption',
+    purpose:
+      'What this app (and its two earlier app ids) read on this tenant per day over the last 30 days, from the platform\'s ' +
+      'query execution events: queries run and bytes read on demand.',
+    dql: [
+      'fetch dt.system.events',
+      '| filter event.kind == "QUERY_EXECUTION_EVENT"',
+      '| filter in(client.application_context, array("my.poc.automation", "my.poc.value.studio", "my.poc.value.studio.v31"))',
+      '| filter isNotNull(table) and table != ""',
+      '| summarize queries = countDistinct(query_id), readBytes = sum(toDouble(scanned_bytes.on_demand)), by: {day = bin(timestamp, 1d)}',
+      '| sort day asc',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'Bars by day',
+    requiredScope: 'storage:system:read',
+    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 475,
+      scannedBytesOnDemand: 0,
+      records: 30,
+      outcome: 'ok',
+      notes: 'Lab, 30 d at 0 B: 8,643 queries, 1.94 TB read on demand (events 1.11 TB, logs 0.74 TB, security 55 GB, business events 20 GB, sessions 7 GB; metrics and system events 0 B).',
+    },
+  },
+
+  'app.query.top': {
+    id: 'app.query.top',
+    domain: 'consumption',
+    purpose:
+      'The queries of this app that read most on this tenant over the last 30 days (their text, runs and bytes), from the ' +
+      'query execution events — a list, so the heaviest can be matched to the catalog and tuned.',
+    dql: [
+      'fetch dt.system.events',
+      '| filter event.kind == "QUERY_EXECUTION_EVENT"',
+      '| filter in(client.application_context, array("my.poc.automation", "my.poc.value.studio", "my.poc.value.studio.v31"))',
+      '| filter isNotNull(table) and table != ""',
+      '| summarize runs = countDistinct(query_id), readBytes = sum(toDouble(scanned_bytes.on_demand)), by: {query_string, table}',
+      '| sort readBytes desc',
+      '| limit 15',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:system:read',
+    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
+    guards: { scanLimitGbytes: 1, maxResultRecords: 15 },
+    validation: {
+      validatedOn: '2026-11-28',
+      environmentId: ENV,
+      durationMs: 80,
+      scannedBytesOnDemand: 0,
+      records: 15,
+      outcome: 'ok',
+      notes: 'Lab, 30 d at 0 B: the heaviest are the problem reads (events) and the log reads.',
+    },
+  },
+
 
 
 

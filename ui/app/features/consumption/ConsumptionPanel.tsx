@@ -19,6 +19,7 @@ import { PUBLIC_QUERY_USD_PER_GIB, localValue, rateCardCurrency } from '../../mo
 import { num, str } from '../../utils/records';
 import { appBilling, queryPractices, type AppBillingRow } from './queryPractices';
 import { sessionCeilingUsd } from './appCost';
+import { AppReadsPanel, EconomyPanel } from './ConsumptionLayers';
 import '../assessment/assessment.css';
 
 const SHOWN = 8;
@@ -62,6 +63,9 @@ export const ConsumptionPanel = () => {
 
   return (
     <Stack gap="section">
+      {/* 3.8.5: from 3.8.5: the data the app read on the tenant (by day, by query) and the economy mode. */}
+      <AppReadsPanel />
+      <EconomyPanel />
       <Panel as="section" pad="roomy" data-testid="consumption-billing">
         <Stack gap="group">
           <Heading level={4} as="h2">

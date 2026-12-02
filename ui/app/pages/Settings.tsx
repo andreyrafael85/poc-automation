@@ -30,6 +30,7 @@ import {
 import type { PillarId } from '../models/pillars';
 import type { PocPlan } from '../models/pocPlan';
 import { PocPlanEditor } from '../features/pocPlan/PocPlanEditor';
+import { BudgetSettings } from '../features/consumption/ConsumptionLayers';
 import { normaliseRateCard } from '../models/licensing';
 import { ReadinessList, type ReadinessItem } from '../engine/chart/ReadinessList';
 import { STEP_LABEL, useReadiness, type ReadinessKey } from '../features/setup/readiness';
@@ -527,6 +528,7 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
         {/* Rates and the price table are commercial: hidden unless "Commercial data" is on. */}
         {access.commercialVisible && (
         <Tab title={t('settings.tab.cost')} keepMounted>
+          <Stack gap="section">
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">
               <Heading level={4} as="h2">
@@ -709,6 +711,9 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
               </Callout>
             </Stack>
           </Panel>
+          {/* From 3.8.5: the PoC's optional read budget (GiB of data the app may read), saved at once. */}
+          <BudgetSettings />
+          </Stack>
         </Tab>
         )}
 

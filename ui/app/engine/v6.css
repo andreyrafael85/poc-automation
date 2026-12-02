@@ -1940,3 +1940,38 @@
   gap: 2px;
   min-width: 0;
 }
+
+/* 3.8.5 — the app's consumption: reads by day (layer 3), the budget line (layer 4), a read waiting in economy mode. */
+.pvs-dayreads {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  block-size: 64px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvs-dayreads li {
+  flex: 1 1 0;
+  block-size: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.pvs-dayreads li span {
+  display: block;
+  inline-size: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--pvs-v6-edge);
+}
+.pvs-budget-banner {
+  margin-block-end: 12px;
+}
+.pvs-deferred {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px dashed var(--dt-colors-border-neutral-default);
+  border-radius: 8px;
+}

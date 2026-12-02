@@ -5,8 +5,8 @@
 
 ## Summary
 
-- **126 queries** across 15 domains
-- **88 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
+- **128 queries** across 15 domains
+- **90 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
 - **12.1 GB** across 25 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
@@ -150,6 +150,8 @@ documented. No query was allowed to back a visualization before this ran.
 | `log.quality.service` | logs | table | `storage:logs:read` | timeframe.pinned.30m | 2 GB | 167 MB | 154 ms | 4 | ok |
 | `rca.logs.metric` | problems | table | `storage:metrics:read` | timeframe.pinned.6h | 1 GB | 0 B | 33 ms | 5 | ok |
 | `prob.digest` | problems | table | `storage:events:read` | timeframe.pinned.7d | 25 GB | 257 MB | 64 ms | 1265 | ok |
+| `app.query.daily` | consumption | table | `storage:system:read` | timeframe.pinned.30d | 1 GB | 0 B | 475 ms | 30 | ok |
+| `app.query.top` | consumption | table | `storage:system:read` | timeframe.pinned.30d | 1 GB | 0 B | 80 ms | 15 | ok |
 
 ## Detail by domain
 
@@ -531,6 +533,45 @@ fetch dt.system.events
 **Validation.** 2026-11-03 in `internal-lab` · 21 records · 0 B scanned on demand · outcome `ok`
 
 **Notes.** 21 capabilities, 31 daily bins (30 complete days and today, partial). Each capability bills in its own field: GiB-hours (Full-Stack, Runtime Vulnerability Analytics, Application Protection), host-hours (Infrastructure), pod-hours (Kubernetes), container-hours (Code Monitoring), sessions (RUM), requests (HTTP monitors), actions (browser monitors), invocations (AppEngine functions), data points (metrics), bytes (ingest, query, retain); Automation Workflow and Security Posture Management carry no amount, one event per billed unit. 0 bytes. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).
+
+#### `app.query.daily`
+
+**Purpose.** What this app (and its two earlier app ids) read on this tenant per day over the last 30 days, from the platform's query execution events: queries run and bytes read on demand.
+
+**Shape.** table · **Visualization.** Bars by day · **Window.** timeframe.pinned.30d
+
+```dql
+fetch dt.system.events
+| filter event.kind == "QUERY_EXECUTION_EVENT"
+| filter in(client.application_context, array("my.poc.automation", "my.poc.value.studio", "my.poc.value.studio.v31"))
+| filter isNotNull(table) and table != ""
+| summarize queries = countDistinct(query_id), readBytes = sum(toDouble(scanned_bytes.on_demand)), by: {day = bin(timestamp, 1d)}
+| sort day asc
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 30 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab, 30 d at 0 B: 8,643 queries, 1.94 TB read on demand (events 1.11 TB, logs 0.74 TB, security 55 GB, business events 20 GB, sessions 7 GB; metrics and system events 0 B).
+
+#### `app.query.top`
+
+**Purpose.** The queries of this app that read most on this tenant over the last 30 days (their text, runs and bytes), from the query execution events — a list, so the heaviest can be matched to the catalog and tuned.
+
+**Shape.** table · **Visualization.** DataTable · **Window.** timeframe.pinned.30d
+
+```dql
+fetch dt.system.events
+| filter event.kind == "QUERY_EXECUTION_EVENT"
+| filter in(client.application_context, array("my.poc.automation", "my.poc.value.studio", "my.poc.value.studio.v31"))
+| filter isNotNull(table) and table != ""
+| summarize runs = countDistinct(query_id), readBytes = sum(toDouble(scanned_bytes.on_demand)), by: {query_string, table}
+| sort readBytes desc
+| limit 15
+```
+
+**Validation.** 2026-11-28 in `internal-lab` · 15 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab, 30 d at 0 B: the heaviest are the problem reads (events) and the log reads.
 
 ### coverage
 

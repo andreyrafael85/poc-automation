@@ -42,6 +42,8 @@ const COMPANION: Record<string, string> = {
 const LIST_ONLY = new Set([
   // 3.8.5 (ported): the 12 namespaces with most error lines (the metric path of rca.logs) — shown, never summed.
   'rca.logs.metric',
+  // 3.8.5 (ported): the 15 queries of the app that read most — a list to tune, never summed (the total comes from app.query.daily).
+  'app.query.top',
   // 3.7.4: one aggregate record (shares and 1:100 sampled counts) for the OpenPipeline kit's preview — shown, never summed.
   'log.levels.preview',
   // 3.7.6: one aggregate record (1:100 sampled counts) for the OpenPipeline kit's check — shown, never summed.

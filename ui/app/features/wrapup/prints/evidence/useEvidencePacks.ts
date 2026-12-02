@@ -102,6 +102,8 @@ const CATALOG_OUTCOME: Readonly<Record<QueryOutcome, EvidenceOutcome>> = {
   'scan-limit': 'partial',
   error: 'error',
   refused: 'error',
+  // 3.8.5: an economy-mode read that waits for a click is not an answer yet.
+  deferred: 'loading',
 };
 
 const LOGS_OUTCOME: Readonly<Record<IncidentLogsOutcome, EvidenceOutcome>> = {
