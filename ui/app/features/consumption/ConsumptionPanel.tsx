@@ -18,7 +18,6 @@ import { formatMoneyFine } from '../../models/cost';
 import { PUBLIC_QUERY_USD_PER_GIB, localValue, rateCardCurrency } from '../../models/licensing';
 import { num, str } from '../../utils/records';
 import { appBilling, queryPractices, type AppBillingRow } from './queryPractices';
-import { sessionCeilingUsd } from './appCost';
 import { AppReadsPanel, EconomyPanel } from './ConsumptionLayers';
 import '../assessment/assessment.css';
 
@@ -88,8 +87,8 @@ export const ConsumptionPanel = () => {
               </div>
               <div className="pvs-cons-figure">
                 <span className="pvs-label">{t('cons.bill.session')}</span>
-                <strong>{money(sessionCeilingUsd(total)) ?? t('cons.app.gib', { value: gib(total / GIB) })}</strong>
-                <span className="pvs-caption">{t('cons.bill.sessionCaption', { gib: gib(total / GIB) })}</span>
+                <strong>{t('cons.app.gib', { value: gib(total / GIB) })}</strong>
+                <span className="pvs-caption">{t('cons.bill.sessionCaption')}</span>
               </div>
             </Grid>
           )}

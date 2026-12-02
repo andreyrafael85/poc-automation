@@ -68,8 +68,8 @@ export const v376Strings = {
   'cons.bill.currentCaption': { en: '{gib} GiB of queries billed to my.poc.automation', 'pt-BR': '{gib} GiB de consultas faturadas para my.poc.automation' },
   'cons.bill.earlier': { en: 'Billed to the earlier app ids (30 days)', 'pt-BR': 'Faturado para os ids anteriores (30 dias)' },
   'cons.bill.earlierCaption': { en: '{gib} GiB — the same app under its previous ids', 'pt-BR': '{gib} GiB — o mesmo app com os ids anteriores' },
-  'cons.bill.session': { en: 'This session at most', 'pt-BR': 'Esta sessão, no máximo' },
-  'cons.bill.sessionCaption': { en: '{gib} GiB read so far, priced as if all of it were billed', 'pt-BR': '{gib} GiB lidos até agora, como se tudo fosse faturado' },
+  'cons.bill.session': { en: 'Read in this session', 'pt-BR': 'Lido nesta sessão' },
+  'cons.bill.sessionCaption': { en: 'Data read, not billed data', 'pt-BR': 'Dado lido, não dado faturado' },
   'cons.bill.method': {
     en: 'Priced at the public query price per GiB, in the rate card’s currency; the expected cost of a visit and of the whole PoC is in the Cost projection tab.',
     'pt-BR': 'Pelo preço público de consulta por GiB, na moeda da tabela de preços; o custo esperado de uma visita e da PoC inteira está na guia Projeção de custo.',

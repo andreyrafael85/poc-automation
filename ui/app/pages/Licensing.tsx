@@ -18,14 +18,13 @@ import '../engine/page-d.css';
 import { useCatalogQuery } from '../hooks/useCatalogQuery';
 import { useSummaryFact } from '../hooks/useSummaryFact';
 import { summariseCloud } from '../models/cloud';
-import { formatMoney, formatMoneyFine } from '../models/cost';
+import { formatMoney } from '../models/cost';
 import { summariseConsumption } from '../models/consumptionForecast';
 import {
   buildClassicUnits,
   buildDpsResultSummary,
   consumptionCost,
   localValue,
-  PUBLIC_QUERY_USD_PER_GIB,
   rateCardCurrency,
   resultSummaryTotalUsd,
   sizeClassic,
@@ -39,10 +38,7 @@ import { windowDays } from '../utils/time';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAssessment } from '../features/assessment/useAssessment';
 import { gapExpansions } from '../features/licensing/gapExpansion';
-import { appCostExpectation, sessionCeilingUsd } from '../features/consumption/appCost';
 import { ConsumptionPanel } from '../features/consumption/ConsumptionPanel';
-import { preflight } from '../features/consumption/preflight';
-import { useSessionMeter } from '../features/consumption/sessionMeter';
 import { decimal } from '../utils/activeLocale';
 
 /**
@@ -182,15 +178,8 @@ export const Licensing = () => {
   const assessment = useAssessment();
   const gaps = assessment.isLoading ? [] : gapExpansions(assessment.signals, { hosts: hostsRead ? hosts : null, fullStackGib: hostsRead ? dps.fullStackGib : null, appSecActive });
   const gapsPricedUsd = gaps.reduce((sum, gap) => sum + (gap.annualUsd ?? 0), 0);
-  // 3.4.13: what using this app is expected to cost — the pre-flight's projected visit at the public query price.
-  const windowHours = (Date.parse(resolvedTimeframe.endIso) - Date.parse(resolvedTimeframe.startIso)) / 3_600_000;
-  const appCost = appCostExpectation(preflight(logs.outcome === 'ok' || logs.outcome === 'empty' ? logs.records : null, windowHours));
-  const sessionReads = useSessionMeter();
-  const sessionBytes = sessionReads.reduce((sum, read) => sum + read.bytes, 0);
-  const fine = (usd: number) => formatMoneyFine(localValue(usd, rateCard) ?? 0, rateCardCurrency(rateCard));
-  // A range with its currency once ("USD 0.0045 – 0.012"): repeated, it wrapped the tile onto two lines.
-  const fineRange = (low: number, high: number) =>
-    `${formatMoneyFine(localValue(low, rateCard) ?? 0, rateCardCurrency(rateCard))} – ${formatMoneyFine(localValue(high, rateCard) ?? 0, '')}`;
+  // Next release: the "cost of using this app" panel (3.4.13) is gone — it priced the data the app reads, and data read
+  // is load on Grail, not the bill. What the app read is in GiB under Consumption; what was billed, from billing events.
   const totalLocal = localValue(totalUsd, rateCard);
   const money = (value: number) => formatMoney(Math.round(value), rateCardCurrency(rateCard));
 
@@ -535,61 +524,6 @@ export const Licensing = () => {
                     </Panel>
                   )}
 
-                  {/* 3.4.13: what using this app is expected to cost, at the public query price (owner's order). */}
-                  <Panel pad="compact" evidence="projection" data-testid="lic-appcost">
-                    <Stack gap="group">
-                      <Stack gap="tight">
-                        <Heading level={5} as="h3">
-                          {t('lic.appcost.title')}
-                        </Heading>
-                        <Text className="pvs-caption">{t('lic.appcost.caption')}</Text>
-                      </Stack>
-                      {appCost === null ? (
-                        <Text>{logs.isLoading ? t('p.asm.gap.loading') : t('lic.appcost.unread')}</Text>
-                      ) : (
-                        <>
-                          {/* Two a row: a range ("USD 0.0045 – 0.012") reads on one line. */}
-                          <Grid min={320}>
-                            <Estimate
-                              title={t('lic.appcost.visit')}
-                              value={fineRange(appCost.visitBillableUsd, appCost.visitCeilingUsd)}
-                              caption={t('lic.appcost.visitCalc', { gib: decimal(appCost.visitGiB, 2), billable: decimal(appCost.visitBillableGiB, 2) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                            <Estimate
-                              title={t('lic.appcost.day')}
-                              value={fineRange(appCost.dayBillableUsd, appCost.dayCeilingUsd)}
-                              caption={t('lic.appcost.dayCalc', { people: formatNumber(appCost.usage.people), visits: formatNumber(appCost.usage.visitsPerDay) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                            <Estimate
-                              title={t('lic.appcost.poc', { days: formatNumber(appCost.usage.days) })}
-                              value={fineRange(appCost.pocBillableUsd, appCost.pocCeilingUsd)}
-                              caption={t('lic.appcost.pocCalc', { visits: formatNumber(appCost.pocVisits), gib: formatNumber(Math.round(appCost.pocGiB)) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                            <Estimate
-                              title={t('lic.appcost.session')}
-                              value={fine(sessionCeilingUsd(sessionBytes))}
-                              caption={t('lic.appcost.sessionCalc', { gib: decimal(sessionBytes / 1024 ** 3, 2), reads: formatNumber(sessionReads.length) })}
-                              missing={false}
-                              missingLabel=""
-                            />
-                          </Grid>
-                          <Text className="pvs-caption">
-                            {t(appCost.logsPayPerQuery === true ? 'lic.appcost.logsBilled' : appCost.logsPayPerQuery === false ? 'lic.appcost.logsIncluded' : 'lic.appcost.logsUnknown')}
-                          </Text>
-                        </>
-                      )}
-                      <Callout kind="estimate" title={t('callout.estimate')}>
-                        {t('lic.appcost.disclaimer', { price: `${PUBLIC_QUERY_USD_PER_GIB} USD` })}
-                      </Callout>
-                    </Stack>
-                  </Panel>
-
                   {/* The billed consumption, projected and priced. */}
                   <Stack gap="group">
                   <Stack gap="tight">
@@ -644,21 +578,10 @@ export const Licensing = () => {
           </Panel>
         </Tab>
 
-        {/* 3.4.13 (owner's order of 2026-11-19): the app's own consumption, moved from Settings — in GiB here; its
-            expected cost at the public price is in the cost projection. */}
+        {/* 3.4.13 (owner's order of 2026-11-19): the app's own consumption, moved from Settings — in GiB. */}
         <Tab title={t('settings.tab.consumption')}>
           <Stack gap="section" data-testid="lic-consumption">
             <ConsumptionPanel />
-            <Callout kind="note" title={t('lic.appcost.title')}>
-              <Stack gap="tight">
-                <Text>{t('lic.consumption.toCost')}</Text>
-                <div>
-                  <Button onClick={() => setTabIndex(PROJECTION_TAB)} data-testid="lic-consumption-tocost">
-                    {t('lic.consumption.toCostButton')}
-                  </Button>
-                </div>
-              </Stack>
-            </Callout>
           </Stack>
         </Tab>
       </Tabs>

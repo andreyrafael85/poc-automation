@@ -23,8 +23,6 @@ export const es_branch: Readonly<Record<string, string>> = {
   "stage.impact.blurb": "El resumen para los patrocinadores, y cómo se usa y se consume la plataforma.",
   "stage.next": "Próximos pasos",
   "stage.next.blurb": "Dimensionamiento, consumo y la superposición con otras herramientas: el material comercial para el SE y el socio.",
-  "lic.consumption.toCost": "Lo que se espera que cuesten estas lecturas al precio público de lista — por visita, por día y para toda la PoC — está en la proyección de costos.",
-  "lic.consumption.toCostButton": "Ver el costo esperado",
   "stage.intelligence": "Inteligencia y automatización",
   "stage.intelligence.blurb": "Lo que Dynatrace encontró por sí mismo, la causa raíz detrás y lo que se respondió automáticamente.",
   "stage.result": "Resultado",

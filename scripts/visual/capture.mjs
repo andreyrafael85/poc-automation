@@ -930,12 +930,7 @@ async function runStates({ browser, base }) {
         await meter.waitFor({ timeout: 15000 });
         const total = await page.getByTestId('consumption-meter-total').innerText();
         const preflightShown = await page.getByTestId('consumption-preflight').isVisible();
-        await page.getByTestId('lic-consumption-tocost').click({ timeout: 8000 });
-        const cost = page.getByTestId('lic-appcost');
-        const priced = await cost.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
-        const costText = priced ? await cost.innerText() : '';
-        if (priced) await cost.scrollIntoViewIfNeeded();
-        return { ok: preflightShown && /GiB/.test(total) && priced && /USD/.test(costText), note: `${total.trim()} · cost panel: ${priced}` };
+return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       },
     },
     // ---- 3.7.7: the first-run wizard — an empty tenant shows the steps instead of the pages; Settings stays open with a banner ----

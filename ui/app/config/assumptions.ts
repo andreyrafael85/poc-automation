@@ -146,9 +146,6 @@ export const ASSUMPTIONS = {
   'consumption.lab.errorCountPerHour': { ...convention('consumption', 0.072, 'gib'), origin: 'platform', audience: 'se' },
   'consumption.preflight.visitLine': { ...convention('consumption', 10, 'gib'), audience: 'se' },
   // 3.4.13: the PoC's use of the app, for its expected cost on the Licensing page (CONSUMO-DO-APP.md §6: 2 people, ≈ 1 full visit a day each, 30 days).
-  'consumption.poc.people': { ...convention('consumption', 2, 'count'), audience: 'se' },
-  'consumption.poc.visitsPerDay': { ...convention('consumption', 1, 'count'), audience: 'se' },
-  'consumption.poc.days': { ...convention('consumption', 30, 'days'), audience: 'se' },
 
   // ---------------------------------------------------------------- services
   'services.failure.good': convention('services', 1, 'pct'),
