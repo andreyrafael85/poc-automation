@@ -8,57 +8,7 @@ import { type Entry } from './locales';
 
 export const v3413Strings = {
   // ---------------------------------------------------------------- the expected cost of using the app (Licensing)
-  'lic.appcost.title': { en: 'Expected cost of using this app', 'pt-BR': 'Expectativa de custo do uso do app' },
-  'lic.appcost.caption': {
-    en: 'What the app’s own reads are expected to cost at the public list price of queries — one full visit (every page once), the PoC team for a day and the whole PoC — from this tenant’s log volume. The lower figure leaves out the Dynatrace Intelligence problems, queried at no charge with Full-Stack Monitoring; the upper one prices every GiB read.',
-    'pt-BR': 'Quanto as leituras do próprio app devem custar ao preço público de lista das consultas — uma visita completa (cada página uma vez), o time da PoC num dia e a PoC inteira — a partir do volume de logs deste tenant. O valor menor deixa de fora os problemas da Dynatrace Intelligence, consultados sem custo com o Full-Stack Monitoring; o maior precifica cada GiB lido.',
-  },
-  'lic.appcost.unread': {
-    en: 'Available as soon as this tenant’s log volume is read (billing events, 0 bytes).',
-    'pt-BR': 'Disponível assim que o volume de logs deste tenant for lido (eventos de cobrança, 0 byte).',
-  },
-  'lic.appcost.visit': { en: 'One full visit', 'pt-BR': 'Uma visita completa' },
-  'lic.appcost.visitCalc': { en: '≈ {gib} GiB read, {billable} GiB of them billable', 'pt-BR': '≈ {gib} GiB lidos, {billable} GiB deles cobráveis' },
-  'lic.appcost.day': { en: 'One day of the PoC team', 'pt-BR': 'Um dia do time da PoC' },
-  'lic.appcost.dayCalc': {
-    en: '{people} people × {visits} full visit(s) a day each (assumptions register)',
-    'pt-BR': '{people} pessoas × {visits} visita(s) completa(s) por dia cada (registro de premissas)',
-  },
-  'lic.appcost.poc': { en: 'The whole PoC ({days} days)', 'pt-BR': 'A PoC inteira ({days} dias)' },
-  'lic.appcost.pocCalc': { en: '{visits} full visits, ≈ {gib} GiB read', 'pt-BR': '{visits} visitas completas, ≈ {gib} GiB lidos' },
-  'lic.appcost.session': { en: 'This session so far, at most', 'pt-BR': 'Esta sessão até agora, no máximo' },
-  'lic.appcost.sessionCalc': {
-    en: '{gib} GiB read in {reads} answers, every GiB at the query price',
-    'pt-BR': '{gib} GiB lidos em {reads} respostas, cada GiB ao preço de consulta',
-  },
-  'lic.appcost.logsBilled': {
-    en: 'Log queries were billed in this window: here logs are read pay-per-query, as priced above.',
-    'pt-BR': 'Houve consultas de log cobradas nesta janela: aqui os logs são lidos por consulta, como no cálculo acima.',
-  },
-  'lic.appcost.logsIncluded': {
-    en: 'No log query was billed in this window: the logs may be kept with “Retain with included queries”, which reads them at no charge — the cost then sits at the lower figure or below it.',
-    'pt-BR': 'Nenhuma consulta de log foi cobrada nesta janela: os logs podem estar retidos com “Retain with included queries”, que os lê sem custo — então o custo fica no valor menor ou abaixo dele.',
-  },
-  'lic.appcost.logsUnknown': {
-    en: 'Whether logs are billed per query here could not be read in this window.',
-    'pt-BR': 'Nesta janela ainda não foi possível ler se os logs são cobrados por consulta.',
-  },
-  'lic.appcost.disclaimer': {
-    en: 'An expectation at the public list price ({price} per GiB read by Log, Events and Traces queries), not a quote. In DPS it comes out of the customer’s annual commitment, not a separate bill. The visit is the one measured on the lab tenant, its log part scaled by this tenant’s logs per hour; the team’s use is in the assumptions register.',
-    'pt-BR': 'Uma expectativa ao preço público de lista ({price} por GiB lido por consultas de Log, Events e Traces), não uma cotação. Em DPS, sai do compromisso anual do cliente, não de uma fatura à parte. A visita é a medida no tenant de laboratório, com a parte de logs ajustada aos logs por hora deste tenant; o uso do time está no registro de premissas.',
-  },
-  'lic.consumption.toCost': {
-    en: 'What these reads are expected to cost at the public list price — per visit, per day and for the whole PoC — is in the cost projection.',
-    'pt-BR': 'Quanto essas leituras devem custar ao preço público de lista — por visita, por dia e na PoC inteira — está na projeção de custo.',
-  },
-  'lic.consumption.toCostButton': { en: 'See the expected cost', 'pt-BR': 'Ver a expectativa de custo' },
 
-  'assumption.consumption.poc.people': { en: 'PoC: people using the app', 'pt-BR': 'PoC: pessoas usando o app' },
-  'assumption.consumption.poc.people.basis': { en: 'The SE and the partner.', 'pt-BR': 'O SE e o parceiro.' },
-  'assumption.consumption.poc.visitsPerDay': { en: 'PoC: full visits a day per person', 'pt-BR': 'PoC: visitas completas por dia por pessoa' },
-  'assumption.consumption.poc.visitsPerDay.basis': { en: 'About one tour of every page a day.', 'pt-BR': 'Cerca de uma volta por todas as páginas por dia.' },
-  'assumption.consumption.poc.days': { en: 'PoC: days', 'pt-BR': 'PoC: dias' },
-  'assumption.consumption.poc.days.basis': { en: 'A typical PoC of 30 days.', 'pt-BR': 'Uma PoC típica de 30 dias.' },
 
   // ---------------------------------------------------------------- Settings → Prerequisites
   'settings.tab.prerequisites': { en: 'Prerequisites', 'pt-BR': 'Pré-requisitos' },

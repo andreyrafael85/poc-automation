@@ -4,12 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { assumed } from '../config/assumptions';
-import { appCostExpectation, pocUsage, sessionCeilingUsd } from '../features/consumption/appCost';
-import { preflight } from '../features/consumption/preflight';
-import { GIB } from '../features/consumption/sessionMeter';
 import { formatMoneyFine } from '../models/cost';
-import { PUBLIC_QUERY_USD_PER_GIB } from '../models/licensing';
 import { setActiveLocaleTag } from '../utils/activeLocale';
 import { EXAMPLE_ADDRESSES, FIREWALL_STEPS, PREREQ_DOCS, PREREQ_SECTIONS } from '../features/prerequisites/content';
 import { entryFor } from '../i18n/strings';
@@ -22,37 +17,16 @@ import { entryFor } from '../i18n/strings';
 
 const read = (file: string) => readFileSync(join(process.cwd(), file), 'utf8');
 
-const ingest = (gibPerHour: number, hours: number, billedQueryGib = 0) => [
-  { 'event.type': 'Log Management & Analytics - Ingest & Process', bytes: gibPerHour * hours * GIB, events: 1 },
-  ...(billedQueryGib > 0 ? [{ 'event.type': 'Log Management & Analytics - Query', bytes: billedQueryGib * GIB, events: 1 }] : []),
-];
 
-describe('the expected cost of using the app', () => {
-  it('prices the lab visit as the consumption study did: logs and other billable, the problems only in the ceiling', () => {
-    const cost = appCostExpectation(preflight(ingest(0.93, 24), 24));
-    expect(cost).not.toBeNull();
-    if (cost === null) return;
-    expect(PUBLIC_QUERY_USD_PER_GIB).toBe(0.0035);
-    // 3.6.8: the log part also holds the Logs console's count, 0.072 GiB per hour of the 24-hour window.
-    const logs = 0.82 + 0.072 * 24;
-    expect(cost.visitBillableGiB).toBeCloseTo(logs + 0.51, 6);
-    expect(cost.visitBillableUsd).toBeCloseTo((logs + 0.51) * 0.0035, 9);
-    expect(cost.visitCeilingUsd).toBeCloseTo((logs + 2.19 + 0.51) * 0.0035, 9);
-    // The PoC's use comes from the assumptions register: 2 people × 1 visit a day × 30 days.
-    expect(pocUsage()).toEqual({ people: 2, visitsPerDay: 1, days: 30 });
-    expect(cost.pocVisits).toBe(60);
-    expect(cost.pocCeilingUsd).toBeCloseTo(cost.visitCeilingUsd * 60, 9);
-    expect(cost.dayBillableUsd).toBeCloseTo(cost.visitBillableUsd * 2, 9);
-    expect(cost.logsPayPerQuery).toBe(false);
-  });
-
-  it('grows the log part with the tenant, says when logs are billed per query, and projects nothing unread', () => {
-    const large = appCostExpectation(preflight(ingest(0.93 * 20, 24, 4), 24));
-    expect(large?.visitBillableGiB).toBeCloseTo((0.82 + 0.072 * 24) * 20 + 0.51, 6);
-    expect(large?.logsPayPerQuery).toBe(true);
-    expect(appCostExpectation(preflight(null, 24))).toBeNull();
-    expect(sessionCeilingUsd(2 * GIB)).toBeCloseTo(0.007, 9);
-    expect(assumed('consumption.poc.days')).toBe(30);
+describe('what the app reads is never priced', () => {
+  it('has no "cost of using this app" panel: data read is load on Grail, not the bill', () => {
+    const licensing = read('ui/app/pages/Licensing.tsx');
+    expect(licensing).not.toContain('data-testid="lic-appcost"');
+    expect(licensing).not.toContain('PUBLIC_QUERY_USD_PER_GIB');
+    const panel = read('ui/app/features/consumption/ConsumptionPanel.tsx');
+    // The session's reads are shown in GiB; only bytes the billing events say were billed are priced.
+    expect(panel).not.toContain('sessionCeilingUsd');
+    expect(panel).toContain("usdOf(billed.currentBytes)");
   });
 
   it('keeps a small amount readable instead of rounding it to zero', () => {
@@ -64,18 +38,10 @@ describe('the expected cost of using the app', () => {
 });
 
 describe('where it lives', () => {
-  it('is a Licensing tab in GiB, priced only in the cost projection, and no longer a Settings tab', () => {
+  it('is a Licensing tab in GiB and no longer a Settings tab', () => {
     const licensing = read('ui/app/pages/Licensing.tsx');
     expect(licensing).toContain("<Tab title={t('settings.tab.consumption')}>");
     expect(licensing).toContain('<ConsumptionPanel />');
-    expect(licensing).toContain('data-testid="lic-appcost"');
-    // The priced panel sits inside the cost projection tab, behind the rate card (rule 6).
-    const projection = licensing.indexOf("<Tab title={t('p.lic.tab.projection')}>");
-    const consumptionTab = licensing.indexOf("<Tab title={t('settings.tab.consumption')}>");
-    const priced = licensing.indexOf('data-testid="lic-appcost"');
-    expect(priced).toBeGreaterThan(projection);
-    expect(priced).toBeLessThan(consumptionTab);
-    expect(licensing.slice(projection, priced)).toContain('{!enabled ? (');
     expect(read('ui/app/pages/Settings.tsx')).not.toContain('ConsumptionPanel');
     // 3.7.6 (the owner asked for the app's consumption in money on this tab): money only inside Licensing, only through the
     // rate card (localValue answers null with the rate card off) — the panel is rendered by Licensing alone (rule 6).
@@ -127,7 +93,8 @@ describe('Bring your data', () => {
     const page = read('ui/app/pages/BringYourData.tsx');
     expect(page).toContain('openAppInNewTab(HUB_APP_ID, HUB_ONBOARDING_PAGE)');
     expect(page).not.toMatch(/\.apps\.dynatrace\.com/);
-  });
+    // Loading a whole page module: under the full suite's load it took over the default 5 s.
+  }, 30_000);
 });
 
 describe('another app always opens in a new tab', () => {

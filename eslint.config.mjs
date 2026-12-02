@@ -49,11 +49,9 @@ export default defineConfig([
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
-        // vitest.config.ts lives outside ui/tsconfig.json; allow the project
-        // service to lint it rather than excluding it from linting entirely.
-        projectService: {
-          allowDefaultProject: ["vitest.config.ts"],
-        },
+        // vitest.config.ts has its own tsconfig.json at the root (only that file), so the project service
+        // finds it like every other file. The default project dropped it on a full run.
+        projectService: true,
       },
     },
     plugins: {
