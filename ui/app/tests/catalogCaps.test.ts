@@ -40,6 +40,8 @@ const COMPANION: Record<string, string> = {
 
 /** Capped lists that are only ever displayed: nothing is counted or summed from them. */
 const LIST_ONLY = new Set([
+  // 3.8.5 (ported): the 12 namespaces with most error lines (the metric path of rca.logs) — shown, never summed.
+  'rca.logs.metric',
   // 3.7.4: one aggregate record (shares and 1:100 sampled counts) for the OpenPipeline kit's preview — shown, never summed.
   'log.levels.preview',
   // 3.7.6: one aggregate record (1:100 sampled counts) for the OpenPipeline kit's check — shown, never summed.

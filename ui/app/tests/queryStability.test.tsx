@@ -174,10 +174,15 @@ describe('useCatalogQuery request stability', () => {
     rerender();
     rerender();
 
-    const firstRequest = useDqlSpy.mock.calls[0]?.[0];
+    // 3.8.5: prob.summary also asks for the shared problem digest ("metrics first" phase 2) — each request stays the same
+    // object across renders, its own and the digest's.
+    const byQuery = new Map<string, unknown>();
     for (const call of useDqlSpy.mock.calls) {
-      expect(call[0]).toBe(firstRequest);
+      const request = call[0] as { query: string };
+      if (!byQuery.has(request.query)) byQuery.set(request.query, request);
+      expect(request).toBe(byQuery.get(request.query));
     }
+    expect(byQuery.size).toBe(2);
   });
 
   it('applies the entry scan ceiling as a request guard', () => {
