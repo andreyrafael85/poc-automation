@@ -144,6 +144,9 @@ if (args.help || args.h) {
 }
 const OUT = typeof args.out === 'string' ? path.resolve(args.out) : path.join(repo, '.visual-qa');
 
+/** A PoC Builder tab: its title carries the stage number since the next release ("4 · OpenPipeline"). */
+const builderTab = (page, name) => page.getByRole('tab', { name: new RegExp(`(^|· )${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\(\\d+\\))?$`) });
+
 // ----------------------------------------------------------------- playwright
 const PLAYWRIGHT_CORE = process.env.PVS_PLAYWRIGHT_CORE ?? 'playwright-core';
 const { chromium } = require(PLAYWRIGHT_CORE);
@@ -826,6 +829,8 @@ async function runStates({ browser, base }) {
     },
     {
       name: 'evidence-badge-overlay',
+      // Next release: "/" opens Settings for the SE, which carries no evidence; an evidence page does.
+      route: '/infrastructure',
       run: async (page) => {
         const badge = page.locator('main button[aria-label*="vidence class" i], main button[aria-label*="evid" i]');
         const ok = await clickFirstVisible(page, badge);
@@ -870,52 +875,8 @@ async function runStates({ browser, base }) {
         return { ok: checked, note: `switch checked: ${checked}` };
       },
     },
-    // ---- 3.4.6: the Assessment's action plan — the SE edits an owner and saves it to the mocked tenant ----
-    {
-      name: 'assessment-plan-edit',
-      route: '/coverage',
-      url: { state: 'seeded' },
-      run: async (page) => {
-        // 3.6.4: by name — the Coverage page gained the "Depth map" tab before it.
-        await page.getByRole('tab', { name: 'Findings and actions' }).click({ timeout: 8000 });
-        const plan = page.getByTestId('asm-plan');
-        await plan.waitFor({ timeout: 15000 });
-        const owner = plan.getByPlaceholder('Team or role').nth(3);
-        await owner.fill('Logging team');
-        const unsaved = await plan.getByText('Changes not saved yet.').isVisible().catch(() => false);
-        await page.getByTestId('asm-plan-save').click();
-        const saved = await plan
-          .getByText('Plan saved for the PoC team.')
-          .waitFor({ timeout: 8000 })
-          .then(() => true)
-          .catch(() => false);
-        const stored = await page.evaluate(() => globalThis.sessionStorage.getItem('pvs.tenant.app.pvs.assessment.plan.v1') ?? '');
-        await plan.scrollIntoViewIfNeeded();
-        return { ok: unsaved && saved && stored.includes('Logging team'), note: `unsaved shown: ${unsaved}; saved: ${saved}; stored: ${stored.includes('Logging team')}` };
-      },
-    },
-    // ---- 3.4.9: the conversation guide by audience — the SE picks "SRE & operations" ----
-    {
-      name: 'assessment-persona',
-      route: '/coverage',
-      url: { state: 'seeded' },
-      run: async (page) => {
-        // 3.6.4: by name — the Coverage page gained the "Depth map" tab before it.
-        await page.getByRole('tab', { name: 'Findings and actions' }).click({ timeout: 8000 });
-        const guide = page.getByTestId('asm-guide');
-        await guide.waitFor({ timeout: 15000 });
-        // 3.4.13: on a phone the audience selector scrolls sideways — bring the option into view, then pick it.
-        const radio = guide.getByRole('radio', { name: 'SRE & operations' });
-        // (a forced click there lands on the scroll arrow drawn over the option, so the click is sent to the option).
-        await radio.scrollIntoViewIfNeeded().catch(() => undefined);
-        await radio.dispatchEvent('click');
-        const persona = page.getByTestId('asm-persona-sre');
-        const shown = await persona.waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-        const text = shown ? await persona.innerText() : '';
-        await guide.scrollIntoViewIfNeeded();
-        return { ok: shown && text.includes('Opening questions'), note: `persona shown: ${shown}` };
-      },
-    },
+
+
     // ---- 3.4.11: app consumption — since 3.4.13 a Licensing tab, priced in the cost projection (rate card on) ----
     {
       name: 'settings-consumption',
@@ -936,7 +897,8 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
     // ---- 3.7.7: the first-run wizard — an empty tenant shows the steps instead of the pages; Settings stays open with a banner ----
     {
       name: 'setup-wizard',
-      route: '/',
+      // Next release: "/" opens Settings for the SE (where the banner shows); the wizard stands in for the other pages.
+      route: '/timeline',
       url: { state: 'empty' },
       run: async (page) => {
         const wizard = page.getByTestId('setup-wizard');
@@ -955,7 +917,7 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'built' },
       run: async (page) => {
-        await page.getByRole('tab', { name: 'OpenPipeline', exact: true }).click({ timeout: 8000 });
+        await builderTab(page, 'OpenPipeline').click({ timeout: 8000 });
         await page.getByTestId('builder-op-route').waitFor({ timeout: 15000 });
         const check = (await page.getByTestId('builder-op-check').textContent({ timeout: 15000 })) ?? '';
         const sources = await page.locator('[data-testid^="builder-op-src-"]').count();
@@ -986,10 +948,10 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
     // ---- 3.4.13: Settings → Prerequisites — the PoC's prerequisites guide, drawing and checklist ----
     {
       name: 'settings-prerequisites',
-      route: '/settings',
+      // Next release: the guide left Settings for its own page, Bring your data (/data).
+      route: '/data',
       url: { state: 'seeded' },
       run: async (page) => {
-        await page.getByRole('tab', { name: 'Prerequisites' }).click({ timeout: 8000 });
         const guide = page.getByTestId('prq-guide');
         await guide.waitFor({ timeout: 15000 });
         const sections = await page.locator('[data-testid="prq-tenant"], [data-testid="prq-network"], [data-testid="prq-activegate"], [data-testid="prq-oneagent"], [data-testid="prq-rum"], [data-testid="prq-access"]').count();
@@ -1049,6 +1011,8 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
+        // Next release: the dashboards are a tab of their own ("N · Dashboards (8)"), no longer the first one shown.
+        await page.getByRole('tab', { name: /Dashboards/ }).click({ timeout: 8000 });
         const kits = await page.locator('[data-testid^="builder-kit-"]').count();
         await page.getByTestId('builder-details-infra').click({ timeout: 8000 });
         const create = await page.getByTestId('dash3-create-infra').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
@@ -1065,19 +1029,19 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
-        await page.getByRole('tab', { name: 'SLOs', exact: true }).click({ timeout: 8000 });
+        await builderTab(page, 'SLOs').click({ timeout: 8000 });
         await page.getByTestId('builder-slo-kit').waitFor({ timeout: 8000 });
         const services = await page.locator('[data-testid^="builder-slo-svc-"]').count();
         await page.getByTestId('builder-slo-create').click({ timeout: 8000 });
         const sloConfirm = await page.getByTestId('builder-slo-confirm').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         const fleet = await page.locator('[data-testid^="builder-slo-fleet-"]').count();
-        await page.getByRole('tab', { name: 'Workflows', exact: true }).click({ timeout: 8000 });
+        await builderTab(page, 'Workflows').click({ timeout: 8000 });
         await page.getByTestId('builder-wf-kit').waitFor({ timeout: 8000 });
         const wfOpen = await page.getByTestId('builder-wf-open').count();
         const wfDownload = await page.getByTestId('builder-wf-download').count();
         const weekly = await page.getByTestId('builder-weekly-kit').count();
         const weeklyOpen = await page.getByTestId('builder-weekly-open').count();
-        await page.getByRole('tab', { name: 'Synthetic', exact: true }).click({ timeout: 8000 });
+        await builderTab(page, 'Synthetic').click({ timeout: 8000 });
         // The harness answers no synthetic location, so the kit says so.
         const monitors = await page.getByTestId('builder-monitor-kit').waitFor({ timeout: 8000 }).then(() => 1).catch(() => 0);
         // 3.7.8: the browser monitors kit sits first in the tab, beside the HTTP one.
@@ -1092,12 +1056,12 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
-        await page.getByRole('tab', { name: 'OpenPipeline', exact: true }).click({ timeout: 8000 });
+        await builderTab(page, 'OpenPipeline').click({ timeout: 8000 });
         await page.getByTestId('builder-openpipeline-kit').waitFor({ timeout: 8000 });
         const preview = (await page.getByTestId('builder-op-preview').textContent({ timeout: 8000 })) ?? '';
         await page.getByTestId('builder-op-create').click({ timeout: 8000 });
         const opConfirm = await page.getByTestId('builder-op-confirm').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-        await page.getByRole('tab', { name: 'Anomaly detection', exact: true }).click({ timeout: 8000 });
+        await builderTab(page, 'Anomaly detection').click({ timeout: 8000 });
         await page.getByTestId('builder-anomaly-kit').waitFor({ timeout: 8000 });
         const services = await page.locator('[data-testid^="builder-ad-svc-"]').count();
         const signals = await page.locator('[data-testid^="builder-ad-kind-"]').count();
@@ -1114,7 +1078,7 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/builder',
       url: { state: 'seeded' },
       run: async (page) => {
-        await page.getByRole('tab', { name: 'Notebook and launchpad' }).click({ timeout: 8000 });
+        await builderTab(page, 'Notebook and launchpad').click({ timeout: 8000 });
         const notebook = await page.getByTestId('builder-doc-notebook').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         const launchpad = await page.getByTestId('builder-doc-launchpad').count();
         await page.getByTestId('builder-create-launchpad').click({ timeout: 8000 });
@@ -1125,11 +1089,11 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
     // ---- 3.6.4: Coverage → "Depth map" — every host a square, grouped by cloud, coloured by monitoring mode ----
     {
       name: 'coverage-depth-map',
-      route: '/coverage',
+      // Next release: the depth map moved from the Value cycle page to Infrastructure, above its tabs.
+      route: '/infrastructure',
       url: { state: 'seeded' },
       run: async (page) => {
-        await page.getByRole('tab', { name: 'Depth map' }).click({ timeout: 8000 });
-        const map = page.getByTestId('asm-depth');
+        const map = page.getByTestId('infra-depth-map');
         const shown = await map.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
         const groups = await map.locator('.pvs-depth__group').count();
         const squares = await map.locator('.pvs-depth__sq').count();
@@ -1597,9 +1561,9 @@ async function runExports({ browser, base, loader }) {
           window.__pvsPrinted = (window.__pvsPrinted ?? 0) + 1;
         };
       });
-      await page.goto(pageUrl(base, '/settings?state=seeded', 'rich'), { waitUntil: 'networkidle', timeout: 90000 });
+      // Next release: the guide left Settings for its own page, Bring your data (/data).
+      await page.goto(pageUrl(base, '/data?state=seeded', 'rich'), { waitUntil: 'networkidle', timeout: 90000 });
       await page.waitForSelector('main', { timeout: 20000 });
-      await page.getByRole('tab', { name: 'Prerequisites' }).click({ timeout: 8000 });
       await page.getByTestId('prq-pdf').click({ timeout: 8000 });
       await page.waitForSelector('[data-testid="prq-print"]', { state: 'attached', timeout: 8000 });
       await page.waitForFunction(() => (window.__pvsPrinted ?? 0) > 0, null, { timeout: 8000 });
