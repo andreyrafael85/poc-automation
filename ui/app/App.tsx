@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { BREAKPOINT } from './engine/tokens';
 
 import { ProgressCircle } from '@dynatrace/strato-components/content';
 import { Flex, PageLayout } from '@dynatrace/strato-components/layouts';
@@ -154,6 +155,9 @@ const ToCoverage = () => {
   return <Navigate to={{ pathname: '/coverage', search, hash }} replace />;
 };
 
+/** A phone-width window (Strato's mobile breakpoint, `BREAKPOINT.mobile`). */
+const isPhone = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(`(max-width: ${BREAKPOINT.mobile}px)`).matches;
+
 const Shell = () => {
   const { t } = useTranslation();
   const access = useAccess();
@@ -187,6 +191,13 @@ const Shell = () => {
     if (pathname === '/' && access.canWork && !executiveMode) void navigate('/settings', { replace: true });
   }, [access.level, access.canWork, executiveMode, pathname, navigate]);
 
+  // Next release (functional review: on a 390 px phone the docked menu left the page ~90 px, a word per line): the menu
+  // stays docked (it never overlays the page), but on a phone it starts closed and closes again once a page is chosen.
+  const [navCollapsed, setNavCollapsed] = useState(() => isPhone());
+  useEffect(() => {
+    if (isPhone()) setNavCollapsed(true);
+  }, [pathname]);
+
   return (
     <PresentationProvider>
     <PageLayout>
@@ -214,7 +225,15 @@ const Shell = () => {
           the page at every width (breakpoint 0: it never turns into an overlay drawer below 960px); it still collapses
           with its own button. */}
       {!preparing && (
-        <PageLayout.Sidebar label={t('shell.nav.label')} defaultWidth={296} minWidth={248} maxWidth={420} breakpoint={0}>
+        <PageLayout.Sidebar
+          label={t('shell.nav.label')}
+          defaultWidth={296}
+          minWidth={248}
+          maxWidth={420}
+          breakpoint={0}
+          collapsed={navCollapsed}
+          onCollapsedChange={setNavCollapsed}
+        >
           <StageNav />
         </PageLayout.Sidebar>
       )}
