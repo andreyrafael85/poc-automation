@@ -85,8 +85,10 @@
 /*
  * Next release (the owner's review: chips cut in a narrow window). The chips keep their words and "as of" stays on
  * one line: at 700 px the "Internal view" chip was squeezed to its icon and "as of 23:07" broke in two. The app name
- * yields the room instead (it is truncated first). Up to 900 px "as of" goes, as it does below 640 px: the window
- * selector beside it already states the period.
+ * yields the room instead (it is truncated first). At the tablet breakpoint (960 px) "as of" goes, as it does below
+ * 640 px (the window selector beside it already states the period), and the Executive-mode switch moves to its row
+ * under the header: with whole chips the strip is full there (measured: at 700 px the window select ran into the help
+ * button and the actions menu left the strip). Only Strato's breakpoints are used (engine.test.ts).
  */
 .pvs-hdr__customer,
 .pvs-hdr__commercial,
@@ -95,15 +97,8 @@
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
-  .pvs-hdr__asof {
-    display: none !important;
-  }
-}
-
-/* With whole chips the strip is full by 760 px (measured: at 700 px the window select ran into the help button and the
-   actions menu left the strip), so the Executive-mode switch moves to its row under the header there, as below 640 px. */
-@media (max-width: 760px) {
+@media (max-width: 960px) {
+  .pvs-hdr__asof,
   .pvs-hdr__executive--strip {
     display: none !important;
   }
