@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.9.0 — Pulse Assessment is the analysis engine
+
+**One engine for every judgement**
+
+- **Pulse Assessment** is embedded under Capabilities, Overall score and Evolution, and is the one source for decisions:
+  every judgement of the platform and every discovery comes from Pulse (`docs/PULSE.md`; `AGENTS.md` rule 14; a
+  boundary test keeps the PoC's older analysis folders from growing). Contributions to the analysis go to the Pulse
+  repository for review.
+- Pulse 3.0.24 adds platform governance: platform tokens in use, the IP allowlist (declared by an administrator) and
+  the DQL query guardrails, with the app that fixes each gap.
+- The value cycle guide reads Pulse's criteria; "Fill in" links land on the exact field to complete.
+
+**Spanish, and reads that cost less without losing a number**
+
+- A third language, neutral Latin-American Spanish, for every page, the exports and the embedded Pulse.
+- Metrics first: log counts come from the OpenPipeline metric, the six problem panels share one read of the problems.
+- The records with a service are read in full (no 1:10 sample): an exact count, waiting for a click in economy mode,
+  shown as not read (never 0 %) until then.
+- Economy mode and the PoC read budget, in GiB, with the PoC plan; the data the app read, by day and by query.
+- Licensing no longer prices the data the app reads (data read is load on Grail, not the bill); only billed bytes are
+  priced.
+
+**Smaller fixes**
+
+- The AI chip reads "Intelligence"; no SE is named anywhere in the app; every other Dynatrace app opens in a new tab.
+- On a phone the docked menu starts closed and closes once a page is chosen.
+- Unique keys in the recurring-problems list; 0 npm vulnerabilities; lint covers `vitest.config.ts` again.
+- Functional review: 35 routes on a live tenant, 108 + 252 harness captures, 168/168 interaction states, 6/6 exports.
+
 ## 3.7.9 — the Autonomous Value Cycle
 
 **Coverage tells the value the PoC delivered**

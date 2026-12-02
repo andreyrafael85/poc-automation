@@ -148,6 +148,21 @@ export const documentsClient = {
     return { documentMetadata: copy(doc.meta) };
   },
 
+  // client-document 1.35: visibility has its own operations (a no-op when unchanged).
+  async makePublic({ id }) {
+    guard('write');
+    const doc = existing(id);
+    doc.meta.isPrivate = false;
+    touch(doc);
+  },
+
+  async makePrivate({ id }) {
+    guard('write');
+    const doc = existing(id);
+    doc.meta.isPrivate = true;
+    touch(doc);
+  },
+
   async updateDocumentContent({ id, optimisticLockingVersion, body = {} }) {
     const doc = writable(id, optimisticLockingVersion);
     doc.content = blobOf(body.content);

@@ -678,5 +678,7 @@ export async function createPocDashboard(content: DashboardDocument, name: strin
 /** Replaces the content (and name, visibility) of the dashboard this app created. */
 export async function updatePocDashboard(id: string, content: DashboardDocument, name: string, shared: boolean): Promise<void> {
   const metadata = await documentsClient.getDocumentMetadata({ id });
-  await documentsClient.updateDocument({ id, optimisticLockingVersion: metadata.version, body: { name, content: blobOf(content), isPrivate: !shared } });
+  await documentsClient.updateDocument({ id, optimisticLockingVersion: metadata.version, body: { name, content: blobOf(content) } });
+  // `isPrivate` on an update is deprecated (client-document 1.35): visibility has its own operations, a no-op when unchanged.
+  await (shared ? documentsClient.makePublic({ id }) : documentsClient.makePrivate({ id }));
 }

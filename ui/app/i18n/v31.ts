@@ -306,7 +306,7 @@ export const v31Strings = {
   'help.about.conceptName': { en: 'Value Evidence Experience', 'pt-BR': 'Value Evidence Experience' },
   'help.about.contact': { en: 'Contact', 'pt-BR': 'Contato' },
 
-  'help.whatsNew.title': { en: 'What’s new in 3.7', 'pt-BR': 'Novidades da 3.7' },
+  'help.whatsNew.title': { en: 'What’s new in 3.9', 'pt-BR': 'Novidades da 3.9' },
   'help.whatsNew.intro': {
     en: 'Version 3.7 lets the app act inside the platform: its own workflow action reads each problem as it opens and hands the team a ready summary — on top of 3.6’s v6 look and the PoC Builder, which creates dashboards, notebooks, a launchpad and SLOs on the SE’s click. Every figure keeps its query, and what was not read is never shown as zero. The last ten releases follow, newest first.',
     'pt-BR': 'A versão 3.7 faz o app agir dentro da plataforma: a própria ação de workflow lê cada problema assim que ele abre e entrega ao time um resumo pronto — sobre o visual v6 da 3.6 e o PoC Builder, que cria dashboards, notebooks, um launchpad e SLOs no clique do SE. Cada número mantém a sua consulta, e o que não foi lido nunca aparece como zero. Abaixo, as dez últimas releases, da mais nova à mais antiga.',

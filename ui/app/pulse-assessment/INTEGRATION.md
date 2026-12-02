@@ -4,7 +4,7 @@ Pulse Assessment (engine and every screen) as one React component, to mount as t
 Coverage section of another Dynatrace app. It is the same code the Pulse app runs:
 same criteria, queries, cost controls, score, history and reports.
 
-Source commit: `299353f` (built with uncommitted changes).
+Source commit: `cc2e9ea` (built with uncommitted changes).
 
 ## 1. Copy
 
@@ -44,16 +44,16 @@ queries cancel and never run again.
 | Package | Version |
 | --- | --- |
 | `@dynatrace-sdk/app-environment` | `^1.1.6` |
-| `@dynatrace-sdk/client-davis-copilot` | `^1.0.0` |
-| `@dynatrace-sdk/client-document` | `^1.30.0` |
-| `@dynatrace-sdk/client-query` | `^1.17.0` |
+| `@dynatrace-sdk/client-davis-copilot` | `^2.1.1` |
+| `@dynatrace-sdk/client-document` | `^1.35.2` |
+| `@dynatrace-sdk/client-query` | `^1.29.0` |
 | `@dynatrace-sdk/client-state` | `^1.11.1` |
 | `@dynatrace-sdk/navigation` | `^2.3.2` |
-| `@dynatrace/strato-components` | `^3.18.0` |
+| `@dynatrace/strato-components` | `^3.19.0` |
 | `@dynatrace/strato-design-tokens` | `^1.8.1` |
 | `@dynatrace/strato-icons` | `^2.7.0` |
 | `jspdf` | `^4.2.1` |
-| `react-router-dom` | `^6.20.0` |
+| `react-router-dom` | `^7.18.7` |
 
 Peer: `react` ^18.2.0, `react-dom` ^18.2.0.
 
