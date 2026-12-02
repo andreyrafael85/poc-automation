@@ -16,6 +16,7 @@
  */
 
 import { type Entry, type Locale } from './locales';
+import { ES_STRINGS } from './es';
 import { pageStrings } from './pages';
 import { v2Strings } from './v2';
 import { v31Strings } from './v31';
@@ -947,6 +948,12 @@ export function pluralKey(key: StringKey, count: number): StringKey {
  * Never throws: a missing key returns the key itself, which is visible in
  * testing but does not break a live presentation.
  */
+/** The entry's text in a language: Spanish from the entry itself or from `i18n/es/` (from 3.8.5). */
+export function textOf(entry: Entry, key: string, locale: Locale): string {
+  if (locale === 'es') return entry.es ?? ES_STRINGS[key] ?? entry.en;
+  return entry[locale];
+}
+
 export function translate(
   key: StringKey,
   locale: Locale,
@@ -955,7 +962,7 @@ export function translate(
   const entry: Entry | undefined = dictionary[key];
   if (entry === undefined) return key;
 
-  let text = entry[locale] ?? entry.en;
+  let text = textOf(entry, key, locale);
   if (params !== undefined) {
     // `{count|host|hosts}` picks by the value of `count`: the first form for exactly 1, else the second.
     text = text.replace(/\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g, (whole, name: string, one: string, other: string) => {
@@ -972,6 +979,11 @@ export function translate(
 
 /** Every key, for the completeness test. */
 export const ALL_KEYS = Object.keys(dictionary) as StringKey[];
+
+/** A key's text in a language, Spanish included (from 3.8.5). */
+export function textFor(key: StringKey, locale: Locale): string {
+  return textOf(dictionary[key], key, locale);
+}
 
 export function entryFor(key: StringKey): Entry {
   return dictionary[key];

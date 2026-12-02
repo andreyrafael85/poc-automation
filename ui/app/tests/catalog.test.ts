@@ -11,7 +11,7 @@ import {
   type Message,
   type Observation,
 } from '../features/advisor/analyzeQuery';
-import { ALL_KEYS, LOCALES, entryFor, translate, type Locale, type StringKey } from '../i18n/strings';
+import { ALL_KEYS, LOCALES, entryFor, textFor, translate, type Locale, type StringKey } from '../i18n/strings';
 import { activeLocaleTag, setActiveLocaleTag } from '../utils/activeLocale';
 
 /**
@@ -373,7 +373,7 @@ describe('advisor wording', () => {
     for (const key of keysUsed()) {
       expect(ALL_KEYS, key).toContain(key);
       for (const locale of LOCALES) {
-        expect(entryFor(key)[locale]?.trim(), `${key} / ${locale}`).toBeTruthy();
+        expect(textFor(key, locale).trim(), `${key} / ${locale}`).toBeTruthy();
       }
     }
   });

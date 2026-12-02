@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ALL_KEYS, LOCALES, entryFor } from '../i18n/strings';
+import { ALL_KEYS, LOCALES, entryFor, textFor } from '../i18n/strings';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-expect-error -- plain ESM script, no declaration file
 import { scanApp } from '../../../scripts/scan-untranslated.mjs';
@@ -49,9 +49,8 @@ describe('dictionary', () => {
   it('has a non-empty translation for every key in every locale', () => {
     const incomplete: string[] = [];
     for (const key of ALL_KEYS) {
-      const entry = entryFor(key);
       for (const locale of LOCALES) {
-        if (entry[locale] === undefined || entry[locale].trim() === '') {
+        if (textFor(key, locale).trim() === '') {
           incomplete.push(`${key} (${locale})`);
         }
       }
@@ -64,7 +63,7 @@ describe('dictionary', () => {
     // long identical string is almost always a forgotten translation.
     const suspicious = ALL_KEYS.filter((key) => {
       const entry = entryFor(key);
-      return entry.en.length > 45 && entry.en === entry['pt-BR'];
+      return entry.en.length > 45 && (entry.en === entry['pt-BR'] || entry.en === textFor(key, 'es'));
     });
     expect(suspicious).toEqual([]);
   });
@@ -76,9 +75,11 @@ describe('dictionary', () => {
       const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
       const en = placeholders(entry.en).join(',');
       const pt = placeholders(entry['pt-BR']).join(',');
+      const es = placeholders(textFor(key, 'es')).join(',');
       // A missing placeholder in one locale renders a literal `{count}` on
       // screen, which is the kind of defect a customer notices immediately.
       if (en !== pt) mismatched.push(`${key}: en[${en}] vs pt-BR[${pt}]`);
+      if (en !== es) mismatched.push(`${key}: en[${en}] vs es[${es}]`);
     }
     expect(mismatched).toEqual([]);
   });

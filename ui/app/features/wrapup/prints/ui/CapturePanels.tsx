@@ -53,7 +53,7 @@ export function importCounts(report: ImportReport): { ok: number; failed: number
 export function batchTargets(plan: ShotPlan, printsBySlot: ReadonlyMap<string, PrintRecord>): (MatchTarget & { slot: ShotSlot })[] {
   return plan.slots.flatMap((slot, index) => {
     if (!slot.included || slot.chosen === null) return [];
-    const titles = (['en', 'pt-BR'] as const).map((locale) => translate(slot.titleText.key, locale, slot.titleText.params));
+    const titles = (['en', 'pt-BR', 'es'] as const).map((locale) => translate(slot.titleText.key, locale, slot.titleText.params));
     const terms = [...titles, slot.chosen.entityName ?? '', appIdOfUrl(slot.chosen.url) ?? '', slot.kind].filter((term) => term !== '');
     return [{ slot, slotId: slot.id, position: index + 1, terms, hasPrint: printsBySlot.has(slot.id) }];
   });

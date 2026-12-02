@@ -230,7 +230,9 @@ describe('an SE or partner working in English', () => {
 
   it('builds the Builder’s generated words from the screen’s language, never a fixed one', () => {
     const kits = read('features/builder/PocAutomationKits.tsx');
-    expect(kits.match(/locale === 'pt-BR' \? 'pt-BR' : 'en'/g)?.length).toBe(2);
+    // 3.8.5 (ported): the screen's language goes as it is — English, Portuguese or Spanish.
+    expect(kits.match(/locale === 'pt-BR' \? 'pt-BR' : 'en'/g)).toBeNull();
+    expect(kits.match(/^ {6}locale,$/gm)?.length).toBe(2);
   });
 });
 
