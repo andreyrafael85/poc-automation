@@ -1,17 +1,18 @@
 import { getAppVersion } from '@dynatrace-sdk/app-environment';
 
 /**
- * Identity of the app: one place for the version, the creator and the feedback
- * channel, so the footer, the help menu, the About panel and Settings can never
- * disagree.
+ * Identity of the app: one place for the version and the feedback channel, so
+ * the footer, the help menu, the About panel and Settings can never disagree.
+ * The app names no person (the owner: remove "Built by …, Lead Solutions
+ * Engineer at Dynatrace" and every credit like it).
  *
  * `APP_VERSION` mirrors `package.json` and `app.config.json`; `appInfo.test.ts`
  * fails if the three drift. At runtime the platform's own value
  * (`getAppVersion()`) wins, because that is what is actually installed.
  *
- * Nothing here is invented: the creator and contact are the credit the app has
- * shown since 2.x, and the feedback channel is that same contact. There is no
- * public issue tracker or support portal, so none is offered.
+ * Nothing here is invented: the contact is the feedback channel the app has
+ * shown since 2.x. There is no public issue tracker or support portal, so none
+ * is offered.
  */
 
 export const APP_VERSION = '3.7.9';
@@ -24,10 +25,8 @@ export const APP_VERSION = '3.7.9';
 export const APP_DISPLAY_NAME = 'PoC Automation 3.0';
 export const APP_TAGLINE = 'All in One';
 
-export const APP_CREATOR = {
-  name: 'Andrey Rafael',
-  role: 'Lead Solutions Engineer',
-  // Contact address shown in the footer — a placeholder; set your own before deploying.
+export const APP_CONTACT = {
+  // Contact address shown in the About panel — a placeholder; set your own before deploying.
   email: 'se@example.com',
 } as const;
 
@@ -59,5 +58,5 @@ export function installedVersion(): string {
 
 export function feedbackMailto(version: string): string {
   const subject = encodeURIComponent(`${APP_DISPLAY_NAME} ${version} feedback`);
-  return `mailto:${APP_CREATOR.email}?subject=${subject}`;
+  return `mailto:${APP_CONTACT.email}?subject=${subject}`;
 }

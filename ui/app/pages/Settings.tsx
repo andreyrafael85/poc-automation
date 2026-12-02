@@ -5,7 +5,7 @@ import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
 import { Checkbox, NumberInputV2, TextArea, TextInput } from '@dynatrace/strato-components/forms';
 import { Divider } from '@dynatrace/strato-components/layouts';
 import { Tab, Tabs } from '@dynatrace/strato-components/navigation';
-import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
+import { Heading, Paragraph, Text } from '@dynatrace/strato-components/typography';
 import { CheckmarkIcon } from '@dynatrace/strato-icons';
 
 import { AccessSettings } from '../components/AccessSettings';
@@ -13,7 +13,6 @@ import { NewPocPanel, PersistenceNotice } from '../components/PersistenceNotice'
 import { PocTransferPanel } from '../components/PocTransfer';
 import { SectionIntro } from '../components/SectionIntro';
 import { AssumptionsList } from '../components/AssumptionsList';
-import { APP_CREATOR, installedVersion } from '../config/appInfo';
 import { useAccess } from '../config/AccessContext';
 import { safeWebUrl } from '../config/persistence';
 import { useStudio } from '../config/StudioContext';
@@ -108,7 +107,6 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
     const tab = new URLSearchParams(window.location.search).get('tab') ?? '';
     return SETTINGS_TAB_INDEX[tab] ?? 0;
   });
-  const appVersion = installedVersion();
 
   const [customerName, setCustomerName] = useState(parameters.customerName);
   const [engagementName, setEngagementName] = useState(parameters.engagementName);
@@ -316,17 +314,6 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
         questionKey="settings.question"
         takeawayKey="settings.takeaway"
       />
-
-      {/* App creator — a quiet credit at the top of the page. */}
-      <Panel pad="compact">
-        <Cluster>
-          <Text>{t('settings.creator.body', { name: APP_CREATOR.name, role: APP_CREATOR.role })}</Text>
-          <Link href={`mailto:${APP_CREATOR.email}`}>{APP_CREATOR.email}</Link>
-          <Chip color="neutral" variant="accent" size="condensed">
-            {t('settings.creator.version', { version: appVersion })}
-          </Chip>
-        </Cluster>
-      </Panel>
 
       <Callout kind="note" title={t('settings.session.title')}>
         <Stack gap="tight">

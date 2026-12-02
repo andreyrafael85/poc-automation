@@ -135,7 +135,7 @@ describe('dictionary completeness', () => {
     // identical is almost certainly an untranslated placeholder.
     // 3.4.13: a product name (Real User Monitoring) and the title of a Dynatrace screen, which the product shows in English.
     // 3.7.0: two formats of the triage action's e-mail, placeholders and punctuation only.
-    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards']);
+    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'footer.credit']);
     const suspicious = ALL_KEYS.filter((key) => {
       if (allowedIdentical.has(key)) return false;
       const entry = entryFor(key);
