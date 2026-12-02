@@ -37,6 +37,7 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 
 ## Contents
 
+- [Pulse Assessment — the analysis and discovery engine](#pulse-assessment--the-analysis-and-discovery-engine)
 - [What's inside](#whats-inside)
 - [How it works](#how-it-works)
 - [Getting started](#getting-started)
@@ -47,6 +48,21 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 - [Português (Brasil)](#português-brasil)
 - [Disclaimer](#disclaimer)
 - [License](#license)
+
+---
+
+## Pulse Assessment — the analysis and discovery engine
+
+**Pulse Assessment is the one source for decisions in PoC Automation.** Every judgement of how the platform is used
+(criteria, scores, verdicts, adoption, governance) and every discovery that drives a decision (what needs attention,
+where to act first, opportunities, next steps, remediation) comes from Pulse. PoC Automation shows Pulse under
+`/pulse` and builds the PoC around it; it does not judge the platform or derive discoveries of its own.
+
+- `ui/app/pulse-assessment/` is a generated copy of Pulse: never edit it, re-export it.
+- A new or changed analysis is **not** implemented here: open an issue or pull request in the
+  [Pulse Assessment repository](https://github.com/mbdccoletta/Pulse-Assessment-App) for the maintainer's review.
+
+Rules, the request checklist and the overlaps still being retired: [docs/PULSE.md](docs/PULSE.md).
 
 ---
 
@@ -318,6 +334,13 @@ modelos de apresentação) para que colaboradores da Dynatrace e parceiros ofici
 relatórios na marca. Todos os direitos sobre a marca e esses ativos pertencem exclusivamente à Dynatrace LLC; o uso
 é restrito a colaboradores e parceiros oficiais da Dynatrace, conforme as diretrizes de marca da Dynatrace. Qualquer
 outra pessoa deve removê-los antes de qualquer uso (`npm run brand:strip` volta o app ao tema neutro).
+
+**O Pulse Assessment é o motor de análise e de discovery do app — a fonte única para decisões.** Todo julgamento do uso
+da plataforma e toda descoberta que leva a uma decisão (o que precisa de atenção, onde agir primeiro, oportunidades,
+próximos passos) vêm do Pulse; o PoC Automation não julga a plataforma nem deriva descobertas próprias. A pasta
+`ui/app/pulse-assessment/` é uma cópia gerada: não edite. Uma análise nova ou alterada não é feita aqui: abra uma issue
+ou um pull request no [repositório do Pulse Assessment](https://github.com/mbdccoletta/Pulse-Assessment-App) para a
+revisão do mantenedor. Regras e checklist do pedido: [docs/PULSE.md](docs/PULSE.md).
 
 Para começar: `npm ci`, depois `npx dt-app dev --environment-url https://<id-do-ambiente>.apps.dynatrace.com/`.
 Antes de implantar, veja "Before you deploy" acima (senha mestra, endereço de contato e tenants bloqueados são
