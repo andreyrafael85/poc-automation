@@ -32,10 +32,10 @@ describe('the name and the address', () => {
     expect(APP_TAGLINE).toBe('All in One');
   });
 
-  it('signs every screen with the name, "All in One" and the credit the owner wrote', () => {
-    const params = { app: APP_DISPLAY_NAME, tagline: APP_TAGLINE, name: 'Andrey Rafael', role: 'Lead Solutions Engineer' };
-    expect(translate('footer.credit', 'pt-BR', params)).toBe('PoC Automation 3.0 - All in One - App desenvolvido por Andrey Rafael · Lead Solutions Engineer · Dynatrace');
-    expect(translate('footer.credit', 'en', params)).toBe('PoC Automation 3.0 - All in One - App developed by Andrey Rafael · Lead Solutions Engineer · Dynatrace');
+  it('signs every screen with the name and "All in One", naming no person (the owner: "não expor nome de SEs")', () => {
+    const params = { app: APP_DISPLAY_NAME, tagline: APP_TAGLINE };
+    expect(translate('footer.credit', 'pt-BR', params)).toBe('PoC Automation 3.0 - All in One · Dynatrace');
+    expect(translate('footer.credit', 'en', params)).toBe('PoC Automation 3.0 - All in One · Dynatrace');
     expect(read('ui/app/components/AppFooter.tsx')).toContain('app: APP_DISPLAY_NAME, tagline: APP_TAGLINE');
     expect(entryFor('settings.title')['pt-BR']).toBe('Configurações gerais do PoC Automation 3.0');
     expect(entryFor('help.about.title').en).toBe('About PoC Automation 3.0');

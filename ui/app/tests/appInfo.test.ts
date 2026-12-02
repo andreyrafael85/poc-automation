@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  APP_CREATOR,
+  APP_CONTACT,
   APP_VERSION,
   OFFICIAL_REFERENCES,
   feedbackMailto,
@@ -53,9 +53,9 @@ describe('app identity', () => {
     expect(installedVersion()).toBe(APP_VERSION);
   });
 
-  it('credits a creator with a Dynatrace contact', () => {
-    expect(APP_CREATOR.name.length).toBeGreaterThan(0);
-    expect(APP_CREATOR.email).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/);
+  it('offers a contact and names no person (the owner: "não expor nome de SEs")', () => {
+    expect(APP_CONTACT.email).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/);
+    expect(Object.keys(APP_CONTACT)).toEqual(['email']);
   });
 
   it('offers only official Dynatrace documentation links', () => {
@@ -66,7 +66,7 @@ describe('app identity', () => {
 
   it('builds a feedback link to the creator with the version in the subject', () => {
     const link = feedbackMailto('3.1.0');
-    expect(link.startsWith(`mailto:${APP_CREATOR.email}?subject=`)).toBe(true);
+    expect(link.startsWith(`mailto:${APP_CONTACT.email}?subject=`)).toBe(true);
     expect(decodeURIComponent(link)).toContain('PoC Automation 3.0 3.1.0 feedback');
   });
 });

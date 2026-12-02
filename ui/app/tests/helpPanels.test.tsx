@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { HelpPanels, type HelpPanelId } from '../components/HelpPanels';
 import { StudioProvider } from '../config/StudioContext';
-import { APP_CREATOR } from '../config/appInfo';
+import { APP_CONTACT } from '../config/appInfo';
 import { EVIDENCE_ORDER } from '../engine';
 
 /**
@@ -64,9 +64,9 @@ describe('HelpPanels', () => {
     expect(screen.getByText(/Dashed border: an estimate, a hypothesis, or a value that is not available\./)).toBeInTheDocument();
   });
 
-  it('credits the creator and offers a real mail link in About', () => {
+  it('names no person and offers a real mail link in About', () => {
     renderPanel('about');
-    expect(screen.getByText(APP_CREATOR.name, { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: APP_CREATOR.email })).toHaveAttribute('href', `mailto:${APP_CREATOR.email}`);
+    expect(screen.queryByText(/Lead Solutions Engineer|Creator|Criador/)).toBeNull();
+    expect(screen.getByRole('link', { name: APP_CONTACT.email })).toHaveAttribute('href', `mailto:${APP_CONTACT.email}`);
   });
 });

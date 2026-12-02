@@ -304,7 +304,6 @@ export const v31Strings = {
   'help.about.version': { en: 'Version', 'pt-BR': 'Versão' },
   'help.about.concept': { en: 'Design concept', 'pt-BR': 'Conceito de design' },
   'help.about.conceptName': { en: 'Value Evidence Experience', 'pt-BR': 'Value Evidence Experience' },
-  'help.about.creator': { en: 'Creator', 'pt-BR': 'Criador' },
   'help.about.contact': { en: 'Contact', 'pt-BR': 'Contato' },
 
   'help.whatsNew.title': { en: 'What’s new in 3.7', 'pt-BR': 'Novidades da 3.7' },

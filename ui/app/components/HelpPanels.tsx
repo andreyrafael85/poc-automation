@@ -4,7 +4,7 @@ import { Button } from '@dynatrace/strato-components/buttons';
 import { Sheet } from '@dynatrace/strato-components/overlays';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
 
-import { APP_CREATOR, installedVersion } from '../config/appInfo';
+import { APP_CONTACT, installedVersion } from '../config/appInfo';
 import { EVIDENCE, EVIDENCE_ORDER, Stack } from '../engine';
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
@@ -174,13 +174,9 @@ const Body = ({ panel }: { panel: HelpPanelId }) => {
             <dd>{installedVersion()}</dd>
             <dt>{t('help.about.concept')}</dt>
             <dd>{t('help.about.conceptName')}</dd>
-            <dt>{t('help.about.creator')}</dt>
-            <dd>
-              {APP_CREATOR.name} · {APP_CREATOR.role}
-            </dd>
             <dt>{t('help.about.contact')}</dt>
             <dd>
-              <Link href={`mailto:${APP_CREATOR.email}`}>{APP_CREATOR.email}</Link>
+              <Link href={`mailto:${APP_CONTACT.email}`}>{APP_CONTACT.email}</Link>
             </dd>
           </dl>
           <Paragraph>{t('help.sources.p2')}</Paragraph>
