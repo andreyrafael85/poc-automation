@@ -381,6 +381,8 @@ export const PocPlanEditor = ({ draft, onChange, pillars, onPillarsChange }: Poc
             })}
           </ol>
 
+          {/* `plan-criteria-add`: where the setup guide's "Fill in · Success criteria" lands (utils/fieldTarget.ts). */}
+          <div id="plan-criteria-add">
           <Cluster>
             <Button variant="emphasized" onClick={() => add()} disabled={draft.criteria.length >= MAX_CRITERIA}>
               <Button.Prefix>
@@ -390,6 +392,7 @@ export const PocPlanEditor = ({ draft, onChange, pillars, onPillarsChange }: Poc
             </Button>
             {draft.criteria.length >= MAX_CRITERIA && <Text className="pvs-caption">{t('plan.criteria.max', { max: String(MAX_CRITERIA) })}</Text>}
           </Cluster>
+          </div>
         </Stack>
       </Panel>
     </Stack>
