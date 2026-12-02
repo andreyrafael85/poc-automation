@@ -4,7 +4,7 @@ Pulse Assessment (engine and every screen) as one React component, to mount as t
 Coverage section of another Dynatrace app. It is the same code the Pulse app runs:
 same criteria, queries, cost controls, score, history and reports.
 
-Source commit: `05f0168`.
+Source commit: `68294f1` (built with uncommitted changes).
 
 ## 1. Copy
 
