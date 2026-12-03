@@ -19,6 +19,7 @@ import { Callout, Stack } from '../engine';
 import { ChartFrame } from '../components/ChartFrame';
 import { BarList } from '../components/viz/BarList';
 import { CockpitRow } from '../engine/chart/CockpitRow';
+import { Explain } from '../components/Explain';
 
 /**
  * Business observability.
@@ -144,8 +145,8 @@ export const BusinessObservability = () => {
         )}
         <Callout kind="limitation" title={t('p.biz.stopsTitle')}>
           <Stack gap="tight">
-            <Paragraph>{t('p.biz.stopsBody1')}</Paragraph>
-            <Paragraph>{t('p.biz.stopsBody2')}</Paragraph>
+            <Paragraph><Explain text={t('p.biz.stopsBody1')} /></Paragraph>
+            <Paragraph><Explain text={t('p.biz.stopsBody2')} /></Paragraph>
           </Stack>
         </Callout>
       </CockpitRow>
@@ -184,7 +185,7 @@ export const BusinessObservability = () => {
       <Flex flexDirection="column" gap={8}>
         <Heading level={3} as="h2">{t('p.biz.nextTitle')}</Heading>
         <Paragraph>
-          {t('p.biz.nextBody')}
+          <Explain text={t('p.biz.nextBody')} />
         </Paragraph>
       </Flex>
 

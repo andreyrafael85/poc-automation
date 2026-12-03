@@ -8,8 +8,8 @@ import { type Entry } from './locales';
 export const v358Strings = {
   'v6.delta.day0': { en: '{change} since the PoC’s Day 0', 'pt-BR': '{change} desde o Dia 0 da PoC' },
   'v6.delta.day0Note': {
-    en: 'The chips compare each count with the PoC’s Day 0 (the same inventory, read over the PoC’s first day — cov.inventory.day0).',
-    'pt-BR': 'Os chips comparam cada contagem com o Dia 0 da PoC (o mesmo inventário, lido no primeiro dia da PoC — cov.inventory.day0).',
+    en: 'The chips compare each count with the PoC’s Day 0 (the same inventory, read over the PoC’s first day).',
+    'pt-BR': 'Os chips comparam cada contagem com o Dia 0 da PoC (o mesmo inventário, lido no primeiro dia da PoC).',
   },
   'help.whatsNew.i100': {
     en: '3.5.8 — The app in the v6 look, first wave. The side menu reads like the platform\'s dashboards: small stage headings, compact items with their icons and the current page on a quiet fill with a turquoise edge. In the dark theme the surfaces are a neutral near-black with quiet borders (the light theme stays the platform\'s own). Every number card has its icon in a box at the right, the number large and flat, and the evidence at the foot. On the Overview, each count of the monitored inventory carries a chip with its change since the PoC\'s Day 0 (▲ +17 hosts), read from the same inventory over the PoC\'s first day — shown only once a PoC start date is set.',

@@ -16,7 +16,7 @@ export const es_v361: Readonly<Record<string, string>> = {
   "rca.v4.events": "{count} primeros eventos en el grafo",
   "rca.v4.end": "Cerró {time}",
   "rca.v4.open": "Aún abierto",
-  "rca.v4.legend": "Cada vínculo es una llamada registrada en el modelo de entidades entre los servicios del incidente (rca.edges) o un llamador medido de la causa raíz (rca.callers); la luz corre de la causa al impacto. La hora en un nodo es el primer evento que Dynatrace Intelligence agrupó en él (ev.problem.events). Una entidad afectada a la que no llega ninguna llamada registrada aparece aparte, sin vínculo. Hasta {shown} por columna; las capas de abajo y la pestaña Entidades afectadas las listan todas.",
+  "rca.v4.legend": "Cada vínculo es una llamada registrada en el modelo de entidades entre los servicios del incidente o un llamador medido de la causa raíz; la luz corre de la causa al impacto. La hora en un nodo es el primer evento que Dynatrace Intelligence agrupó en él. Una entidad afectada a la que no llega ninguna llamada registrada aparece aparte, sin vínculo. Hasta {shown} por columna; las capas de abajo y la pestaña Entidades afectadas las listan todas.",
   "rca.v4.layers": "Por capas",
   "exec.d0.title": "Día 0 y hoy",
   "exec.d0.caption": "Cada indicador leído en ambos lados: el primer día de la PoC ({day0}) — o su primera semana, para problemas — en gris, hoy en color.",
@@ -28,6 +28,6 @@ export const es_v361: Readonly<Record<string, string>> = {
   "exec.d0.hint.problems": "promedio diario, primera semana × última semana, menos es mejor",
   "exec.d0.day0": "Día 0",
   "exec.d0.today": "Hoy",
-  "exec.d0.source": "De las lecturas de la Línea de tiempo de la PoC (cov.inventory.day0, cov.inventory, prob.poc.daily). Un indicador sin ambos lados medidos queda fuera, nunca estimado.",
+  "exec.d0.source": "De las lecturas de la Línea de tiempo de la PoC. Un indicador sin ambos lados medidos queda fuera, nunca estimado.",
   "help.whatsNew.i103": "3.6.1 — El incidente como propagación, y el Día 0 junto a hoy. En AIOps y RCA el incidente se dibuja como un grafo desde la causa raíz hasta donde lo sintieron los usuarios, salto a salto por las llamadas que la plataforma registró entre sus servicios, con la luz corriendo de la causa al impacto, cada entidad con la hora de su primer evento y una regla desde la primera señal hasta el cierre; las capas de la 3.5.4 quedan justo debajo. El Resumen ejecutivo muestra cada indicador en el Día 0 y hoy — hosts, servicios, instancias de proceso y problemas por día — con la variación en un chip, del color de qué dirección es mejor.",
 };

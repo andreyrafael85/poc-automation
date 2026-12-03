@@ -37,6 +37,7 @@ import { FixQueue } from '../features/security/FixQueue';
 import type { StringKey } from '../i18n/strings';
 import { CockpitRow } from '../engine/chart/CockpitRow';
 import { useTranslation, type Translation } from '../i18n/useTranslation';
+import { Explain } from '../components/Explain';
 
 /**
  * Security and runtime risk.
@@ -628,7 +629,7 @@ const ActNow = ({
                 </li>
               ))}
             </ul>
-            <Text className="pvs-caption">{t('p.sec3.pairs.note')}</Text>
+            <Text className="pvs-caption"><Explain text={t('p.sec3.pairs.note')} /></Text>
           </Stack>
         </Stack>
       </div>

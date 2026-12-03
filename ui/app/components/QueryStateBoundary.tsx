@@ -115,12 +115,11 @@ export const QueryStateBoundary = ({
       <EmptyState size="default">
         <EmptyState.VisualPreset context="query" type="no-result" />
         <EmptyState.Title as="h2">{t('state.empty.title')}</EmptyState.Title>
-        <EmptyState.Details>{emptyMessage ?? t('state.empty.body', { window })}</EmptyState.Details>
-        <EmptyState.Footer>
-          <Text>
-            {t('state.query')}: {entry.id}
-          </Text>
-        </EmptyState.Footer>
+        {/* 3.9.3: no internal names on screen — the query's id is the tooltip of the explanation (errors and missing
+            permissions keep it visible: that is what the SE needs to diagnose). */}
+        <EmptyState.Details>
+          <span title={`${t('state.query')}: ${entry.id}`}>{emptyMessage ?? t('state.empty.body', { window })}</span>
+        </EmptyState.Details>
       </EmptyState>
     );
   }

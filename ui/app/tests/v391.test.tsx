@@ -121,3 +121,39 @@ describe('a percentage on screen is never rounded up', () => {
     expect(read('ui/app/engine/strato/StratoGauge.tsx')).toContain('v > 0 && v < 1 ? truncPct(v * 10) / 10 : truncPct(v)');
   });
 });
+
+describe('3.9.3 — no internal names on screen, explanations behind a mark', () => {
+  it('keeps a short note whole and moves the rest of a long one behind the information mark', async () => {
+    const { leadOf, EXPLAIN_LIMIT } = await import('../components/Explain');
+    expect(leadOf('Short note.')).toBeNull();
+    const long = 'Capacity comes from the entity model and usage from metrics, so this whole section scans no Grail data. ' +
+      'Reclaimable memory is counted only on hosts that never got busy — headroom on a busy host is its margin.';
+    expect(long.length).toBeGreaterThan(EXPLAIN_LIMIT);
+    expect(leadOf(long)).toEqual({
+      lead: 'Capacity comes from the entity model and usage from metrics, so this whole section scans no Grail data.',
+      rest: 'Reclaimable memory is counted only on hosts that never got busy — headroom on a busy host is its margin.',
+    });
+    // No clean sentence break: the note stays whole rather than being cut mid-thought.
+    expect(leadOf('x'.repeat(EXPLAIN_LIMIT + 10))).toBeNull();
+    // On paper the whole text prints; the mark is screen-only.
+    const css = read('ui/app/engine/v6.css');
+    expect(css).toMatch(/@media print \{\s*\.pvs-explain__rest \{\s*display: inline;/);
+  });
+
+  it('shows the window and rows in footers, with the query id in their tooltip', () => {
+    for (const file of ['ui/app/components/CatalogTable.tsx', 'ui/app/components/ChartFrame.tsx', 'ui/app/components/TrendChart.tsx']) {
+      expect(read(file), file).toContain("title={t('c.prov.query', { value:");
+    }
+    expect(entryFor('c.table.footer').en).toBe('Window: {window} · Rows: {rows}');
+    expect(entryFor('c.chart.footer').en).toBe('Window: {window}');
+  });
+
+  it('names no query id in the captions that used to carry one', () => {
+    const ids = /\b(prob|rca|svc|cov|log|k8s|sec|rum|ev)\.[a-z][a-z0-9]*(\.[a-z0-9]+)*\b/;
+    for (const key of ['v6.console.caption', 'rca.v4.legend', 'exec.d0.source', 'exp.funnel.legend', 'v6.status.caption', 'asm.depth.caption', 'v6.logconsole.grouped', 'fix.source', 'roi3.back.caption'] as const) {
+      const entry = entryFor(key);
+      expect(entry.en, key).not.toMatch(ids);
+      expect(entry['pt-BR'], key).not.toMatch(ids);
+    }
+  });
+});

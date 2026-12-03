@@ -3,6 +3,7 @@ import React from 'react';
 import { Heading, Text } from '@dynatrace/strato-components/typography';
 
 import { EVIDENCE, Panel } from '../engine';
+import { Explain } from './Explain';
 
 /**
  * Dynatrace Assist callout.
@@ -44,7 +45,9 @@ export const AssistPanel = ({ eyebrow, title, sentences, note }: AssistPanelProp
             </li>
           ))}
         </ul>
-        <Text className="pvs-caption">{note}</Text>
+        <Text className="pvs-caption">
+          <Explain text={note} />
+        </Text>
       </div>
     </Panel>
   );

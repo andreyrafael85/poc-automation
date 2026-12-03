@@ -10,6 +10,7 @@ import { DeferredNote } from '../consumption/ConsumptionLayers';
 import { useSummaryFact } from '../../hooks/useSummaryFact';
 import { useTranslation } from '../../i18n/useTranslation';
 import { num, str, type GrailRecord } from '../../utils/records';
+import { Explain } from '../../components/Explain';
 
 /**
  * 3.6.4 (v6, the Logs model's console; the owner approved the new read on 2026-11-22): error lines — when, where from
@@ -110,9 +111,13 @@ export const ErrorConsole = () => {
           </ol>
         )}
         <Text className="pvs-caption">
-          {total === null
-            ? t('v6.logconsole.grouped', { shown: formatNumber(lines.length) })
-            : t('v6.logconsole.groupedTotal', { shown: formatNumber(lines.length), total: formatNumber(total) })}
+          <Explain
+            text={
+              total === null
+                ? t('v6.logconsole.grouped', { shown: formatNumber(lines.length) })
+                : t('v6.logconsole.groupedTotal', { shown: formatNumber(lines.length), total: formatNumber(total) })
+            }
+          />
         </Text>
       </Stack>
     </Panel>

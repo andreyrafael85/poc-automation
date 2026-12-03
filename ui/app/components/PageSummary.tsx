@@ -23,6 +23,7 @@ import {
 
 import { StratoKpi, StratoKpiRow } from '../engine/strato';
 import { isUnavailable, type Fact } from '../models/provenance';
+import { Explain } from './Explain';
 
 /**
  * The headline band at the top of a domain page.
@@ -119,7 +120,11 @@ export const PageSummary = ({ items, footnote }: PageSummaryProps) => {
           />
         ))}
       </StratoKpiRow>
-      {footnote !== undefined && <Text className="pvs-caption">{footnote}</Text>}
+      {footnote !== undefined && (
+        <Text className="pvs-caption">
+          <Explain text={footnote} />
+        </Text>
+      )}
     </div>
   );
 };

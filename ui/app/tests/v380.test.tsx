@@ -109,7 +109,8 @@ describe('AI Observability (3.8.0)', () => {
 
 describe('What’s new (3.8.0)', () => {
   it('opens on 3.8.0 and keeps ten', () => {
-    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i122', published: '2026-11-26' }); // 3.8.5, 3.8.4, 3.8.3, 3.8.2 and 3.8.1 open it now
+    // 3.9.3: 3.8.0 left the ten (3.9.2 and 3.9.3 came after it); its entry stays in its fragment.
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i122')).toBe(false);
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i122').en.startsWith('3.8.0 — ')).toBe(true);
     expect(entryFor('help.whatsNew.i122')['pt-BR'].startsWith('3.8.0 — ')).toBe(true);

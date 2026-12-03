@@ -14,6 +14,7 @@ import { isDatabaseRoot, type RootCallers } from '../../models/trailLinks';
 import { entityLink, platformUrl, servicePath } from '../../utils/deepLinks';
 import { formatNanos } from '../../utils/time';
 import { entityKindOf, KIND_KEY, kindIcon, type EntityKind } from './RcaTrail';
+import { Explain } from '../../components/Explain';
 
 /** Cards a column shows before folding the rest into "+N" (the full list is the "Affected entities" tab). */
 export const PROPAGATION_SHOWN = 6;
@@ -199,7 +200,7 @@ export const RcaPropagation = ({ incident, callers: givenCallers }: { incident: 
             </li>
           ))}
         </ol>
-        <Text className="pvs-caption">{t('rca.prop.legend')}</Text>
+        <Text className="pvs-caption"><Explain text={t('rca.prop.legend')} /></Text>
       </div>
       {k8s.length > 0 && (
         <Stack gap="tight">

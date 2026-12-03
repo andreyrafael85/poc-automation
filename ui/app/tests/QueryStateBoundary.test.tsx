@@ -130,7 +130,10 @@ describe('QueryStateBoundary', () => {
       const { unmount } = renderBoundary(
         resultFor(outcome, { missingScopes: ['x:y:read'], errorMessage: 'boom' }),
       );
-      expect(screen.getByText(/sec\.vulnerabilities/), outcome).toBeInTheDocument();
+      // 3.9.3: an empty result carries the id in its tooltip (no internal names on screen); an error or a missing
+      // permission keeps it in the text, where the SE diagnoses it.
+      if (outcome === 'empty') expect(screen.getByTitle(/sec\.vulnerabilities/), outcome).toBeInTheDocument();
+      else expect(screen.getByText(/sec\.vulnerabilities/), outcome).toBeInTheDocument();
       unmount();
     }
   });

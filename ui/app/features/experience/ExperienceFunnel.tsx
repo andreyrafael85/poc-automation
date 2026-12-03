@@ -11,6 +11,7 @@ import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import { experienceFunnel, type FunnelStep } from '../../models/experienceFunnel';
 import { truncPct } from '../../utils/truncPct';
+import { Explain } from '../../components/Explain';
 
 /**
  * 3.6.2 — the Experience funnel (the v5 proposal, approved on 2026-11-21): the real users' actions in the window, the
@@ -137,7 +138,7 @@ export const ExperienceFunnel = () => {
             })}
           </Text>
         )}
-        <Text className="pvs-caption">{t('exp.funnel.legend')}</Text>
+        <Text className="pvs-caption"><Explain text={t('exp.funnel.legend')} /></Text>
       </Stack>
     </Panel>
   );

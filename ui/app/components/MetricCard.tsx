@@ -6,6 +6,7 @@ import { Figure, Panel } from '../engine';
 import { useTranslation } from '../i18n/useTranslation';
 import { isUnavailable, type Fact } from '../models/provenance';
 import { ProvenanceBadge } from './ProvenanceBadge';
+import { Explain } from './Explain';
 
 /**
  * A category of measurements presented as one card.
@@ -109,7 +110,11 @@ export const MetricCard = ({
           })}
         </div>
 
-        {interpretation !== undefined && <Text className="pvs-prose">{interpretation}</Text>}
+        {interpretation !== undefined && (
+          <Text className="pvs-prose">
+            <Explain text={interpretation} />
+          </Text>
+        )}
         {footer}
       </div>
     </Panel>

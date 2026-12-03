@@ -22,6 +22,7 @@ import { SectionIntro } from '../components/SectionIntro';
 import { getQuery } from '../queries/catalog';
 import { list, num, parseTechnology, str, type GrailRecord } from '../utils/records';
 import { useTranslation, type Translation } from '../i18n/useTranslation';
+import { Explain } from '../components/Explain';
 
 /**
  * Topology and dependencies.
@@ -316,7 +317,7 @@ export const Topology = () => {
         <Heading level={4} as="h2">
           {t('p.topo.davisRel')}
         </Heading>
-        <Paragraph className="pvs-prose">{t('p.topo.davisRelBody')}</Paragraph>
+        <Paragraph className="pvs-prose"><Explain text={t('p.topo.davisRelBody')} /></Paragraph>
         <CatalogTable<ProblemTopologyRow>
           queryId="prob.list"
           columns={problemTopologyColumns(t)}
@@ -346,5 +347,5 @@ export const Topology = () => {
 const DataTableHint = () => {
   const { t } = useTranslation();
 
-  return <Paragraph className="pvs-prose pvs-muted">{t('p.topo.path')}</Paragraph>;
+  return <Paragraph className="pvs-prose pvs-muted"><Explain text={t('p.topo.path')} /></Paragraph>;
 };

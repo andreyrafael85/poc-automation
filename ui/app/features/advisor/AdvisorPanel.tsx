@@ -13,6 +13,7 @@ import { ALL_QUERIES } from '../../queries/catalog';
 import { analyzeCatalog, resolveMessage, type QueryAnalysis, type Severity } from './analyzeQuery';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation, type Translation } from '../../i18n/useTranslation';
+import { Explain } from '../../components/Explain';
 
 /**
  * Renders the DQL Efficiency Advisor over this app's own catalog.
@@ -113,7 +114,7 @@ export const AdvisorPanel = () => {
       <Heading level={4} as="h2">
         {t('f.advisor.title')}
       </Heading>
-      <Paragraph>{t('f.advisor.body')}</Paragraph>
+      <Paragraph><Explain text={t('f.advisor.body')} /></Paragraph>
 
       <MessageContainer variant={attention.length === 0 ? 'success' : 'primary'}>
         <MessageContainer.Title>

@@ -27,8 +27,8 @@ export const v361Strings = {
   'rca.v4.end': { en: 'Closed {time}', 'pt-BR': 'Fechou {time}' },
   'rca.v4.open': { en: 'Still open', 'pt-BR': 'Ainda aberto' },
   'rca.v4.legend': {
-    en: 'Each link is a call the entity model recorded between the incident\'s services (rca.edges) or a measured caller of the root (rca.callers); light runs from the cause to the impact. The time on a node is the first event Dynatrace Intelligence grouped on it (ev.problem.events). An affected entity no recorded call reaches is listed apart, without a link. Up to {shown} per column; the layers below and the Affected entities tab list them all.',
-    'pt-BR': 'Cada ligação é uma chamada registrada no modelo de entidades entre os serviços do incidente (rca.edges) ou um chamador medido da causa raiz (rca.callers); a luz corre da causa ao impacto. A hora num nó é o primeiro evento que a Dynatrace Intelligence agrupou nele (ev.problem.events). Uma entidade afetada sem chamada registrada que a alcance aparece à parte, sem ligação. Até {shown} por coluna; as camadas abaixo e a aba Entidades afetadas listam todas.',
+    en: 'Each link is a call the entity model recorded between the incident\'s services or a measured caller of the root; light runs from the cause to the impact. The time on a node is the first event Dynatrace Intelligence grouped on it. An affected entity no recorded call reaches is listed apart, without a link. Up to {shown} per column; the layers below and the Affected entities tab list them all.',
+    'pt-BR': 'Cada ligação é uma chamada registrada no modelo de entidades entre os serviços do incidente ou um chamador medido da causa raiz; a luz corre da causa ao impacto. A hora num nó é o primeiro evento que a Dynatrace Intelligence agrupou nele. Uma entidade afetada sem chamada registrada que a alcance aparece à parte, sem ligação. Até {shown} por coluna; as camadas abaixo e a aba Entidades afetadas listam todas.',
   },
   'rca.v4.layers': { en: 'By layers', 'pt-BR': 'Por camadas' },
   'exec.d0.title': { en: 'Day 0 and today', 'pt-BR': 'Dia 0 e hoje' },
@@ -45,8 +45,8 @@ export const v361Strings = {
   'exec.d0.day0': { en: 'Day 0', 'pt-BR': 'Dia 0' },
   'exec.d0.today': { en: 'Today', 'pt-BR': 'Hoje' },
   'exec.d0.source': {
-    en: 'From the reads of the PoC timeline (cov.inventory.day0, cov.inventory, prob.poc.daily). An indicator without both sides measured is left out, never estimated.',
-    'pt-BR': 'Das leituras da Linha do tempo da PoC (cov.inventory.day0, cov.inventory, prob.poc.daily). Um indicador sem os dois lados medidos fica de fora, nunca estimado.',
+    en: 'From the reads of the PoC timeline. An indicator without both sides measured is left out, never estimated.',
+    'pt-BR': 'Das leituras da Linha do tempo da PoC. Um indicador sem os dois lados medidos fica de fora, nunca estimado.',
   },
   'help.whatsNew.i103': {
     en: '3.6.1 — The incident as a propagation, and Day 0 beside today. On AIOps & RCA the incident is drawn as a graph from the root cause to where users met it, hop by hop along the calls the platform recorded between its services, light running from the cause to the impact, each entity with the time of its first event and a ruler from the first signal to the close; the layers of 3.5.4 stay below it. The Executive summary shows each indicator on Day 0 and today — hosts, services, process instances and problems per day — the change in a chip, coloured by which way is better.',

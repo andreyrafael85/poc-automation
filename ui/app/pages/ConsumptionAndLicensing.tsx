@@ -22,6 +22,7 @@ import { ChartFrame } from '../components/ChartFrame';
 import { BarList } from '../components/viz/BarList';
 import { CockpitRow } from '../engine/chart/CockpitRow';
 import { useTranslation, type Translation } from '../i18n/useTranslation';
+import { Explain } from '../components/Explain';
 
 /**
  * Consumption and licensing.
@@ -291,8 +292,8 @@ export const ConsumptionAndLicensing = () => {
         )}
         <Callout kind="limitation" title={t('p.cons.notTell')}>
           <Stack gap="tight">
-            <Paragraph>{t('p.cons.notTellBody1')}</Paragraph>
-            <Paragraph>{t('p.cons.notTellBody2')}</Paragraph>
+            <Paragraph><Explain text={t('p.cons.notTellBody1')} /></Paragraph>
+            <Paragraph><Explain text={t('p.cons.notTellBody2')} /></Paragraph>
           </Stack>
         </Callout>
       </CockpitRow>
@@ -301,7 +302,7 @@ export const ConsumptionAndLicensing = () => {
         <Heading level={4} as="h2">
           {t('p.cons.capabilities')}
         </Heading>
-        <Paragraph>{t('p.cons.capabilitiesBody')}</Paragraph>
+        <Paragraph><Explain text={t('p.cons.capabilitiesBody')} /></Paragraph>
         <CatalogTable<CapabilityRow>
           queryId="cons.capabilities"
           columns={capabilityColumns(t, formatCount)}
@@ -326,7 +327,7 @@ export const ConsumptionAndLicensing = () => {
         <Heading level={4} as="h2">
           {t('p.cons.queryCost')}
         </Heading>
-        <Paragraph>{t('p.cons.queryCostBody')}</Paragraph>
+        <Paragraph><Explain text={t('p.cons.queryCostBody')} /></Paragraph>
         <Callout kind="note" title={t('p.cons.privacyTitle')}>
           {t('p.cons.privacyBody')}
         </Callout>

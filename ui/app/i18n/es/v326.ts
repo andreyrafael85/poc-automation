@@ -112,7 +112,7 @@ export const es_v326: Readonly<Record<string, string>> = {
   "roi3.back.lead": "Desde {since}, {closed} problemas se cerraron con Dynatrace Intelligence, tras {hours} abiertos en total — cada hora medida, ninguna estimada.",
   "roi3.back.noStart": "Defina la fecha de inicio en Configuración → Plan de la PoC para ver las horas cerradas día a día desde el Día 0.",
   "roi3.back.chart": "Horas de problema cerradas por día",
-  "roi3.back.caption": "Horas en que los problemas iniciados cada día estuvieron abiertos, para los ya cerrados (prob.poc.daily).",
+  "roi3.back.caption": "Horas en que los problemas iniciados cada día estuvieron abiertos, para los ya cerrados.",
   "roi3.next.hoursTitle": "Ataque la mayor porción de horas",
   "roi3.next.hoursBody": "Una categoría consumió {share} de las horas de problema ({hours}). El mosaico de arriba indica cuál, y lo que requiere.",
   "roi3.next.automateTitle": "Entregue las repeticiones a un workflow",

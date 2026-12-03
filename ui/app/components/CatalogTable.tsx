@@ -147,7 +147,8 @@ export function CatalogTable<T extends GrailRecord>({
             )}
             <DataTable.EmptyState>{t('c.table.empty')}</DataTable.EmptyState>
           </DataTable>
-          <Text>
+          {/* 3.9.3 (the owner: no internal names on screen): the query's id is the footer's tooltip, the DQL one click away. */}
+          <Text title={t('c.prov.query', { value: result.entry.id })}>
             {t('c.table.footer', {
               window: tWindow(result.timeframe.label),
               query: result.entry.id,

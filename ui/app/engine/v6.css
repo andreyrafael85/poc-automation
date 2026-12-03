@@ -2079,3 +2079,40 @@
   font-weight: var(--dt-typography-text-base-emphasized-weight);
   letter-spacing: 0.4px;
 }
+
+/* 3.9.3 (Explain): a long note shows its first sentence; the rest sits behind an information mark on screen and prints
+   in full on paper. */
+.pvs-explain__rest {
+  display: none;
+}
+
+.pvs-explain__more {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  padding: 0;
+  border: none;
+  border-radius: var(--dt-borders-radius-field-default, 4px);
+  background: none;
+  color: var(--dt-colors-text-neutral-subdued);
+  cursor: help;
+}
+
+.pvs-explain__more:hover {
+  color: var(--dt-colors-text-neutral-default);
+}
+
+.pvs-explain__more:focus-visible {
+  outline: var(--dt-borders-width-emphasized) solid var(--dt-colors-border-primary-accent);
+  outline-offset: 2px;
+}
+
+@media print {
+  .pvs-explain__rest {
+    display: inline;
+  }
+
+  .pvs-explain__more {
+    display: none;
+  }
+}

@@ -40,6 +40,7 @@ import { useAssessment } from '../features/assessment/useAssessment';
 import { gapExpansions } from '../features/licensing/gapExpansion';
 import { ConsumptionPanel } from '../features/consumption/ConsumptionPanel';
 import { decimal } from '../utils/activeLocale';
+import { Explain } from '../components/Explain';
 
 /**
  * Licensing — DPS and Classic sizing from the measured environment.
@@ -608,7 +609,9 @@ const PanelHead = ({
       <Heading level={4} as="h2">
         {title}
       </Heading>
-      <Paragraph className="pvs-prose">{body}</Paragraph>
+      <Paragraph className="pvs-prose">
+        <Explain text={body} />
+      </Paragraph>
     </Stack>
     <Button onClick={onExport} aria-label={exportLabel}>
       <Button.Prefix>

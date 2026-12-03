@@ -34,8 +34,8 @@ export const v362Strings = {
     'pt-BR': 'Onde olhar primeiro: {app} — {count} das suas {actions} ações com frustração ({pct} %).',
   },
   'exp.funnel.legend': {
-    en: 'Dynatrace grades every user action as satisfied, tolerating or frustrated from its duration and errors; the funnel adds up the applications in the window (rum.funnel, dt.frontend.* metrics, real users). It counts user actions, the unit the platform grades.',
-    'pt-BR': 'A Dynatrace classifica cada ação do usuário como satisfeita, tolerada ou frustrada pela duração e pelos erros; o funil soma as aplicações da janela (rum.funnel, métricas dt.frontend.*, usuários reais). Ele conta ações dos usuários, a unidade que a plataforma classifica.',
+    en: 'Dynatrace grades every user action as satisfied, tolerating or frustrated from its duration and errors; the funnel adds up the applications in the window (real users). It counts user actions, the unit the platform grades.',
+    'pt-BR': 'A Dynatrace classifica cada ação do usuário como satisfeita, tolerada ou frustrada pela duração e pelos erros; o funil soma as aplicações da janela (usuários reais). Ele conta ações dos usuários, a unidade que a plataforma classifica.',
   },
   'help.whatsNew.i104': {
     en: '3.6.2 — The Experience funnel, and new dials. Digital experience opens with a funnel of what real users did: every user action, the ones not frustrated and the satisfied ones — the experience level Dynatrace gives each action —, each step part of the one before, beside the requests answered without a 4xx or 5xx, and the application to look at first. Every dial of the app — the Overview’s header, Dynatrace Intelligence’s posture, the rings of every page and the Core Web Vitals — is now an arc of segments lit up to the reading, as the v6 tick bars; the older value cards are flat like the rest.',

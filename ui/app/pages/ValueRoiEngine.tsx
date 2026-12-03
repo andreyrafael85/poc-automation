@@ -39,6 +39,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { CockpitRow } from '../engine/chart/CockpitRow';
 import { num, str } from '../utils/records';
 import { truncPct } from '../utils/truncPct';
+import { Explain } from '../components/Explain';
 
 /**
  * Value & ROI Engine.
@@ -328,7 +329,7 @@ export const ValueRoiEngine = () => {
         <Heading level={4} as="h2">
           {t('roi.consol.title')}
         </Heading>
-        <Paragraph className="pvs-prose pvs-muted">{t('roi.consol.subtitle')}</Paragraph>
+        <Paragraph className="pvs-prose pvs-muted"><Explain text={t('roi.consol.subtitle')} /></Paragraph>
 
         {competitorAgents > 0 ? (
           <>

@@ -8,6 +8,7 @@ import { Panel } from '../engine';
 import { useTranslation } from '../i18n/useTranslation';
 import type { EvidenceRef, Provenance } from '../models/provenance';
 import { ProvenanceBadge } from './ProvenanceBadge';
+import { Explain } from './Explain';
 
 /**
  * The frame every chart in this app sits in.
@@ -93,9 +94,13 @@ export const ChartFrame = ({
 
         <div className="pvs-chartframe__body">{children}</div>
 
-        {caption !== undefined && <Text className="pvs-caption">{caption}</Text>}
-        {windowLabel !== undefined && evidence !== undefined && (
+        {caption !== undefined && (
           <Text className="pvs-caption">
+            <Explain text={caption} />
+          </Text>
+        )}
+        {windowLabel !== undefined && evidence !== undefined && (
+          <Text className="pvs-caption" title={t('c.prov.query', { value: evidence.queryId })}>
             {t('c.chart.footer', { window: windowLabel, query: evidence.queryId })}
             {evidence.collectedAt !== undefined ? t('c.read.at', { time: formatTime(evidence.collectedAt) }) : ''}
           </Text>

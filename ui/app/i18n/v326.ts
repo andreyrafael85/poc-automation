@@ -260,8 +260,8 @@ export const v326Strings = {
   },
   'roi3.back.chart': { en: 'Problem hours closed per day', 'pt-BR': 'Horas de problema encerradas por dia' },
   'roi3.back.caption': {
-    en: 'Hours the problems that began each day were open, for those already closed (prob.poc.daily).',
-    'pt-BR': 'Horas em que os problemas iniciados em cada dia ficaram abertos, para os já encerrados (prob.poc.daily).',
+    en: 'Hours the problems that began each day were open, for those already closed.',
+    'pt-BR': 'Horas em que os problemas iniciados em cada dia ficaram abertos, para os já encerrados.',
   },
   'roi3.next.hoursTitle': { en: 'Attack the biggest share of hours', 'pt-BR': 'Ataque a maior fatia de horas' },
   'roi3.next.hoursBody': {

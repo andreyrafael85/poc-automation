@@ -27,6 +27,7 @@ import { useTranslation, type Translation } from '../i18n/useTranslation';
 import { k8sTrendSeries } from '../features/trends/trendSeries';
 import { StableWorkloads } from '../features/cockpit/panels';
 import { Grid, Panel, Stack } from '../engine';
+import { Explain } from '../components/Explain';
 
 /**
  * Kubernetes and containers.
@@ -253,7 +254,7 @@ export const KubernetesAndContainers = () => {
               })}
             </Grid>
             {/* 3.3.10: the window and the query once for the row (every tile reads k8s.inventory). */}
-            <Text className="pvs-caption">{t('cockpit.inv.source', { window: tWindow(inventory.timeframe.label), query: 'k8s.inventory' })}</Text>
+            <Text className="pvs-caption" title={t('c.prov.query', { value: 'k8s.inventory' })}>{t('cockpit.inv.source', { window: tWindow(inventory.timeframe.label), query: 'k8s.inventory' })}</Text>
           </QueryStateBoundary>
         </Stack>
       </Panel>
@@ -329,7 +330,7 @@ export const KubernetesAndContainers = () => {
       <Flex flexDirection="column" gap={12}>
         <Heading level={3} as="h2">{t('p.k8s.pressure')}</Heading>
         <Paragraph>
-          {t('p.k8s.pressureBody')}
+          <Explain text={t('p.k8s.pressureBody')} />
         </Paragraph>
         <CatalogTable<PressureRow>
           queryId="k8s.pressure"
