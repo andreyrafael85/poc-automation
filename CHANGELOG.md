@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.9.4 — Pulse re-exported for accessibility
+
+- Pulse Assessment 3.0.26 re-exported (fbe99d5): Overall score and Evolution carry a page h1 (same look) with panel
+  titles as h2; the "Needs attention" chips no longer repeat one id on every child; the score-over-time chart is named
+  on its own container.
+
 ## 3.9.3 — no internal names on screen; explanations behind a mark; Pulse re-exported
 
 - Footers of tables and charts read the window and the rows; the query id is their tooltip, the DQL one click away in
