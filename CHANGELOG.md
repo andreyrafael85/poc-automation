@@ -1,6 +1,8 @@
 # Changelog
 
-## 3.9.1 — 3.9.0 on 3.8.8: nothing of 3.8.x left behind
+## 3.9.2 — 3.9.0 on 3.8.8: nothing of 3.8.x left behind, and the menu is the value cycle
+
+3.9.1 reached only the lab tenant; 3.9.2 is the same release with the value-cycle menu and the review fixes below.
 
 3.9.0 was built on 3.7.9 and carried over only part of 3.8.5. 3.9.1 starts from 3.8.8 and puts the 3.9.0 work on top.
 
