@@ -1,4 +1,4 @@
-// Pulse Coverage kit 3.0.25: summary entry (no screens). Generated: do not edit.
+// Pulse Coverage kit 3.0.26: summary entry (no screens). Generated: do not edit.
 export { usePulseLatest } from "./pulse/kit/usePulseLatest";
 export { scoreBand } from "./pulse/utils/colors";
 export type { PulseLatest, PulseLatestState, PulseParts, PulseReading, PulseFinding, PulseCapabilitySummary, PulseCriterionReading } from "./pulse/kit/usePulseLatest";
