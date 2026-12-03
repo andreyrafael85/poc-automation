@@ -27,12 +27,12 @@ export const v364Strings = {
   'v6.status.open': { en: '{count} open', 'pt-BR': '{count} abertos' },
   'v6.status.allClosed': { en: 'All closed', 'pt-BR': 'Todos fechados' },
   'v6.status.caption': {
-    en: 'From prob.status.rows: every problem of the window counted once, by the slot it began in.',
-    'pt-BR': 'De prob.status.rows: cada problema da janela contado uma vez, pela faixa em que começou.',
+    en: 'Every problem of the window counted once, by the slot it began in.',
+    'pt-BR': 'Cada problema da janela contado uma vez, pela faixa em que começou.',
   },
   'v6.status.captionBefore': {
-    en: 'From prob.status.rows: every problem of the window counted once, by the slot it began in. {count} still open began before the window — counted as open, not drawn.',
-    'pt-BR': 'De prob.status.rows: cada problema da janela contado uma vez, pela faixa em que começou. {count} ainda abertos começaram antes da janela — contados como abertos, sem barra.',
+    en: 'Every problem of the window counted once, by the slot it began in. {count} still open began before the window — counted as open, not drawn.',
+    'pt-BR': 'Cada problema da janela contado uma vez, pela faixa em que começou. {count} ainda abertos começaram antes da janela — contados como abertos, sem barra.',
   },
   'v6.logconsole.title': { en: 'Most recent log errors', 'pt-BR': 'Erros de log mais recentes' },
   'v6.logconsole.level': { en: 'ERROR', 'pt-BR': 'ERRO' },
@@ -41,12 +41,12 @@ export const v364Strings = {
     'pt-BR': 'Nenhum registro de erro nos últimos 30 minutos.',
   },
   'v6.logconsole.caption': {
-    en: 'The {shown} most recent error records of the last 30 minutes (log.errors.recent) — a list, not a count.',
-    'pt-BR': 'Os {shown} registros de erro mais recentes dos últimos 30 minutos (log.errors.recent) — uma lista, não uma contagem.',
+    en: 'The {shown} most recent error records of the last 30 minutes — a list, not a count.',
+    'pt-BR': 'Os {shown} registros de erro mais recentes dos últimos 30 minutos — uma lista, não uma contagem.',
   },
   'v6.logconsole.captionTotal': {
-    en: 'The {shown} most recent of {total} error records in the last 30 minutes (the list from log.errors.recent, the total from log.quality).',
-    'pt-BR': 'Os {shown} mais recentes de {total} registros de erro nos últimos 30 minutos (a lista de log.errors.recent, o total de log.quality).',
+    en: 'The {shown} most recent of {total} error records in the last 30 minutes.',
+    'pt-BR': 'Os {shown} mais recentes de {total} registros de erro nos últimos 30 minutos.',
   },
   'present.start': { en: 'Present', 'pt-BR': 'Apresentar' },
   'present.label': { en: 'Presentation', 'pt-BR': 'Apresentação' },
@@ -85,12 +85,12 @@ export const v364Strings = {
   'asm.depth.noCloud': { en: 'No cloud reported', 'pt-BR': 'Sem nuvem informada' },
   'asm.depth.hosts': { en: '{count} hosts', 'pt-BR': '{count} hosts' },
   'asm.depth.caption': {
-    en: 'From cov.hosts.breakdown: every host counted by cloud and monitoring mode (an aggregate, nothing left out).',
-    'pt-BR': 'De cov.hosts.breakdown: cada host contado por nuvem e modo de monitoramento (um agregado, nada fica de fora).',
+    en: 'Every host counted by cloud and monitoring mode (an aggregate, nothing left out).',
+    'pt-BR': 'Cada host contado por nuvem e modo de monitoramento (um agregado, nada fica de fora).',
   },
   'asm.depth.scaled': {
-    en: 'From cov.hosts.breakdown: every host counted by cloud and monitoring mode; each square stands for up to {per} hosts.',
-    'pt-BR': 'De cov.hosts.breakdown: cada host contado por nuvem e modo de monitoramento; cada quadrado vale até {per} hosts.',
+    en: 'Every host counted by cloud and monitoring mode; each square stands for up to {per} hosts.',
+    'pt-BR': 'Cada host contado por nuvem e modo de monitoramento; cada quadrado vale até {per} hosts.',
   },
   'asm.depth.none': { en: 'No host was read in this window.', 'pt-BR': 'Nenhum host foi lido nesta janela.' },
   'help.whatsNew.i106': {

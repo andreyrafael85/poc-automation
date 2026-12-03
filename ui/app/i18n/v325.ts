@@ -343,8 +343,8 @@ export const v325Strings = {
   'fix.noOwner': { en: 'Not identified', 'pt-BR': 'Não identificado' },
   'fix.unknown': { en: 'Not reported by the platform', 'pt-BR': 'Não informado pela plataforma' },
   'fix.source': {
-    en: 'Component, services and workloads: sec.context; owner: the owner or team tags of the services (svc.owners), else their Kubernetes namespace.',
-    'pt-BR': 'Componente, serviços e workloads: sec.context; dono: as tags de dono ou time dos serviços (svc.owners), senão o namespace do Kubernetes.',
+    en: 'Component, services and workloads from the vulnerability’s context; owner: the owner or team tags of the services, else their Kubernetes namespace.',
+    'pt-BR': 'Componente, serviços e workloads do contexto da vulnerabilidade; dono: as tags de dono ou time dos serviços, senão o namespace do Kubernetes.',
   },
   'fix.noContext': {
     en: 'The context query did not answer: the queue shows each vulnerability without its component and services.',

@@ -8,6 +8,7 @@ import type { CatalogQueryResult } from '../../hooks/useCatalogQuery';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import type { FixQueueItem } from '../../models/securityQueue';
+import { Explain } from '../../components/Explain';
 
 /**
  * The top five fixes, with their context (3.2.5, milestone M5): what to upgrade, where it runs and
@@ -34,7 +35,7 @@ export const FixQueue = ({ items, context }: { items: readonly FixQueueItem[]; c
           <Heading level={4} as="h2">
             {t('fix.title')}
           </Heading>
-          <Paragraph className="pvs-prose pvs-muted">{t('fix.body')}</Paragraph>
+          <Paragraph className="pvs-prose pvs-muted"><Explain text={t('fix.body')} /></Paragraph>
         </Stack>
         <ol className="pvs-fixq__list">
           {items.map((item, index) => {

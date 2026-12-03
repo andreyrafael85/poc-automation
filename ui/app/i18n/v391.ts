@@ -25,5 +25,11 @@ export const v391Strings = {
     es: 'Observabilidad de IA y seguridad en runtime, que recorren todas las etapas del ciclo.',
   },
   'nav.cycleHead': { en: 'Autonomous Value Cycle', 'pt-BR': 'Ciclo de Valor Autônomo', es: 'Ciclo de Valor Autónomo' },
+  'help.whatsNew.i132': {
+    en: '3.9.3 — No internal names on screen: footers read the window and the rows, the query sits in their tooltip, and captions no longer cite query ids. Long explanations show their first sentence, the rest behind an information mark (printed in full on paper). Pulse Assessment, re-exported: the tier filter is a select that fits any panel, the "Why it matters" texts and the Intelligence answers follow the app language, and the panels carry proper heading levels for screen readers.',
+    'pt-BR': '3.9.3 — Nenhum nome interno na tela: os rodapés mostram a janela e as linhas, a consulta fica no tooltip, e as legendas não citam mais ids de consulta. Explicações longas mostram a primeira frase e o resto num ícone de informação (impressas por inteiro no papel). Pulse Assessment reexportado: o filtro de nível é um seletor que cabe em qualquer painel, os textos "Por que importa" e as respostas do Intelligence seguem o idioma do app, e os painéis têm níveis de título corretos para leitores de tela.',
+    es: '3.9.3 — Ningún nombre interno en pantalla: los pies muestran el período y las filas, la consulta queda en su tooltip, y las leyendas ya no citan ids de consulta. Las explicaciones largas muestran la primera frase y el resto tras un ícono de información (impresas completas en papel). Pulse Assessment reexportado: el filtro de nivel es un selector que cabe en cualquier panel, los textos "Por qué importa" y las respuestas de Intelligence siguen el idioma de la app, y los paneles tienen niveles de título correctos para lectores de pantalla.',
+  },
+  'explain.more': { en: 'More about this', 'pt-BR': 'Mais sobre isto', es: 'Más sobre esto' },
   'builder.cva.label': { en: 'Value cycle stage', 'pt-BR': 'Etapa do ciclo de valor', es: 'Etapa del ciclo de valor' },
 } as const satisfies Record<string, Entry>;

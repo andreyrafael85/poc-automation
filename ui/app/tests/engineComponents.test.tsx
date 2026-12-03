@@ -454,7 +454,9 @@ describe('ChartFrame', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Time to resolve' })).toBeInTheDocument();
     expect(screen.getByText('the chart')).toBeInTheDocument();
     expect(screen.getByText('How to read it')).toBeInTheDocument();
-    expect(screen.getByText(/cov\.inventory/)).toBeInTheDocument();
+    // 3.9.3: the footer reads the window; the query's id is its tooltip (no internal names on screen), never lost.
+    expect(screen.queryByText(/cov\.inventory/)).not.toBeInTheDocument();
+    expect(screen.getByTitle('Query: cov.inventory')).toBeInTheDocument();
   });
 });
 

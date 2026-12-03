@@ -60,6 +60,7 @@ import { FrontendErrors, HostsAtCeiling, ProblemArrivals, SlowestServices } from
 import { StratoModeProvider } from '../engine/strato';
 import { decimal } from '../utils/activeLocale';
 import { truncPct } from '../utils/truncPct';
+import { Explain } from '../components/Explain';
 
 /**
  * Printable value report.
@@ -1086,7 +1087,7 @@ export const ValueReport = () => {
               </Stack>
             ))
           )}
-          <Paragraph className="pvs-prose">{t('report.s5.disclaimer')}</Paragraph>
+          <Paragraph className="pvs-prose"><Explain text={t('report.s5.disclaimer')} /></Paragraph>
         </Stack>
       </Panel>
 

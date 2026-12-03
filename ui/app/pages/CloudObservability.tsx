@@ -23,6 +23,7 @@ import { num, str, type GrailRecord } from '../utils/records';
 import { formatBytes } from '../utils/time';
 import { CockpitRow } from '../engine/chart/CockpitRow';
 import { useTranslation, type Translation } from '../i18n/useTranslation';
+import { Explain } from '../components/Explain';
 
 /**
  * Cloud observability.
@@ -290,7 +291,7 @@ export const CloudObservability = () => {
             <Heading level={4} as="h2">
               {t('p.cloud.finops.title')}
             </Heading>
-            <Paragraph className="pvs-prose">{t('p.cloud.finops.body')}</Paragraph>
+            <Paragraph className="pvs-prose"><Explain text={t('p.cloud.finops.body')} /></Paragraph>
           </Stack>
           <ol className="pvs-c-steps" data-layout="grid" aria-label={t('p.cloud.finops.title')}>
             {phases.map((phase, index) => (

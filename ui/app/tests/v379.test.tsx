@@ -127,9 +127,10 @@ describe('the menu as the Autonomous Value Cycle, and the Roadmap as the 30-60-9
 });
 
 describe('What’s new', () => {
-  it('keeps 3.9.2 first and ten, the 3.7.9 entry kept in its fragment', () => {
+  it('keeps 3.9.3 first and ten, the 3.7.9 entry kept in its fragment', () => {
     // 3.9.1 (on 3.8.8): 3.8.0–3.8.8 and 3.9.1 fill the ten; 3.7.9 left the list, its text stays.
-    expect(WHATS_NEW[0]?.key).toBe('help.whatsNew.i131');
+    expect(WHATS_NEW[0]?.key).toBe('help.whatsNew.i132');
+    expect(entryFor('help.whatsNew.i132').en).toMatch(/^3\.9\.3 — /);
     expect(entryFor('help.whatsNew.i131').en).toMatch(/^3\.9\.2 — /);
     expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i121')).toBe(false);
     expect(WHATS_NEW).toHaveLength(10);

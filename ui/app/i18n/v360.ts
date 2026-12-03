@@ -13,8 +13,8 @@ export const v360Strings = {
   'v6.console.affected': { en: '{first} and {more} more', 'pt-BR': '{first} e mais {more}' },
   'v6.console.none': { en: 'No problem began in the last 7 days.', 'pt-BR': 'Nenhum problema começou nos últimos 7 dias.' },
   'v6.console.caption': {
-    en: 'The {shown} most recent problems, newest first, from the 100 most recent of the last 7 days (prob.list) — a list, not a count.',
-    'pt-BR': 'Os {shown} problemas mais recentes, do mais novo ao mais antigo, entre os 100 mais recentes dos últimos 7 dias (prob.list) — uma lista, não uma contagem.',
+    en: 'The {shown} most recent problems, newest first, from the 100 most recent of the last 7 days — a list, not a count.',
+    'pt-BR': 'Os {shown} problemas mais recentes, do mais novo ao mais antigo, entre os 100 mais recentes dos últimos 7 dias — uma lista, não uma contagem.',
   },
   'v6.limit.visitLine': { en: 'Line: {line} GiB per visit (the app’s convention)', 'pt-BR': 'Linha: {line} GiB por visita (convenção do app)' },
   'help.whatsNew.i102': {

@@ -1,4 +1,4 @@
-// Pulse Coverage kit 3.0.24 (cc2e9ea, uncommitted changes). Generated: do not edit.
+// Pulse Coverage kit 3.0.25 (ece193b). Generated: do not edit.
 export { PulseCoverage, PULSE_NAV } from "./pulse/kit/PulseCoverage";
 export { usePulseLatest } from "./pulse/kit/usePulseLatest";
 export { scoreBand } from "./pulse/utils/colors";

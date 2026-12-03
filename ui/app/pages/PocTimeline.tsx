@@ -42,6 +42,7 @@ import { num, str } from '../utils/records';
 import { absentCaptionKey } from '../utils/absentCaption';
 import type { CatalogQueryResult, QueryOutcome } from '../hooks/useCatalogQuery';
 import { truncPct } from '../utils/truncPct';
+import { Explain } from '../components/Explain';
 
 /**
  * The PoC as a story — its own dates first (3.2.5), then seven milestones, one value narrative.
@@ -480,7 +481,7 @@ const PocBaseline = ({ startDate, effectiveStart, clamped, endDate, day0, today,
               );
             })}
           </Grid>
-          <Text className="pvs-caption">{t('tl.adopt.provenance', { from: formatDay(effectiveStart) })}</Text>
+          <Text className="pvs-caption"><Explain text={t('tl.adopt.provenance', { from: formatDay(effectiveStart) })} /></Text>
         </Stack>
       )}
     </Stack>

@@ -30,6 +30,7 @@ import { AssistPanel } from '../components/AssistPanel';
 import { CockpitRow } from '../engine/chart/CockpitRow';
 import { RingRankPanel } from '../engine/chart/RingRankPanel';
 import { decimal } from '../utils/activeLocale';
+import { Explain } from '../components/Explain';
 
 /**
  * Automation and workflows.
@@ -321,7 +322,7 @@ export const AutomationAndWorkflows = () => {
       <Flex flexDirection="column" gap={8}>
         <Heading level={3} as="h2">{t('p.auto.whereNext')}</Heading>
         <Paragraph>
-          {t('p.auto.whereNextBody')}
+          <Explain text={t('p.auto.whereNextBody')} />
         </Paragraph>
         <Text>
           {t('p.auto.whereNextRec')}

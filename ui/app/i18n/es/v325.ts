@@ -190,7 +190,7 @@ export const es_v325: Readonly<Record<string, string>> = {
   "fix.namespace": "Namespace (sin tag de responsable)",
   "fix.noOwner": "Por identificar",
   "fix.unknown": "No informado por la plataforma",
-  "fix.source": "Componente, servicios y workloads: sec.context; responsable: las tags de responsable o equipo de los servicios (svc.owners), si no, su namespace de Kubernetes.",
+  "fix.source": "Componente, servicios y workloads del contexto de la vulnerabilidad; responsable: las tags de responsable o equipo de los servicios; si no, su namespace de Kubernetes.",
   "fix.noContext": "La consulta de contexto no respondió: la cola muestra cada vulnerabilidad sin su componente y servicios.",
   "cons.f.title": "Consumo por capacidad, y hacia dónde va",
   "cons.f.projection": "Proyección",

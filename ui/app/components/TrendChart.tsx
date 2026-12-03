@@ -168,7 +168,7 @@ export const TrendChart = ({ queryId, series, enabled = true, height = 168, minW
           ))}
         </Grid>
       </QueryStateBoundary>
-      <Text className="pvs-caption">
+      <Text className="pvs-caption" title={t('c.prov.query', { value: result.entry.id })}>
         {t('c.chart.footer', { window: tWindow(result.timeframe.label), query: result.entry.id })}
         {result.evidence.collectedAt !== undefined ? t('c.read.at', { time: formatTime(result.evidence.collectedAt) }) : ''}
         {' · '}

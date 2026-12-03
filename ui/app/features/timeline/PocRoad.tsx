@@ -23,6 +23,7 @@ import { pocRoad, type RoadEvent, type RoadInput, type RoadKind } from '../../mo
 import { formatBytes } from '../../utils/time';
 import './road.css';
 import { truncPct } from '../../utils/truncPct';
+import { Explain } from '../../components/Explain';
 
 /**
  * 3.8.6 — the road of the PoC (the owner approved the v8.7 proposal): the PoC from its kick-off to its planned end, at
@@ -226,7 +227,7 @@ export const PocRoad = ({ kickoffValue, todayValue, ...input }: PocRoadProps) =>
           );
         })}
       </ol>
-      <Text className="pvs-caption">{t('road.legend')}</Text>
+      <Text className="pvs-caption"><Explain text={t('road.legend')} /></Text>
     </div>
   );
 };

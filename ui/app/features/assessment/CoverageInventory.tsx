@@ -257,7 +257,7 @@ export const CoverageInventory = () => {
                 );
               })}
             </Grid>
-            <Text className="pvs-caption">{t('cockpit.inv.source', { window: tWindow(inventory.timeframe.label), query: 'cov.inventory' })}</Text>
+            <Text className="pvs-caption" title={t('c.prov.query', { value: 'cov.inventory' })}>{t('cockpit.inv.source', { window: tWindow(inventory.timeframe.label), query: 'cov.inventory' })}</Text>
           </Stack>
         </Panel>
         {estateDonut.segments.length > 0 && (

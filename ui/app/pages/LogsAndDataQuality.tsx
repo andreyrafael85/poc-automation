@@ -47,6 +47,7 @@ import { decimal } from '../utils/activeLocale';
 import { assumed } from '../config/assumptions';
 import { logTrendSeries } from "../features/trends/trendSeries";
 import { truncPct } from '../utils/truncPct';
+import { Explain } from '../components/Explain';
 
 /** 3.9.1: one reading of a share on this page — one decimal, cut, never rounded up (15.98% reads 15.9% everywhere). */
 const cut1 = (value: number) => truncPct(value * 10) / 10;
@@ -464,7 +465,9 @@ export const LogsAndDataQuality = () => {
 
       <Flex flexDirection="column" gap={12}>
         <Heading level={3} as="h2">{t("p.logs.ingestQuality")}</Heading>
-        <Paragraph>{t("p.logs.ingestQualityBody")}</Paragraph>
+        <Paragraph>
+          <Explain text={t("p.logs.ingestQualityBody")} />
+        </Paragraph>
         <CatalogTable<SfmRow>
           queryId="log.sfm"
           columns={sfmColumns(t)}

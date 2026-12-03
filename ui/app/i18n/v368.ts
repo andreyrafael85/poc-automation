@@ -28,21 +28,21 @@ export const v368Strings = {
   },
   'v6.logconsole.grouped': {
     en:
-      'The {shown} errors seen most recently in the selected window, each with how many times it appeared (log.errors.grouped). ' +
+      'The {shown} errors seen most recently in the selected window, each with how many times it appeared. ' +
       'Numbers in a message are written as # and ids as <id>, so a repeated error is counted together; the counts are not added up.',
     'pt-BR':
-      'Os {shown} erros vistos mais recentemente na janela selecionada, cada um com quantas vezes apareceu (log.errors.grouped). ' +
+      'Os {shown} erros vistos mais recentemente na janela selecionada, cada um com quantas vezes apareceu. ' +
       'Números na mensagem aparecem como # e ids como <id>, para que um erro repetido seja contado junto; as contagens não são somadas.',
   },
   'v6.logconsole.groupedTotal': {
     en:
-      'The {shown} errors seen most recently in the selected window, each with how many times it appeared (log.errors.grouped). ' +
+      'The {shown} errors seen most recently in the selected window, each with how many times it appeared. ' +
       'Numbers in a message are written as # and ids as <id>, so a repeated error is counted together; the counts are not added up. ' +
-      'In the last 30 minutes: {total} error records in all (log.quality).',
+      'In the last 30 minutes: {total} error records in all.',
     'pt-BR':
-      'Os {shown} erros vistos mais recentemente na janela selecionada, cada um com quantas vezes apareceu (log.errors.grouped). ' +
+      'Os {shown} erros vistos mais recentemente na janela selecionada, cada um com quantas vezes apareceu. ' +
       'Números na mensagem aparecem como # e ids como <id>, para que um erro repetido seja contado junto; as contagens não são somadas. ' +
-      'Nos últimos 30 minutos: {total} registros de erro ao todo (log.quality).',
+      'Nos últimos 30 minutos: {total} registros de erro ao todo.',
   },
   'assumption.consumption.lab.errorCountPerHour': {
     en: 'Lab tenant: log GiB the Logs console’s count reads per hour of window',

@@ -32,6 +32,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { num, ratio, str } from '../utils/records';
 import { missingFact, useSummaryFact } from '../hooks/useSummaryFact';
 import { truncPct } from '../utils/truncPct';
+import { Explain } from '../components/Explain';
 
 /**
  * The Overview — the front door of the story (stage 1, "Context").
@@ -400,7 +401,7 @@ export const CommandCenter = () => {
           </StratoKpiRow>
           {anyDelta && <Text className="pvs-caption">{t('v6.delta.day0Note')}</Text>}
           {/* 3.3.9: the window and the query once for the row (every tile reads cov.inventory). */}
-          <Text className="pvs-caption">{t('cockpit.inv.source', { window: windowLabel, query: 'cov.inventory' })}</Text>
+          <Text className="pvs-caption" title={t('c.prov.query', { value: 'cov.inventory' })}>{t('cockpit.inv.source', { window: windowLabel, query: 'cov.inventory' })}</Text>
         </Stack>
       </Panel>
 
@@ -414,7 +415,7 @@ export const CommandCenter = () => {
         </Stack>
       </Panel>
 
-      <Text className="pvs-caption">{t('cc.footnote')}</Text>
+      <Text className="pvs-caption"><Explain text={t('cc.footnote')} /></Text>
 
       <KeyDiscoveries />
 

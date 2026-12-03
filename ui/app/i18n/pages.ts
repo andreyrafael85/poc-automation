@@ -87,8 +87,8 @@ export const pageStrings = {
     'pt-BR': 'Top {cap}: a consulta para aí e existem mais linhas',
   },
   'c.table.footer': {
-    en: 'Window: {window} · Query: {query} · Rows: {rows}',
-    'pt-BR': 'Janela: {window} · Consulta: {query} · Linhas: {rows}',
+    en: 'Window: {window} · Rows: {rows}',
+    'pt-BR': 'Janela: {window} · Linhas: {rows}',
   },
 
   // -------------------------------------------------------------- DqlDisclosure
@@ -144,8 +144,8 @@ export const pageStrings = {
   },
   'c.chart.series': { en: 'Series: {list}', 'pt-BR': 'Séries: {list}' },
   'c.chart.footer': {
-    en: 'Window: {window} · Query: {query}',
-    'pt-BR': 'Janela: {window} · Consulta: {query}',
+    en: 'Window: {window}',
+    'pt-BR': 'Janela: {window}',
   },
   'c.read.at': { en: ' · read at {time}', 'pt-BR': ' · lido às {time}' },
 

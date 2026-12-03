@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.9.3 — no internal names on screen; explanations behind a mark; Pulse re-exported
+
+- Footers of tables and charts read the window and the rows; the query id is their tooltip, the DQL one click away in
+  "View query". Captions no longer cite query ids ("(prob.list)", "From cov.hosts.breakdown:"…); an empty result keeps
+  the id in its tooltip, while an error or a missing permission keeps it visible for the SE to diagnose.
+- `components/Explain.tsx`: a long explanatory note shows its first sentence and keeps the rest behind an information
+  mark; on paper the whole note prints. Applied to the explanatory notes of 20 pages and to the shared notes (page
+  summary footnotes, chart captions, metric-card interpretations, the Assist panel). Recommendations built from measured
+  figures stay whole.
+- Pulse Assessment re-exported: the tier filter is a select (the segmented group cut "Excellence" in a half-width panel),
+  "Why it matters" in Portuguese and Spanish for all 151 criteria, the Intelligence answers and the smart report's
+  suggestions in the app language, the adoption reading translated, heading levels and a named score gauge for screen
+  readers.
+- Known and left for the owner's decision: the verdict lines that are not Dynatrace rules (1% failed requests, the
+  capacity bands) and the notes that say so.
+
 ## 3.9.2 — 3.9.0 on 3.8.8: nothing of 3.8.x left behind, and the menu is the value cycle
 
 3.9.1 reached only the lab tenant; 3.9.2 is the same release with the value-cycle menu and the review fixes below.

@@ -1,10 +1,10 @@
-# Pulse Coverage kit 3.0.24
+# Pulse Coverage kit 3.0.25
 
 Pulse Assessment (engine and every screen) as one React component, to mount as the
 Coverage section of another Dynatrace app. It is the same code the Pulse app runs:
 same criteria, queries, cost controls, score, history and reports.
 
-Source commit: `cc2e9ea` (built with uncommitted changes).
+Source commit: `ece193b`.
 
 ## 1. Copy
 

@@ -15,6 +15,7 @@ import { RCA_EDGE_MAX_IDS } from '../../queries/catalogTemplates';
 import { entityType } from '../../utils/deepLinks';
 import { str } from '../../utils/records';
 import { entityKindOf, KIND_KEY } from './RcaTrail';
+import { Explain } from '../../components/Explain';
 
 /**
  * 3.6.1 — the propagation v4 on AIOps & RCA (the v5 proposal, approved 2026-11-21): the incident as a graph from the
@@ -182,7 +183,7 @@ export const RcaPropagationGraph = ({ incident }: { incident: RcaIncident }) => 
           </svg>
         </div>
         <GraphRuler graph={graph} />
-        <Text className="pvs-caption">{t('rca.v4.legend', { shown: GRAPH_SHOWN })}</Text>
+        <Text className="pvs-caption"><Explain text={t('rca.v4.legend', { shown: GRAPH_SHOWN })} /></Text>
       </Stack>
     </Panel>
   );
