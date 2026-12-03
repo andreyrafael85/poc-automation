@@ -103,21 +103,19 @@ describe('the Autonomous Value Cycle (3.7.9)', () => {
   });
 });
 
-describe('the menu in nine stages, and the Roadmap as the 30-60-90 action plan', () => {
-  it('keeps Coverage in the Assessment stage (Platform adoption is Pulse\'s), joins Discoveries and Evidence, and has no Roadmap page', () => {
-    // Next release: nine stages; Assessment (stage 3) holds Pulse's four pages, then Coverage (the Value cycle); Platform adoption left (Pulse scores adoption, no duplicate page).
-    // Next release (menu in the order a partner runs the PoC): Preparation first, Intelligence & automation and Result as stages of their own.
-    // Next release (the owner): Bring your data after Settings, and Evolve (the PoC Builder) after the Assessment.
-    expect(STORY_STAGES.map((stage) => stage.id)).toEqual(['manage', 'data', 'assessment', 'evolve', 'context', 'objectives', 'evidence', 'intelligence', 'result', 'recommendations', 'next']);
-    expect(STORY_STAGES.find((stage) => stage.id === 'assessment')?.routes.slice(-1)).toEqual(['/coverage']);
+describe('the menu as the Autonomous Value Cycle, and the Roadmap as the 30-60-90 action plan', () => {
+  it('groups the pages by the value cycle\'s stages, keeps Platform adoption in Pulse and has no Roadmap page', () => {
+    // 3.9.1 (the owner: "segue nosso framework de implementação?" … "seguir com a proposta"): Preparation, Follow-up, the
+    // six stages of the cycle (00 Foundation → 05 Prevention), the tracks, the result and the next steps.
+    expect(STORY_STAGES.map((stage) => stage.id)).toEqual(['manage', 'follow', 'foundation', 'cvaContext', 'cause', 'impact', 'action', 'prevention', 'tracks', 'result', 'next']);
+    expect(STORY_STAGES.find((stage) => stage.id === 'follow')?.routes).toEqual(['/', '/timeline', '/coverage']);
     expect(NAVIGATION.some((section) => section.route === '/adoption')).toBe(false);
-    // Next release: Evidence reads the platform and the applications; Dynatrace Intelligence and RCA moved to their own
-    // stage with Automation, and the overlap with other tools to Next steps.
-    expect(STORY_STAGES.find((stage) => stage.id === 'evidence')?.routes).toEqual(expect.arrayContaining(['/topology', '/services', '/ai-observability']));
-    expect(STORY_STAGES.find((stage) => stage.id === 'intelligence')?.routes).toEqual(['/problems', '/rca', '/automation']);
+    expect(STORY_STAGES.find((stage) => stage.id === 'cvaContext')?.routes).toEqual(expect.arrayContaining(['/topology', '/services', '/logs']));
+    expect(STORY_STAGES.find((stage) => stage.id === 'cause')?.routes).toEqual(['/problems', '/rca']);
+    expect(STORY_STAGES.find((stage) => stage.id === 'action')?.routes).toEqual(['/automation']);
     expect(STORY_STAGES.find((stage) => stage.id === 'next')?.routes).toContain('/competitor');
     expect(NAVIGATION.some((section) => section.route === '/roadmap')).toBe(false);
-    expect(entryFor('stage.evidence')['pt-BR']).toBe('Evidências');
+    expect(entryFor('stage.cva.foundation')['pt-BR']).toBe('Fundação');
   });
 
   it('opens the plan as a tab of Opportunities, and sends /roadmap there', () => {

@@ -32,16 +32,18 @@ const renderAt = (route: string, node: React.ReactNode) =>
   );
 
 describe('the stage crumb', () => {
-  it('names a one-page stage after its page, as the menu does', () => {
+  it('names a page of a several-page stage by its stage, as the menu does', () => {
+    // 3.9.1: Settings shares Preparation with Bring your data and the PoC Builder.
     renderAt('/settings', <StageCrumb />);
-    expect(screen.getByText('Stage 1 of 11 · Settings')).toBeInTheDocument();
+    expect(screen.getByText('Stage 1 of 11 · Preparation')).toBeInTheDocument();
   });
 
   it.each([
-    ['/builder', 'Stage 4 of 11 · PoC Builder'],
-    ['/', 'Stage 5 of 11 · Overview'],
-    ['/timeline', 'Stage 6 of 11 · PoC timeline'],
-    ['/opportunities', 'Stage 10 of 11 · Opportunities'],
+    ['/builder', 'Stage 1 of 11 · Preparation'],
+    ['/', 'Stage 2 of 11 · Follow-up'],
+    ['/timeline', 'Stage 2 of 11 · Follow-up'],
+    ['/automation', 'Stage 7 of 11 · Action · Automation'],
+    ['/opportunities', 'Stage 8 of 11 · Prevention · Opportunities'],
   ])('reads %s as "%s"', (route, crumb) => {
     renderAt(route, <StageCrumb />);
     expect(screen.getByText(crumb)).toBeInTheDocument();
@@ -49,7 +51,7 @@ describe('the stage crumb', () => {
 
   it('keeps the stage name where the stage holds several pages', () => {
     renderAt('/pulse/summary', <StageCrumb />);
-    expect(screen.getByText('Stage 3 of 11 · Assessment')).toBeInTheDocument();
+    expect(screen.getByText('Stage 3 of 11 · Foundation')).toBeInTheDocument();
   });
 });
 

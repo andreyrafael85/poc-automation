@@ -51,7 +51,7 @@ describe('StoryMap', () => {
     renderMap();
     const map = getMap();
     expect(within(map).getByRole('heading', { level: 2, name: 'The story of this PoC' })).toBeInTheDocument();
-    expect(within(map).getByText(/Nine stages, from preparation to next steps/)).toBeInTheDocument();
+    expect(within(map).getByText(/the six stages of the Autonomous Value Cycle/)).toBeInTheDocument();
     expect(within(map).getByRole('list').tagName).toBe('OL');
     // 3.7.9: "Next steps" holds only Licensing (SE and partner), so a viewer without commercial data does not see it.
     expect(within(map).getAllByRole('listitem')).toHaveLength(VISIBLE.length);
@@ -72,17 +72,15 @@ describe('StoryMap', () => {
   it('names each link by its stage, including the stage number, and counts its pages', () => {
     renderMap();
     const links = within(getMap()).getAllByRole('link');
-    // Next release: Pulse Assessment is stage 3 of nine and absorbed the Coverage stage: its pages plus /coverage (Platform adoption left: Pulse scores adoption).
-    // Next release (menu in the order a partner runs the PoC): Preparation is stage 1, so Assessment is stage 4.
-    // Next release (Settings, Bring your data, Assessment, Evolve): Assessment is stage 3 of eleven.
-    expect(links[2]).toHaveAccessibleName('Open Stage 3 of 11 · Assessment');
+    // 3.9.1 (the menu is the value cycle): 00 Foundation is stage 3 — Pulse's Capabilities, Overall score and Evolution.
+    expect(links[2]).toHaveAccessibleName('Open Stage 3 of 11 · Foundation');
     // Name and blurb are visible text; the number is the badge, hidden from the tree.
-    expect(links[2]).toHaveTextContent('Assessment');
-    // Capabilities, Overall score, Evolution and the Value cycle — 4 pages.
-    expect(links[2]).toHaveTextContent('4 pages');
-    expect(links[6]).toHaveAccessibleName('Open Stage 7 of 11 · Evidence');
-    expect(links[1]).toHaveTextContent('1 page');
-    expect(links[1]).not.toHaveTextContent('1 pages');
+    expect(links[2]).toHaveTextContent('Foundation');
+    expect(links[2]).toHaveTextContent('3 pages');
+    expect(links[3]).toHaveAccessibleName('Open Stage 4 of 11 · Context');
+    expect(links[3]).toHaveTextContent('7 pages');
+    expect(links[6]).toHaveTextContent('1 page');
+    expect(links[6]).not.toHaveTextContent('1 pages');
   });
 
   it('leaves the technical pages out in executive mode, and the stage that only had those', async () => {
@@ -95,36 +93,35 @@ describe('StoryMap', () => {
 
     const map = getMap();
     const links = within(map).getAllByRole('link');
-    expect(within(map).getByText('Evidence')).toBeInTheDocument();
-    // Next release: Preparation, Bring your data and Evolve (the PoC Builder) all leave executive mode.
-    expect(links).toHaveLength(VISIBLE.length - 3);
+    expect(within(map).getByText('Context')).toBeInTheDocument();
+    // 3.9.1: Preparation, and the stages whose pages are all technical (Impact, Action, the tracks), leave executive mode.
+    expect(links).toHaveLength(VISIBLE.length - 4);
     for (const link of links) {
       expect(EXECUTIVE_HIDDEN_ROUTES.has(link.getAttribute('href') ?? ''), link.getAttribute('href') ?? '').toBe(false);
     }
 
-    // Next release: Assessment's four pages (Pulse's three, /coverage) are all shown in executive mode.
-    const assessmentStage = links.find((link) => link.getAttribute('href') === '/pulse');
-    expect(assessmentStage).toHaveTextContent('4 pages');
+    // Pulse's three pages (00 Foundation) are all shown in executive mode.
+    const foundation = links.find((link) => link.getAttribute('href') === '/pulse');
+    expect(foundation).toHaveTextContent('3 pages');
     // Numbers are positions in the whole story, so they do not shift when a stage is left out.
-    // Next release (menu in the order a partner runs the PoC): Result is stage 7 of nine.
-    expect(within(map).getByRole('link', { name: /Stage 9 of 11 · Result/ })).toBeInTheDocument();
+    expect(within(map).getByRole('link', { name: /Stage 10 of 11 · Result/ })).toBeInTheDocument();
   });
 
   it('translates stage names, blurbs and counts to pt-BR', async () => {
     renderMap();
-    // Next release: the Coverage stage is gone (Assessment reads the same in both locales), so Evidence carries the check.
-    expect(screen.getByText('Evidence')).toBeInTheDocument();
+    // 3.9.1: the value cycle's stages carry the check (Foundation / Fundação, Follow-up / Acompanhar).
+    expect(screen.getByText('Foundation')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'to-pt' }));
 
-    expect(await screen.findByText('Evidências')).toBeInTheDocument();
-    expect(screen.getByText('Objetivos da PoC')).toBeInTheDocument();
-    expect(screen.queryByText('Evidence')).not.toBeInTheDocument();
-    expect(screen.queryByText('PoC objectives')).not.toBeInTheDocument();
+    expect(await screen.findByText('Fundação')).toBeInTheDocument();
+    expect(screen.getByText('Acompanhar')).toBeInTheDocument();
+    expect(screen.queryByText('Foundation')).not.toBeInTheDocument();
+    expect(screen.queryByText('Follow-up')).not.toBeInTheDocument();
     // Next release: stage 4 of nine is Evidence; Assessment holds 4 pages, Impact and Settings & Build 2.
     // Next release (menu in the order a partner runs the PoC): Evidence is stage 5; Assessment holds 4 pages, Preparation 2, Context 1.
-    expect(screen.getByRole('link', { name: 'Abrir Etapa 7 de 11 · Evidências' })).toBeInTheDocument();
-    expect(screen.getAllByText('4 páginas').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Abrir Etapa 4 de 11 · Contexto' })).toBeInTheDocument();
+    expect(screen.getAllByText('7 páginas').length).toBeGreaterThan(0);
     expect(screen.getAllByText('3 páginas').length).toBeGreaterThan(0);
     expect(screen.getAllByText('1 página').length).toBeGreaterThan(0);
   });

@@ -120,6 +120,7 @@ import { v387Strings } from '../i18n/v387';
 import { port38Strings } from '../i18n/port38';
 import { v390aStrings } from '../i18n/v390a';
 import { v390bStrings } from '../i18n/v390b';
+import { v391Strings } from '../i18n/v391';
 
 /**
  * A half-translated screen in front of a customer is worse than an English one,
@@ -398,6 +399,7 @@ describe('dictionary fragments', () => {
       port38Strings,
       v390aStrings,
       v390bStrings,
+      v391Strings,
     };
     const owner = new Map<string, string>();
     const collisions: string[] = [];

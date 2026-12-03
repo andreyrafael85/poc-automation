@@ -37,10 +37,22 @@ function at(share: number, radius = R): { x: number; y: number } {
   return { x: CX + radius * Math.cos(angle), y: CY - radius * Math.sin(angle) };
 }
 
-/** Where a threshold's label sits: just outside the arc, as a share of the drawing. */
+/**
+ * Where a threshold's label sits: just outside the arc, as a share of the drawing. 3.9.1 (the owner: "ajustar
+ * sobreposições"): the label grows away from the arc — its corner nearest the dial sits on the point, so "200 ms" on
+ * the upper left extends up and left instead of across the segments.
+ */
 function tickAt(share: number): React.CSSProperties {
-  const point = at(share, R + 17);
-  return { left: `${((point.x / 200) * 100).toFixed(1)}%`, top: `${((point.y / 116) * 100).toFixed(1)}%` };
+  const clamped = Math.min(1, Math.max(0, share));
+  const angle = Math.PI - clamped * Math.PI;
+  const point = at(clamped, R + 10);
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  return {
+    left: `${((point.x / 200) * 100).toFixed(1)}%`,
+    top: `${((point.y / 116) * 100).toFixed(1)}%`,
+    transform: `translate(${(-50 + 50 * dx).toFixed(1)}%, ${(-50 - 50 * dy).toFixed(1)}%)`,
+  };
 }
 
 /** 3.6.2 (v6): the half dial as segments — the same arc of segments as every other dial of the app. */

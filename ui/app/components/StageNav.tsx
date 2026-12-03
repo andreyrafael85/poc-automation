@@ -10,7 +10,6 @@ import {
   AIModelIcon,
   MagnifyingGlassIcon,
   StepIcon,
-  AnalyticsIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   ApplicationsIcon,
@@ -46,7 +45,7 @@ import {
 } from '@dynatrace/strato-icons';
 
 import { useAudience } from '../hooks/useAudience';
-import { ROUTE_ALIASES, STORY_STAGES, isRouteVisible, menuRouteOf, sectionFor, type StoryStageId } from '../config/navigation';
+import { CYCLE_CODE, ROUTE_ALIASES, STORY_STAGES, isRouteVisible, menuRouteOf, sectionFor, type StoryStageId } from '../config/navigation';
 import { useTranslation } from '../i18n/useTranslation';
 
 /**
@@ -118,18 +117,24 @@ export const navIconFor = (route: string): React.ReactNode => NAV_ICON[route] ??
  */
 const STAGE_ICON: Partial<Record<StoryStageId, React.ReactNode>> = {
   // Next release (request: "apenas o nome do grupo deveria ter ícones"): one outlined icon per group, each distinct.
-  context: <HomeIcon size="small" />,
-  objectives: <CalendarIcon size="small" />,
-  assessment: <AnalyticsIcon size="small" />,
-  evidence: <MagnifyingGlassIcon size="small" />,
-  recommendations: <StepIcon size="small" />,
-  next: <MoneyIcon size="small" />,
+  // 3.9.1: the groups of the Autonomous Value Cycle.
   manage: <SettingIcon size="small" />,
-  data: <DatabaseIcon size="small" />,
-  evolve: <TemplateIcon size="small" />,
-  intelligence: <IdeaIcon size="small" />,
+  follow: <CalendarIcon size="small" />,
+  foundation: <HeartIcon size="small" />,
+  cvaContext: <MagnifyingGlassIcon size="small" />,
+  cause: <BugReportIcon size="small" />,
+  impact: <ApplicationsIcon size="small" />,
+  action: <WorkflowIcon size="small" />,
+  prevention: <StepIcon size="small" />,
+  tracks: <SecurityIcon size="small" />,
   result: <BarChartIcon size="small" />,
+  next: <MoneyIcon size="small" />,
 };
+
+/** 3.9.1: the stages of the Autonomous Value Cycle (00 Foundation → 05 Prevention). */
+const CYCLE_STAGES: ReadonlySet<StoryStageId> = new Set(Object.keys(CYCLE_CODE) as StoryStageId[]);
+/** The stage's name in the menu: a stage of the cycle carries its code ("02 · Cause"). */
+const menuName = (id: StoryStageId, name: string) => (CYCLE_CODE[id] === undefined ? name : `${CYCLE_CODE[id]} · ${name}`);
 
 const COLLAPSED_KEY = 'pvs.nav.collapsed';
 const readCollapsed = (): Set<string> => {
@@ -212,24 +217,9 @@ export const StageNav = () => {
     setCollapsed(next);
   };
 
-  return (
-    <nav className="pvs-nav" aria-label={t('shell.nav.label')}>
-      <div className="pvs-nav__search">
-        <SearchInput value={query} onChange={(value) => setQuery(value ?? '')} placeholder={t('nav.search')} aria-label={t('nav.search')} />
-        <Button
-          variant="default"
-          size="condensed"
-          onClick={toggleAll}
-          disabled={needle !== ''}
-          aria-label={anyCollapsed ? t('nav.expandAll') : t('nav.collapseAll')}
-          title={anyCollapsed ? t('nav.expandAll') : t('nav.collapseAll')}
-          data-testid="nav-toggle-all"
-        >
-          <Button.Prefix>{anyCollapsed ? <UnfoldMoreIcon /> : <UnfoldLessIcon />}</Button.Prefix>
-        </Button>
-      </div>
-      {groups.length === 0 && <p className="pvs-nav__note pvs-caption">{t('nav.searchEmpty')}</p>}
-      {groups.map(({ stage, routes, single }) => {
+  /** The six stages of the value cycle open with a heading (the first of them still on screen). */
+  const firstCycle = groups.findIndex(({ stage }) => CYCLE_STAGES.has(stage.id));
+  const renderGroup = ({ stage, routes, single }: (typeof groups)[number]) => {
         const only = routes[0];
         if (single && only !== undefined) {
           return (
@@ -238,7 +228,7 @@ export const StageNav = () => {
                 <span className="pvs-nav__icon" aria-hidden="true">
                   {STAGE_ICON[stage.id] ?? <ListIcon size="small" />}
                 </span>
-                {t(only.section.labelKey)}
+                {stage.showStage === true ? `${menuName(stage.id, t(stage.labelKey))} · ${t(only.section.labelKey)}` : t(only.section.labelKey)}
               </NavLink>
             </div>
           );
@@ -259,7 +249,7 @@ export const StageNav = () => {
               <span className="pvs-nav__icon" aria-hidden="true">
                 {STAGE_ICON[stage.id] ?? <ListIcon size="small" />}
               </span>
-              <span className="pvs-nav__stage-label">{t(stage.labelKey)}</span>
+              <span className="pvs-nav__stage-label">{menuName(stage.id, t(stage.labelKey))}</span>
               <span className="pvs-nav__chevron" aria-hidden="true">
                 {open ? <ChevronDownIcon size="small" /> : <ChevronRightIcon size="small" />}
               </span>
@@ -293,7 +283,37 @@ export const StageNav = () => {
             )}
           </div>
         );
-      })}
+  };
+
+  return (
+    <nav className="pvs-nav" aria-label={t('shell.nav.label')}>
+      <div className="pvs-nav__search">
+        <SearchInput value={query} onChange={(value) => setQuery(value ?? '')} placeholder={t('nav.search')} aria-label={t('nav.search')} />
+        <Button
+          variant="default"
+          size="condensed"
+          onClick={toggleAll}
+          disabled={needle !== ''}
+          aria-label={anyCollapsed ? t('nav.expandAll') : t('nav.collapseAll')}
+          title={anyCollapsed ? t('nav.expandAll') : t('nav.collapseAll')}
+          data-testid="nav-toggle-all"
+        >
+          <Button.Prefix>{anyCollapsed ? <UnfoldMoreIcon /> : <UnfoldLessIcon />}</Button.Prefix>
+        </Button>
+      </div>
+      {groups.length === 0 && <p className="pvs-nav__note pvs-caption">{t('nav.searchEmpty')}</p>}
+      {groups.map((group, index) => (
+        <React.Fragment key={group.stage.id}>
+          {/* 3.9.1 (the owner: "deixar claro o framework no app"): the six stages of the Autonomous Value Cycle sit under
+              one heading, so the menu reads as the framework. */}
+          {index === firstCycle && (
+            <p className="pvs-nav__cycle" data-testid="nav-cycle-head">
+              {t('nav.cycleHead')}
+            </p>
+          )}
+          {renderGroup(group)}
+        </React.Fragment>
+      ))}
       {executiveMode && <p className="pvs-nav__note pvs-caption">{t('shell.executiveHidden')}</p>}
     </nav>
   );

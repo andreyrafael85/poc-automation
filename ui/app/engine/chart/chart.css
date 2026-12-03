@@ -1049,3 +1049,30 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* 3.9.1 (the owner: "ajustar sobreposições"): "Where to act first" in a half-width card keeps every column on screen —
+   the entity name shortens (its full name stays in the tooltip and the link) and the bar narrows. */
+.pvs-actions {
+  container-type: inline-size;
+}
+
+@container (max-width: 719px) {
+  .pvs-actions__entity {
+    max-width: 9rem;
+  }
+}
+
+@container (max-width: 559px) {
+  .pvs-actions__entity {
+    max-width: 8.5rem;
+  }
+
+  .pvs-actions__bar {
+    width: 40px;
+  }
+
+  .pvs-actions__table th,
+  .pvs-actions__table td {
+    padding-inline: var(--dt-spacings-size-4);
+  }
+}

@@ -1076,7 +1076,9 @@
   position: relative;
   min-width: 0;
   overflow-x: auto;
+  container-type: inline-size;
 }
+
 
 .pvs-heatcal {
   width: 100%;
@@ -4054,4 +4056,34 @@ a.pvs-prop__box:focus-visible {
 
 .pvs-quad__count-name {
   color: var(--dt-colors-text-neutral-subdued);
+}
+
+/* 3.9.1 (the owner: "ajustar sobreposições"): in a half-width card the calendar no longer cuts its last column — the
+   total keeps its number and drops its bar, and the cells give up some padding. */
+@container (max-width: 519px) {
+  .pvs-heatcal {
+    min-width: 0;
+    border-spacing: 2px;
+  }
+
+  .pvs-heatcal th {
+    padding-inline: var(--dt-spacings-size-4);
+  }
+
+  .pvs-heatcal__total {
+    min-width: 0;
+  }
+
+  .pvs-heatcal__bar {
+    display: none;
+  }
+
+  .pvs-heatcal tbody th,
+  .pvs-heatcal__total {
+    padding-inline: 2px;
+  }
+
+  .pvs-heatcal__cell {
+    font-size: var(--dt-typography-text-small-default-size);
+  }
 }

@@ -21,9 +21,9 @@ describe('one Coverage page', () => {
   it('lives at /coverage, opens the Coverage stage, and /assessment only redirects there', () => {
     expect(NAVIGATION.some((section) => section.route === '/assessment')).toBe(false);
     expect(NAVIGATION.filter((section) => section.route === '/coverage')).toHaveLength(1);
-    // Next release: the Coverage stage joined Assessment (stage 3); /coverage follows Pulse's four pages there.
+    // 3.9.1: /coverage (the Value cycle) closes Follow-up, after the PoC timeline.
     expect(STORY_STAGES.some((stage) => (stage.id as string) === 'coverage')).toBe(false);
-    expect(STORY_STAGES.find((stage) => stage.id === 'assessment')?.routes).toContain('/coverage');
+    expect(STORY_STAGES.find((stage) => stage.id === 'follow')?.routes).toContain('/coverage');
     const app = read('ui/app/App.tsx');
     expect(app).toContain('<Route path="/coverage" element={<Assessment />} />');
     expect(app).toContain('<Route path="/assessment" element={<ToCoverage />} />');

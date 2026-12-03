@@ -99,7 +99,11 @@
 
 .pvs-nav__stage {
   gap: var(--dt-spacings-size-2);
-  padding-left: var(--dt-spacings-size-20);
+  /* 3.9.1 (the owner: "montar menu como do app Kubernetes nativo com essas linhas"): the pages of a group hang from a
+     thin guide line under the group's icon, as in the platform's Kubernetes explorer. */
+  margin-left: calc(var(--dt-spacings-size-8) + 7px);
+  padding-left: var(--dt-spacings-size-12);
+  border-left: 1px solid color-mix(in srgb, var(--dt-colors-text-neutral-subdued) 45%, transparent);
 }
 
 .pvs-nav__link {
@@ -2055,4 +2059,23 @@
   padding: 8px 12px;
   border: 1px dashed var(--dt-colors-border-neutral-default);
   border-radius: 8px;
+}
+
+/* 3.9.1 (the owner: "ajustar sobreposições"): the provenance badge never breaks inside its word ("Observ / ed" in a
+   narrow card header); the text beside it wraps instead. */
+.pvs-prov {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 3.9.1: the heading over the six stages of the Autonomous Value Cycle in the menu — quiet, like the platform explorer's
+   section labels, with a rule above it to set the cycle apart from Preparation and Follow-up. */
+.pvs-nav__cycle {
+  margin: var(--dt-spacings-size-8) 0 var(--dt-spacings-size-2);
+  padding: var(--dt-spacings-size-8) var(--dt-spacings-size-8) 0;
+  border-top: 1px solid var(--dt-colors-border-neutral-default);
+  color: var(--dt-colors-text-neutral-subdued);
+  font-size: var(--dt-typography-text-small-default-size);
+  font-weight: var(--dt-typography-text-base-emphasized-weight);
+  letter-spacing: 0.4px;
 }

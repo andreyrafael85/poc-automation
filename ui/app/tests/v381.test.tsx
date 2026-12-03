@@ -109,11 +109,10 @@ describe('AI Observability in proportion (3.8.1)', () => {
 });
 
 describe('the menu in seven stages (3.8.1)', () => {
-  it('keeps the Executive summary with the result and Licensing with the next steps (3.9.1: the partner-order menu)', () => {
-    // 3.9.1 on 3.8.8: the menu the owner approved — Preparation, Bring your data, Assessment (Pulse), the PoC Builder, then
-    // the evidence — replaces the seven stages of 3.8.1; the pages are the same.
+  it('keeps the Executive summary with the result and Licensing with the next steps (3.9.1: the value-cycle menu)', () => {
+    // 3.9.1: the menu is the Autonomous Value Cycle; it replaces the seven stages of 3.8.1, the pages are the same.
     expect(STORY_STAGES.find((stage) => stage.id === 'result')?.routes).toEqual(['/executive', '/value', '/report']);
-    expect(STORY_STAGES.find((stage) => stage.id === 'recommendations')?.routes).toEqual(['/opportunities']);
+    expect(STORY_STAGES.find((stage) => stage.id === 'prevention')?.routes).toEqual(['/opportunities']);
     expect(STORY_STAGES.find((stage) => stage.id === 'next')?.routes).toEqual(['/licensing', '/consumption', '/competitor']);
     expect(STORY_STAGES.flatMap((stage) => stage.routes).filter((route, index, all) => all.indexOf(route) !== index)).toEqual([]);
     expect(stageOf('/executive')).toBeDefined();

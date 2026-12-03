@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1d2b"/>
+      <stop offset="1" stop-color="#0c0c13"/>
+    </linearGradient>
+    <linearGradient id="flow" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#6f2da8"/>
+      <stop offset="0.5" stop-color="#1496ff"/>
+      <stop offset="1" stop-color="#b4dc00"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.52" r="0.5">
+      <stop offset="0" stop-color="#1496ff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#1496ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1.5"/>
+    </pattern>
+    <clipPath id="tile"><rect x="40" y="40" width="944" height="944" rx="212"/></clipPath>
+  </defs>
+
+  <!-- tile -->
+  <rect x="40" y="40" width="944" height="944" rx="212" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+    <rect x="40" y="40" width="944" height="944" fill="url(#grid)"/>
+    <circle cx="512" cy="540" r="420" fill="url(#halo)"/>
+  </g>
+  <rect x="41.5" y="41.5" width="941" height="941" rx="210.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
+
+  <!-- orbit: the PoC cycle — discover (purple) → detect (blue) → resolve (teal) → automate (lime) -->
+  <defs>
+    <linearGradient id="s1" gradientUnits="userSpaceOnUse" x1="512" y1="220" x2="804" y2="512"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#1496ff"/></linearGradient>
+    <linearGradient id="s2" gradientUnits="userSpaceOnUse" x1="804" y1="512" x2="512" y2="804"><stop offset="0" stop-color="#1496ff"/><stop offset="1" stop-color="#00b4c5"/></linearGradient>
+    <linearGradient id="s3" gradientUnits="userSpaceOnUse" x1="512" y1="804" x2="238" y2="612"><stop offset="0" stop-color="#00b4c5"/><stop offset="1" stop-color="#b4dc00"/></linearGradient>
+  </defs>
+  <circle cx="512" cy="512" r="292" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="10"/>
+  <g fill="none" stroke-width="22" stroke-linecap="round">
+    <path d="M512 220 A292 292 0 0 1 804 512" stroke="url(#s1)"/>
+    <path d="M804 512 A292 292 0 0 1 512 804" stroke="url(#s2)"/>
+    <path d="M512 804 A292 292 0 0 1 238 612" stroke="url(#s3)"/>
+  </g>
+  <g stroke="#0c0c13" stroke-width="10">
+    <circle cx="512" cy="220" r="34" fill="#7c3aed"/>
+    <circle cx="804" cy="512" r="34" fill="#1496ff"/>
+    <circle cx="512" cy="804" r="34" fill="#00b4c5"/>
+    <circle cx="238" cy="612" r="34" fill="#b4dc00"/>
+  </g>
+
+  <!-- core: a check that is also a step forward — the PoC proven, moving to value -->
+  <path d="M378 520 L476 618 L664 400" fill="none" stroke="#ffffff" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

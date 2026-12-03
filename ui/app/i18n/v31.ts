@@ -218,8 +218,8 @@ export const v31Strings = {
   // ------------------------------------------------------------- overview
   'story.map.title': { en: 'The story of this PoC', 'pt-BR': 'A história desta PoC' },
   'story.map.subtitle': {
-    en: 'Nine stages, from preparation to next steps. Open any stage, in any order.',
-    'pt-BR': 'Nove etapas, da preparação aos próximos passos. Abra qualquer etapa, em qualquer ordem.',
+    en: 'Preparation, follow-up, the six stages of the Autonomous Value Cycle and its tracks, the result and the next steps. Open any stage, in any order.',
+    'pt-BR': 'Preparação, acompanhamento, as seis etapas do Ciclo de Valor Autônomo e suas trilhas, o resultado e os próximos passos. Abra qualquer etapa, em qualquer ordem.',
   },
   'story.map.pages': { en: '{count} pages', 'pt-BR': '{count} páginas' },
   'story.map.page': { en: '1 page', 'pt-BR': '1 página' },
