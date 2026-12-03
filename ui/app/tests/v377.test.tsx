@@ -163,8 +163,9 @@ describe('AI Observability', () => {
     expect(aiCallTotals(calls)).toEqual({ calls: 4, failed: 1, meanSeconds: 2 });
   });
 
-  it('is an Evidence page, out of executive mode, with no money on it', () => {
-    expect(STORY_STAGES.find((stage) => stage.id === 'evidence')?.routes).toContain('/ai-observability');
+  it('is a page of the value cycle\'s AI track, out of executive mode, with no money on it', () => {
+    // 3.9.1: AI observability runs through every stage of the cycle, so it sits in Tracks.
+    expect(STORY_STAGES.find((stage) => stage.id === 'tracks')?.routes).toContain('/ai-observability');
     expect(EXECUTIVE_HIDDEN_ROUTES.has('/ai-observability')).toBe(true);
     const page = read('pages/AiObservability.tsx');
     expect(page).not.toMatch(/USD|localValue|formatMoney|rateCard/);

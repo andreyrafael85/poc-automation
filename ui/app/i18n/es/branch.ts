@@ -3,7 +3,7 @@ export const es_branch: Readonly<Record<string, string>> = {
   "footer.credit": "{app} - {tagline} · Dynatrace",
   "stage.value.blurb": "Lo que la PoC demostró y los entregables que lo llevan adelante.",
   "stage.recommendations.blurb": "Mejoras, cada una con la medición que la justifica, y el plan de acción 30-60-90.",
-  "story.map.subtitle": "Nueve etapas, de la preparación a los próximos pasos. Abra cualquier etapa, en cualquier orden.",
+  "story.map.subtitle": "Preparación, seguimiento, las seis etapas del Ciclo de Valor Autónomo y sus ejes, el resultado y los próximos pasos. Abra cualquier etapa, en cualquier orden.",
   "help.whatsNew.title": "Novedades de la 3.9",
   "help.whatsNew.intro": "La versión 3.7 hace que la app actúe dentro de la plataforma: su propia acción de workflow lee cada problema en cuanto se abre y entrega al equipo un resumen listo — sobre el aspecto v6 de la 3.6 y el PoC Builder, que crea dashboards, notebooks, un launchpad y SLOs con el clic del SE. Cada cifra mantiene su consulta, y lo que no se leyó nunca aparece como cero. A continuación, las diez últimas versiones, de la más nueva a la más antigua.",
   "stage.manage": "Preparación",

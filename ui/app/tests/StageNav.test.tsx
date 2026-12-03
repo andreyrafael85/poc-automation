@@ -71,7 +71,7 @@ describe('StageNav', () => {
     }
   });
 
-  it('groups the pages into the nine stages, in order, as collapsible groups', () => {
+  it('groups the pages into the stages, in order, as collapsible groups', () => {
     renderNav();
     const nav = screen.getByRole('navigation', { name: 'The story of this PoC' });
     // Next release: the search box is a group too, so count the stage groups by their heading.
@@ -90,7 +90,8 @@ describe('StageNav', () => {
     groups.forEach((group, index) => {
       const header = within(group).getByRole('button');
       expect(header).toHaveAttribute('aria-expanded', 'true');
-      expect(header.textContent ?? '', `stage ${index + 1}`).not.toMatch(/^\d/);
+      // 3.9.1: the stages of the value cycle carry the framework's code ("02 · Cause"), never a menu position.
+      expect(header.textContent ?? '', `stage ${index + 1}`).toMatch(/^(\D|0[0-5] · \D)/);
     });
     expect(within(nav).getByRole('searchbox', { name: 'Search pages' })).toBeInTheDocument();
   });
@@ -104,14 +105,14 @@ describe('StageNav', () => {
 
   it('translates stage names and page names together', async () => {
     renderNav();
-    // Next release: the Coverage stage joined Assessment (its name is the same in both locales), so the check reads Evidence and the Value cycle page.
-    expect(screen.getByText('Evidence')).toBeInTheDocument();
+    // 3.9.1: the menu is the value cycle — the check reads the Context stage (with its code) and the Value cycle page.
+    expect(screen.getByText('01 · Context')).toBeInTheDocument();
     expect(screen.getByText('Value cycle')).toBeInTheDocument();
     expect(screen.getAllByText('Overview').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'to-pt' }));
 
-    expect(await screen.findByText('Evidências')).toBeInTheDocument();
+    expect(await screen.findByText('01 · Contexto')).toBeInTheDocument();
     expect(screen.getByText('Ciclo de valor')).toBeInTheDocument();
     expect(screen.getAllByText('Visão geral').length).toBeGreaterThan(0);
     expect(screen.queryByText('Evidence')).not.toBeInTheDocument();
@@ -168,15 +169,14 @@ describe('StageNav', () => {
     fireEvent.click(screen.getByRole('button', { name: 'to-exec' }));
     await within(nav).findByText('Technical pages are hidden in executive mode.');
     expect(within(nav).queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
-    // Evidence keeps only Cloud in executive mode: one page, so the menu shows that page and no Evidence heading.
+    // Context keeps only Cloud in executive mode: one page, so the menu shows that page and no Context heading.
     expect(within(nav).getByRole('link', { name: 'Cloud' })).toBeInTheDocument();
-    expect(within(nav).queryByText('Evidence')).not.toBeInTheDocument();
+    expect(within(nav).queryByText('01 · Context')).not.toBeInTheDocument();
   });
 });
 
-// The page after Coverage in story order: the first page of the Evidence stage.
-// Next release: the PoC Builder (Evolve) follows the assessment it acts on.
-const NEXT_AFTER_COVERAGE = STORY_STAGES.find((stage) => stage.id === 'evolve')?.routes[0] ?? '';
+// The page after the Value cycle in story order: 3.9.1, the first page of 00 Foundation (Pulse's Capabilities).
+const NEXT_AFTER_COVERAGE = STORY_STAGES.find((stage) => stage.id === 'foundation')?.routes[0] ?? '';
 
 describe('StoryPager', () => {
   it('offers the previous and next page in story order', () => {
@@ -187,9 +187,10 @@ describe('StoryPager', () => {
     // 3.7.9: the Coverage stage holds Coverage and Platform adoption. Next release: Platform adoption left (Pulse's).
     // Next release: Pulse Assessment's stage comes between the timeline and Coverage.
     // Evolution stays under Assessment, so Coverage follows it.
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/pulse/compare', NEXT_AFTER_COVERAGE]);
+    // 3.9.1: the Value cycle closes Follow-up (after the timeline) and opens the value cycle's stages.
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/timeline', NEXT_AFTER_COVERAGE]);
     expect(sectionFor('/assessment')).toBeUndefined();
-    expect(links[0]).toHaveTextContent(`Previous: ${sectionFor('/pulse/compare')?.label ?? ''}`);
+    expect(links[0]).toHaveTextContent(`Previous: ${sectionFor('/timeline')?.label ?? ''}`);
     expect(links[1]).toHaveTextContent(`Next: ${sectionFor(NEXT_AFTER_COVERAGE)?.label ?? ''}`);
   });
 

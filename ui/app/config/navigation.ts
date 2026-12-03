@@ -79,24 +79,20 @@ export const NAVIGATION: readonly NavigationSection[] = [
  */
 
 export type StoryStageId =
-  | 'context'
-  | 'objectives'
-  // Next release: Pulse Assessment, a stage of its own after the PoC objectives.
-  | 'assessment'
-  | 'coverage'
-  | 'evidence'
-  | 'value'
-  // 3.6.6: the SE's and the partner's own work — Settings and the PoC builder — closes the menu.
+  // 3.9.1 (the owner: "segue nosso framework de implementação?" … "seguir com a proposta"): the menu is the Autonomous
+  // Value Cycle (features/valueCycle/framework.ts) — Preparation and Follow-up around the six stages, the tracks, then the
+  // result and the next steps.
   | 'manage'
-  | 'recommendations'
-  | 'next'
-  // Next release (request: "analise o menu… imagine que você é um parceiro e vai começar a executar uma PoC"):
-  // the proof the platform reasons and acts, and the result of the PoC, as stages of their own.
-  | 'intelligence'
+  | 'follow'
+  | 'foundation'
+  | 'cvaContext'
+  | 'cause'
+  | 'impact'
+  | 'action'
+  | 'prevention'
+  | 'tracks'
   | 'result'
-  // Next release: getting the data in, and evolving the platform from the assessment (the PoC Builder).
-  | 'data'
-  | 'evolve';
+  | 'next';
 
 export interface StoryStage {
   id: StoryStageId;
@@ -104,62 +100,46 @@ export interface StoryStage {
   blurbKey: StringKey;
   /** Routes of this stage, in reading order. */
   routes: readonly string[];
+  /** 3.9.1: a one-page stage of the value cycle keeps its stage name in the menu ("04 · Action · Automation"). */
+  showStage?: boolean;
   /** Optional sub-headings inside the stage (each route of `routes` in exactly one group, same order). */
   groups?: readonly { labelKey: StringKey; routes: readonly string[] }[];
 }
 
+/**
+ * 3.9.1: the code of each stage of the Autonomous Value Cycle, as the framework numbers them (00 Foundation → 05
+ * Prevention). The menu and the PoC Builder print it beside the name; the page crumb keeps the menu position instead.
+ */
+export const CYCLE_CODE: Partial<Record<StoryStageId, string>> = {
+  foundation: '00',
+  cvaContext: '01',
+  cause: '02',
+  impact: '03',
+  action: '04',
+  prevention: '05',
+};
+
 export const STORY_STAGES: readonly StoryStage[] = [
-  // Next release (request: "analise o menu do PoC Automation… imagine que você é um parceiro e vai começar a executar uma
-  // PoC"; approved: "sim"). The menu follows the order a partner works in — prepare, read Day 0, gather the evidence the
-  // platform collects, prove it reasons and acts, show the result, recommend, size what comes next — while executive
-  // mode still tells the customer the story: the first and last stages leave it on their own.
-  // History: 3.6.6 put Settings and the builder in a stage of their own at the end; 3.7.9 (the owner) made nine stages.
-  // Next release (the owner: Settings, then "Traga seus dados", then the assessment of the platform's autonomy, then the
-  // PoC Builder proposing how to evolve from it; approved: "sim"). The data comes in before anything is measured, and the
-  // builder follows the assessment it acts on. Context and the objectives follow, then the evidence, unchanged.
-  { id: 'manage', labelKey: 'stage.manage', blurbKey: 'stage.manage.blurb', routes: ['/settings'] },
-  { id: 'data', labelKey: 'stage.data', blurbKey: 'stage.data.blurb', routes: ['/data'] },
-  // Pulse Assessment — every Pulse page stays under Assessment, Evolution included (request: "Evolution não pode sair
-  // debaixo de Assessment") — and the Value cycle. The Pulse guide (/pulse/guide) opens from the header's Help menu.
-  { id: 'assessment', labelKey: 'stage.assessment', blurbKey: 'stage.assessment.blurb', routes: ['/pulse', '/pulse/summary', '/pulse/compare', '/coverage'] },
-  { id: 'evolve', labelKey: 'stage.evolve', blurbKey: 'stage.evolve.blurb', routes: ['/builder'] },
-  { id: 'context', labelKey: 'stage.context', blurbKey: 'stage.context.blurb', routes: ['/'] },
-  { id: 'objectives', labelKey: 'stage.objectives', blurbKey: 'stage.objectives.blurb', routes: ['/timeline'] },
+  // 3.9.1 (the owner, on the proposal image: "seguir com a proposta"): the same pages, grouped by the Autonomous Value
+  // Cycle. The SE's own work first (it leaves executive mode), then where the PoC is, then the six stages of the
+  // framework, each with the pages that prove it, the AI and security tracks that cross them, the result and the
+  // commercial next steps. History: 3.7.9 nine stages; 3.8.1 seven; 3.9.0 the partner's working order.
+  { id: 'manage', labelKey: 'stage.manage', blurbKey: 'stage.manage.blurb', routes: ['/settings', '/data', '/builder'] },
+  { id: 'follow', labelKey: 'stage.follow', blurbKey: 'stage.follow.blurb', routes: ['/', '/timeline', '/coverage'] },
+  { id: 'foundation', labelKey: 'stage.cva.foundation', blurbKey: 'cva.foundation.objective', routes: ['/pulse', '/pulse/summary', '/pulse/compare'] },
   {
-    id: 'evidence',
-    labelKey: 'stage.evidence',
-    blurbKey: 'stage.evidence.blurb',
-    // The order a deployment is checked: the platform first, then the applications on it and their security.
-    routes: [
-      '/infrastructure',
-      '/kubernetes',
-      '/cloud',
-      '/topology',
-      '/technologies',
-      '/services',
-      '/logs',
-      '/experience',
-      '/business',
-      '/ai-observability',
-      '/security',
-    ],
-    groups: [
-      { labelKey: 'stage.evidence.group.platform', routes: ['/infrastructure', '/kubernetes', '/cloud', '/topology', '/technologies'] },
-      // Security sits with the applications it protects: a one-page "Security" heading above "Security" read twice.
-      { labelKey: 'stage.evidence.group.applications', routes: ['/services', '/logs', '/experience', '/business', '/ai-observability', '/security'] },
-    ],
+    id: 'cvaContext',
+    labelKey: 'stage.cva.context',
+    blurbKey: 'cva.context.objective',
+    routes: ['/infrastructure', '/kubernetes', '/cloud', '/topology', '/technologies', '/services', '/logs'],
   },
-  // What Dynatrace found on its own, the root cause, and what was automated: the proof once the data is in.
-  { id: 'intelligence', labelKey: 'stage.intelligence', blurbKey: 'stage.intelligence.blurb', routes: ['/problems', '/rca', '/automation'] },
-  // The closing conversation: the headline for the sponsors and the value. The SE Report closes it: the owner keeps it
-  // in front of an executive audience (tests/engine.test.ts).
+  { id: 'cause', labelKey: 'stage.cva.cause', blurbKey: 'cva.cause.objective', routes: ['/problems', '/rca'] },
+  { id: 'impact', labelKey: 'stage.cva.impact', blurbKey: 'cva.impact.objective', routes: ['/experience', '/business'] },
+  { id: 'action', labelKey: 'stage.cva.action', blurbKey: 'cva.action.objective', routes: ['/automation'], showStage: true },
+  { id: 'prevention', labelKey: 'stage.cva.prevention', blurbKey: 'cva.prevention.objective', routes: ['/opportunities'], showStage: true },
+  { id: 'tracks', labelKey: 'stage.tracks', blurbKey: 'stage.tracks.blurb', routes: ['/ai-observability', '/security'] },
+  // The closing conversation: the headline for the sponsors and the value. The SE Report closes it (tests/engine.test.ts).
   { id: 'result', labelKey: 'stage.result', blurbKey: 'stage.result.blurb', routes: ['/executive', '/value', '/report'] },
-  {
-    id: 'recommendations',
-    labelKey: 'stage.recommendations',
-    blurbKey: 'stage.recommendations.blurb',
-    routes: ['/opportunities'],
-  },
   // The SE's and the partner's commercial material: sizing, consumption, the overlap with other tools.
   { id: 'next', labelKey: 'stage.next', blurbKey: 'stage.next.blurb', routes: ['/licensing', '/consumption', '/competitor'] },
 ];

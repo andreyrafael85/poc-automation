@@ -375,7 +375,8 @@ describe('story navigation', () => {
     // carries only its identity, its words and its pages.
     for (const stage of STORY_STAGES) {
       // Next release: a stage may carry sub-headings (Evidence: Platform, Applications, Security) — words, not hues.
-      expect(Object.keys(stage).filter((key) => key !== 'groups').sort(), stage.id).toEqual(['blurbKey', 'id', 'labelKey', 'routes']);
+      // 3.9.1: `showStage` keeps a one-page stage's name in the menu — words, not hues.
+      expect(Object.keys(stage).filter((key) => key !== 'groups' && key !== 'showStage').sort(), stage.id).toEqual(['blurbKey', 'id', 'labelKey', 'routes']);
       if (stage.groups) expect(stage.groups.flatMap((group) => group.routes), stage.id).toEqual([...stage.routes]);
     }
   });

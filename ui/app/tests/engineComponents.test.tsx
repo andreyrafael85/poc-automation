@@ -363,8 +363,8 @@ describe('SectionIntro', () => {
       '/coverage',
     );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    // Next release: /coverage (the Value cycle) sits in stage 3, Assessment, of nine.
-    expect(screen.getByText('Stage 3 of 11 · Assessment')).toBeInTheDocument();
+    // 3.9.1: /coverage (the Value cycle) closes stage 2, Follow-up, of eleven.
+    expect(screen.getByText('Stage 2 of 11 · Follow-up')).toBeInTheDocument();
   });
 
   it('has no crumb on a route outside the story', () => {
@@ -418,8 +418,8 @@ describe('SectionIntro', () => {
       '/coverage',
     );
     fireEvent.click(screen.getByRole('button', { name: 'pt' }));
-    // Next release: /coverage sits in stage 3, Assessment (same word in pt-BR), of nine.
-    expect(await screen.findByText('Etapa 3 de 11 · Assessment')).toBeInTheDocument();
+    // 3.9.1: /coverage sits in stage 2, Follow-up (Acompanhar in pt-BR), of eleven.
+    expect(await screen.findByText('Etapa 2 de 11 · Acompanhar')).toBeInTheDocument();
   });
 });
 

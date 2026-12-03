@@ -22,6 +22,17 @@
   dashboards (`/builder?kit=<feature>` opens a feature's page).
 - 0 vulnerabilities; the SDKs of 3.9.0 (Strato 3.19, react-router 7, client-document `makePublic` / `makePrivate`).
 
+**The menu is the Autonomous Value Cycle**
+
+- The pages are grouped by the stages of the implementation framework (`features/valueCycle/framework.ts`):
+  Preparation (Settings, Bring your data, PoC Builder) and Follow-up (Overview, PoC timeline, Value cycle), then
+  00 Foundation (Pulse's assessment), 01 Context, 02 Cause, 03 Impact, 04 Action, 05 Prevention, the AI and security
+  tracks, the result and the next steps. No page, query or export changed; only the grouping and the order.
+- The menu titles the six stages "Autonomous Value Cycle" and prints each stage's code; a one-page stage keeps its name
+  ("04 · Action · Automation"), and the page crumb reads the same. Each PoC Builder card shows the stage its kit
+  carries out. Each group's pages hang from a guide line, as in the platform's Kubernetes explorer.
+- A new app icon (`icon.svg`): the value cycle around a check.
+
 **Fixed in the functional review (harness on every route, then live on a lab tenant)**
 
 - Percentages on screen are cut, never rounded up — gauges, rings, donuts, ratios, the Overview, Executive summary,

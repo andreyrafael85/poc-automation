@@ -56,7 +56,9 @@ export const StageCrumb = () => {
   // A stage with one page is that page in the menu (the owner: "categoria é apenas para mais de 1 página"), so the
   // crumb names it the same way: "Stage 1 of 11 · Settings", never a stage name the menu no longer shows.
   const only = located.stage.routes.length === 1 ? sectionFor(located.stage.routes[0] ?? '') : undefined;
-  const name = only !== undefined ? t(only.labelKey) : t(located.stage.labelKey);
+  // 3.9.1: a one-page stage of the value cycle keeps its stage name, as the menu does ("Action · Automation").
+  const name =
+    only === undefined ? t(located.stage.labelKey) : located.stage.showStage === true ? `${t(located.stage.labelKey)} · ${t(only.labelKey)}` : t(only.labelKey);
 
   return (
     <div className="pvs-frame__crumb">

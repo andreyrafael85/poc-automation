@@ -42,6 +42,7 @@ import { Bar, Crumbs, PillNav, type Crumb, type PillItem } from '../features/v9/
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { CUT_SLO_ID } from '../models/pocPlan';
+import { CYCLE_CODE, STORY_STAGES, type StoryStageId } from '../config/navigation';
 import { useFieldTarget } from '../utils/fieldTarget';
 import '../features/v7/v7.css';
 import '../features/v8/v8.css';
@@ -488,11 +489,37 @@ const HomeKpis = (props: {
 };
 
 /** v9: one kit as a card — its icon, what it is for, its state and the button to its own page. */
+/**
+ * 3.9.1 (the owner: "deixar claro o framework no app"): the stage of the Autonomous Value Cycle each feature's kits carry
+ * out (features/valueCycle/framework.ts — the same mapping as its steps' `builder` field); the inventory has none.
+ */
+const CYCLE_STAGE_OF: Partial<Record<Feature, StoryStageId>> = {
+  documents: 'foundation',
+  dashboards: 'cvaContext',
+  openpipeline: 'cvaContext',
+  anomaly: 'cause',
+  synthetic: 'impact',
+  workflows: 'action',
+  slos: 'prevention',
+  guardian: 'prevention',
+};
+
+/** "02 · Cause": the code and the name the menu gives the stage (config/navigation.ts, one source). */
+const useCycleChip = () => {
+  const { t } = useTranslation();
+  return (feature: Feature): string | null => {
+    const id = CYCLE_STAGE_OF[feature];
+    const stage = id === undefined ? undefined : STORY_STAGES.find((item) => item.id === id);
+    return id === undefined || stage === undefined ? null : `${CYCLE_CODE[id] ?? ''} · ${t(stage.labelKey)}`;
+  };
+};
+
 const KitCardView = ({ card, isNext, onHome, onOpen }: { card: KitCard; isNext: boolean; onHome: boolean; onOpen: () => void }) => {
   const { t } = useTranslation();
   const Icon = FEATURE_ICON[card.feature];
   const needs = card.prereqs.some((pre) => pre.tone === 'warn');
   const id = card.key.startsWith('dash-') ? card.key.slice(5) : card.key;
+  const cycle = useCycleChip()(card.feature);
   return (
     <li data-testid={onHome ? `builder-path-${id}` : `builder-kit-${id}`}>
       <div className="pvs-v9-card" data-feature={card.feature} data-created={card.done ? 'true' : 'false'} data-next={isNext ? 'true' : undefined}>
@@ -504,6 +531,11 @@ const KitCardView = ({ card, isNext, onHome, onOpen }: { card: KitCard; isNext: 
         </div>
         <span className="pvs-v9-card__why">{card.why}</span>
         <span className="pvs-v9-card__meta">
+          {cycle !== null && (
+            <span className="pvs-v7-chip" data-tone="cycle" title={t('builder.cva.label')} data-testid={`builder-cycle-${id}`}>
+              {cycle}
+            </span>
+          )}
           <span>{card.product}</span>
           {card.done ? (
             <span className="pvs-v7-chip" data-tone="ok">

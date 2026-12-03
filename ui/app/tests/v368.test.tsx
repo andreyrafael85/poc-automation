@@ -24,9 +24,8 @@ describe('executive mode', () => {
     const manage = STORY_STAGES.find((stage) => stage.id === 'manage');
     const audience = { executiveMode: true, commercialVisible: true, restricted: false };
     expect(manage?.routes.filter((route) => isRouteVisible(route, audience))).toEqual([]);
-    // Outside executive mode the SE still finds both pages.
-    expect(manage?.routes.filter((route) => isRouteVisible(route, { ...audience, executiveMode: false }))).toEqual(['/settings']);
-    // Next release: Bring your data and the PoC Builder, their own stages now, leave executive mode too.
+    // Outside executive mode the SE still finds the stage's three pages (3.9.1: Settings, Bring your data, the PoC Builder).
+    expect(manage?.routes.filter((route) => isRouteVisible(route, { ...audience, executiveMode: false }))).toEqual(['/settings', '/data', '/builder']);
     for (const route of ['/data', '/builder']) expect(isRouteVisible(route, audience), route).toBe(false);
   });
 });

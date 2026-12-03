@@ -40,13 +40,13 @@ const words = (logo?: { src: string; alt: string }): DashboardWords => ({
 });
 
 describe('the menu', () => {
-  it('opens with Preparation (Settings), then Bring your data, the Assessment and the PoC Builder', () => {
-    // Next release (menu in the order a partner runs the PoC): the first thing a partner does opens the menu.
+  it('opens with Preparation (Settings, Bring your data, the PoC Builder), then Follow-up and the value cycle', () => {
+    // The first thing a partner does opens the menu. 3.9.1 (the menu is the Autonomous Value Cycle): the SE's own work
+    // is one stage, then where the PoC is, then 00 Foundation (Pulse's assessment).
     const first = STORY_STAGES[0];
     expect(first?.id).toBe('manage');
-    // Next release (the owner: Settings, Bring your data, the assessment, then the PoC Builder evolving from it).
-    expect(first?.routes).toEqual(['/settings']);
-    expect(STORY_STAGES.slice(1, 5).map((stage) => stage.routes[0])).toEqual(['/data', '/pulse', '/builder', '/']);
+    expect(first?.routes).toEqual(['/settings', '/data', '/builder']);
+    expect(STORY_STAGES.slice(1, 3).map((stage) => stage.routes[0])).toEqual(['/', '/pulse']);
     expect(stageOf('/settings')?.position).toBe(1);
     expect(entryFor('stage.manage')['pt-BR']).toBe('Preparação');
     expect(entryFor('stage.manage').en).toBe('Preparation');
