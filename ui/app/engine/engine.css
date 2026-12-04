@@ -806,13 +806,6 @@ button[data-dt-component='InformationOverlay']:focus-visible {
   outline: none;
 }
 
-.pvs-brand-dot {
-  display: inline-block;
-  width: var(--dt-spacings-size-8);
-  height: var(--dt-spacings-size-8);
-  border-radius: 50%;
-}
-
 /* ───────────────────────── engagement banner ───────────────────────── */
 
 /* An explicit height (not just max-*) so the logo also renders in the printed PDF,

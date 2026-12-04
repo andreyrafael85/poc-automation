@@ -414,6 +414,61 @@
   border-top: 1px solid var(--dt-colors-border-neutral-default);
 }
 
+/* ---- 3.9.5 (proposal v10, item 3): a kit in a large window over its feature's page ---- */
+.pvs-v9-mhead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.pvs-v9-mhead__crumb {
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-v9-mhead__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pvs-v9-mhead__name h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pvs-v9-page--modal {
+  padding: 4px 0 8px;
+}
+.pvs-v9-page--modal .pvs-v9-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pvs-v9-mfoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.pvs-v9-mfoot__grow {
+  flex: 1 1 auto;
+}
+@media (max-width: 760px) {
+  /* On a phone the window takes the whole screen. */
+  .pvs-v9-kitmodal.pvs-v9-kitmodal {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .pvs-v9-mfoot__grow {
+    display: none;
+  }
+}
+
 /* ---- Settings: the step cards of the overview ---- */
 .pvs-v9-steps {
   display: grid;

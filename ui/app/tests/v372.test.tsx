@@ -67,15 +67,16 @@ describe('the layout of the owner’s resize, for every dashboard', () => {
     const doc = buildDashboard(SPECIALTY_BLUEPRINTS.sre, words());
     expect(doc.layouts['0']).toEqual({ x: 0, y: 0, w: 24, h: 3 });
     expect(layoutOf(doc, 'sre.successPct')).toMatchObject({ x: 0, w: 6, h: 2 });
-    expect(layoutOf(doc, 'serviceHealth')).toMatchObject({ x: 0, w: 12, h: 3 });
-    expect(layoutOf(doc, 'p50')).toMatchObject({ x: 12, w: 4, h: 3 });
-    expect(layoutOf(doc, 'p99')).toMatchObject({ x: 20, w: 4, h: 3 });
+    // 3.9.5: his second resize (2026-12-03) — the honeycomb 12 × 2 beside its figures at 4 × 2; every pair 12 × 5.
+    expect(layoutOf(doc, 'serviceHealth')).toMatchObject({ x: 0, w: 12, h: 2 });
+    expect(layoutOf(doc, 'p50')).toMatchObject({ x: 12, w: 4, h: 2 });
+    expect(layoutOf(doc, 'p99')).toMatchObject({ x: 20, w: 4, h: 2 });
     expect(layoutOf(doc, 'sre.recurringPatterns')).toMatchObject({ x: 0, w: 8, h: 2 });
-    expect(layoutOf(doc, 'problemMix')).toMatchObject({ x: 0, w: 12, h: 6 });
-    expect(layoutOf(doc, 'mttx')).toMatchObject({ x: 12, w: 12, h: 6 });
+    expect(layoutOf(doc, 'problemMix')).toMatchObject({ x: 0, w: 12, h: 5 });
+    expect(layoutOf(doc, 'mttx')).toMatchObject({ x: 12, w: 12, h: 5 });
     expect(layoutOf(doc, 'sre.recurring')).toMatchObject({ x: 0, w: 24, h: 6 });
-    expect(layoutOf(doc, 'svcRanking')).toMatchObject({ x: 0, w: 12, h: 6 });
-    expect(layoutOf(doc, 'sre.calls')).toMatchObject({ x: 12, w: 12, h: 6 });
+    expect(layoutOf(doc, 'svcRanking')).toMatchObject({ x: 0, w: 12, h: 5 });
+    expect(layoutOf(doc, 'sre.calls')).toMatchObject({ x: 12, w: 12, h: 5 });
     expect(layoutOf(doc, 'processCpu')).toMatchObject({ x: 0, w: 24, h: 5 });
     expect(layoutOf(doc, 'sre.rootCausePct')).toBeUndefined();
   });
@@ -98,8 +99,8 @@ describe('the layout of the owner’s resize, for every dashboard', () => {
     expect(rowWidths(6).every((width) => width === 4)).toBe(true);
     const placed = arrangeSection([{ visualization: 'lineChart' as const }, { visualization: 'table' as const }, { visualization: 'lineChart' as const }]);
     expect(placed.map((tile) => [tile.x, tile.w, tile.h])).toEqual([
-      [0, 12, 6],
-      [12, 12, 6],
+      [0, 12, 5],
+      [12, 12, 5],
       [0, 24, 5],
     ]);
   });
@@ -209,5 +210,15 @@ describe('What’s new', () => {
     expect(WHATS_NEW).not.toContainEqual({ key: 'help.whatsNew.i114', published: '2026-11-23' });
     expect(WHATS_NEW.length).toBe(10);
     expect(entryFor('help.whatsNew.i114').en.startsWith('3.7.2 — ')).toBe(true);
+  });
+});
+
+describe('3.9.5 — the owner\'s second resize on the lab (2026-12-03)', () => {
+  it('opens a section with a lone honeycomb across the page, the tiles under it at 12 × 5, the chart first', () => {
+    const doc = buildDashboard(SPECIALTY_BLUEPRINTS.infra, words());
+    expect(layoutOf(doc, 'hostHealth')).toMatchObject({ x: 0, w: 24, h: 3 });
+    const comb = layoutOf(doc, 'hostHealth')!;
+    expect(layoutOf(doc, 'monitoringTypes')).toMatchObject({ x: 0, y: comb.y + 3, w: 12, h: 5 });
+    expect(layoutOf(doc, 'hostInventory')).toMatchObject({ x: 12, y: comb.y + 3, w: 12, h: 5 });
   });
 });

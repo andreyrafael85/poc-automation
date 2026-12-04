@@ -102,6 +102,8 @@ export interface PrintDeckShot {
   headline: string;
   what: string;
   why: string;
+  /** 3.9.5: why the screen matters to the business, one sentence (`prt.biz.<kind>`), translated. */
+  matters?: string;
   print: {
     /** Baked: masks burned in, never the master. */
     image: PrintImage;
@@ -395,6 +397,13 @@ function printSlideFor(entry: PlannedShot, print: ShotPrint, profile: DeckProfil
   // The legend has six rows (four with the lupa): the unnumbered notes take the rows the pins left.
   const notes = (print.notes ?? []).slice(0, Math.max(0, max - legend.length)).map((line) => printText(line, PRINT_BUDGET.pinLabel, profile));
   const title = printText(shot.title, PRINT_BUDGET.title, profile);
+  // 3.9.5: the business sentence, whole, where the legend leaves room for it; never cut.
+  const room = printLayout({ pins: legend.length + notes.length, zoom: zoomOn }).matters;
+  const sentence = shot.matters === undefined ? '' : printText(shot.matters, PRINT_BUDGET.matters, profile);
+  const matters =
+    room !== null && sentence !== '' && !sentence.endsWith('…') && fitToLines(sentence, room.text.w, PRINT_TYPE.matters, room.lines) === sentence
+      ? { label: labels.mattersLabel, text: sentence }
+      : null;
   return {
     kind: 'print',
     id: shot.slot.id,
@@ -413,6 +422,7 @@ function printSlideFor(entry: PlannedShot, print: ShotPrint, profile: DeckProfil
     alt: printText(print.alt, PRINT_BUDGET.alt, profile),
     zoom: zoomOn && focus !== null ? { label: labels.zoomLabel, focus } : null,
     caption: unapprovedCaption(printText(print.caption, PRINT_BUDGET.caption, profile), profile === 'se' && !print.approved ? labels.notApproved : undefined),
+    ...(matters === null ? {} : { matters }),
   };
 }
 

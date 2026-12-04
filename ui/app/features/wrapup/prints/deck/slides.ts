@@ -76,6 +76,11 @@ export interface PrintSlide {
   alt: string;
   zoom: { label: string; focus: FocusFraction } | null;
   caption: string;
+  /**
+   * 3.9.5 (proposal v10, D6): "Why it matters" — a business sentence for the screen, beside the technical reading. Whole
+   * or absent: it is drawn only where the legend leaves room for all of it (`printLayout`).
+   */
+  matters?: { label: string; text: string };
 }
 
 /** The analytic reading of a print: KPIs with their source, one chart, the DQL that ran, findings. */

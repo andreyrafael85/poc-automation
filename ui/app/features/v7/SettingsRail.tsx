@@ -266,7 +266,12 @@ export const CustomerPreview = ({ name, engagement, scope, logo, brandTone, star
           <Text className="pvs-caption">{t('settings.brand.preview')}</Text>
         </div>
         <div className="pvs-v7-preview__body">
-          <span className="pvs-v7-preview__name" style={{ ['--pvs-brand' as string]: BRAND_COLOR[brandTone] }}>
+          {/* 3.9.5 (proposal v10, item 1): "No colour" shows no accent — the stored 'default' paints nothing. */}
+          <span
+            className="pvs-v7-preview__name"
+            data-tone={brandTone}
+            style={brandTone === 'default' ? undefined : { ['--pvs-brand' as string]: BRAND_COLOR[brandTone] }}
+          >
             {name.trim() === '' ? t('settings.brand.placeholder') : name}
           </span>
           {engagement.trim() !== '' && <Text className="pvs-caption">{engagement}</Text>}

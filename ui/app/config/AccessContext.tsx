@@ -66,6 +66,11 @@ export interface AccessValue {
    * customer; a `CommercialScope` (executive mode, the export profile) can only take it away.
    */
   commercialVisible: boolean;
+  /**
+   * 3.9.5 (the owner, 2026-12-04): money — the public rate card, Licensing's cost projection and the app's consumption, the
+   * SE export profile — is for Dynatrace SEs only (`@dynatrace.com`), never a partner; a `CommercialScope` narrows it too.
+   */
+  pricesVisible: boolean;
   // ---- the partner login
   unlock: (password: string) => Promise<UnlockResult>;
   lock: () => Promise<void>;
@@ -110,6 +115,7 @@ const CLOSED: AccessValue = {
   enterRestrictedView: () => undefined,
   leaveRestrictedView: () => undefined,
   commercialVisible: false,
+  pricesVisible: false,
   unlock: () => Promise.resolve('ok'),
   lock: () => Promise.resolve(),
   attemptsLeft: 5,
@@ -401,6 +407,7 @@ export const AccessProvider = ({
       enterRestrictedView: () => setRestrictedView(true),
       leaveRestrictedView: () => setRestrictedView(false),
       commercialVisible: canWork,
+      pricesVisible: canWork && level === 'se',
       unlock,
       lock,
       attemptsLeft: attemptsLeft(attempts),
@@ -450,7 +457,7 @@ export function useAccess(): AccessValue {
  * It grants exactly what an SE has, and nothing a provider could not grant.
  */
 export const OpenAccess = ({ children }: { children: React.ReactNode }) => {
-  const value = useMemo<AccessValue>(() => ({ ...CLOSED, level: 'se', canWork: true, canManageAccess: true, commercialVisible: true }), []);
+  const value = useMemo<AccessValue>(() => ({ ...CLOSED, level: 'se', canWork: true, canManageAccess: true, commercialVisible: true, pricesVisible: true }), []);
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 };
 
@@ -462,6 +469,6 @@ export const OpenAccess = ({ children }: { children: React.ReactNode }) => {
  */
 export const CommercialScope = ({ allow, children }: { allow: boolean; children: React.ReactNode }) => {
   const parent = useAccess();
-  const value = useMemo<AccessValue>(() => ({ ...parent, commercialVisible: parent.commercialVisible && allow }), [parent, allow]);
+  const value = useMemo<AccessValue>(() => ({ ...parent, commercialVisible: parent.commercialVisible && allow, pricesVisible: parent.pricesVisible && allow }), [parent, allow]);
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 };

@@ -407,11 +407,13 @@ describe('the detailed "Value of the PoC" dashboard', () => {
     expect(header?.type === 'markdown' ? header.content : '').toContain('Acme \\| Inc\\.');
   });
 
-  it('colours its single values with the platform status colours, the strictest rule first', () => {
-    expect(colourRules({ field: 'active', better: 'lower', good: 1, bad: 10 }).map((rule) => [rule.value, rule.customColor.Default])).toEqual([
-      [10, 'var(--dt-colors-charts-status-critical-default)'],
-      [1, 'var(--dt-colors-charts-status-warning-default)'],
-      [0, 'var(--dt-colors-charts-status-ideal-default)'],
+  // 3.9.5: in rising order — the Dashboards app applies the last rule that matches (the strictest-first order of 3.2.6 drew a
+  // figure past its line in the ideal tone).
+  it('colours its single values with the platform status colours, in rising order (the last match wins)', () => {
+    expect(colourRules({ field: 'active', better: 'lower', good: 1, bad: 10 }).map((rule) => [rule.value, rule.color])).toEqual([
+      [null, expect.stringMatching(/^var\(--dt-colors-charts-status-ideal-default, #/)],
+      [1, expect.stringMatching(/^var\(--dt-colors-charts-status-warning-default, #/)],
+      [10, expect.stringMatching(/^var\(--dt-colors-charts-status-critical-default, #/)],
     ]);
     expect(colourRules({ field: 'x', better: 'none' })).toEqual([]);
     const doc = buildPocDashboard({ ...words, evidence: new Set(['experience', 'security', 'automation']) });

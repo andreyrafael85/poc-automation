@@ -21,7 +21,7 @@ import {
   SyntheticMonitoringSignetIcon,
   AutomationsSignetIcon,
 } from '@dynatrace/strato-icons';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { SectionIntro } from '../components/SectionIntro';
 import { useAccess } from '../config/AccessContext';
@@ -34,6 +34,7 @@ import { CapacityKit } from '../features/builder/CapacityKit';
 import { GuardianKit } from '../features/builder/GuardianKit';
 import { TokenKit } from '../features/builder/TokenKit';
 import { CleanupPanel, createdItems, MonitorKit, SloKit, WeeklyKit, WorkflowKit, type CreatedItem } from '../features/builder/PocAutomationKits';
+import { SreAgentKit } from '../features/builder/SreAgentKit';
 import { AnomalyKit, OpenPipelineKit } from '../features/builder/PocSettingsKits';
 import { listSlos, wholeSloIds } from '../features/builder/pocAutomation';
 import { PocDocumentKit } from '../features/builder/PocDocumentKit';
@@ -124,12 +125,13 @@ export const PocBuilder = () => {
   const [logoSrc, setLogoSrc] = useState<string | null>(null);
   // 3.8.7 (v9): the page the pill menu shows — the overview, a feature, or one kit on a page of its own.
   // 3.9.1: `?kit=<feature>` opens that feature's page (the setup guide's "Fill in · A dashboard" lands on the dashboards).
-  const [page, setPage] = useState<Page>(() => {
-    const asked = new URLSearchParams(window.location.search).get('kit') ?? '';
-    return (FEATURES as readonly string[]).includes(asked) ? (asked as Feature) : 'home';
-  });
+  // 3.9.5 (proposal v10, item 3): `?kit=<feature>&item=<kit>` also opens that kit's window over its feature's page.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [asked] = useState(() => kitFromSearch(location.search === '' ? window.location.search : location.search));
+  const [page, setPage] = useState<Page>(asked.page);
   useFieldTarget();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(asked.open);
   const [view, setView] = useState<View>('cards');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<StateFilter>('all');
@@ -170,7 +172,8 @@ export const PocBuilder = () => {
       return;
     }
     top.current?.scrollIntoView?.({ block: 'start' });
-  }, [page, open]);
+    // 3.9.5: a kit opens in a window over its feature's page, so opening or closing it keeps the page where it was.
+  }, [page]);
 
   const customer = parameters.customerName.trim();
   const logo = includeLogo && logoSrc !== null ? { src: logoSrc, alt: customer === '' ? t('builder.logo.alt') : customer } : undefined;
@@ -207,6 +210,8 @@ export const PocBuilder = () => {
       { key: 'guardians', feature: 'guardian', title: t('v7.kit.guardians.title'), product: t('v7.product.guardians'), why: t('v7.kit.guardians.why'), done: (pocPlan.guardians ?? []).length > 0, doneLabel: created((pocPlan.guardians ?? []).length), prereqs: [{ tone: (pocPlan.slos ?? []).length > 0 ? 'ok' : 'info', label: t('v7.pre.slos') }], cost: t('v7.cost.guardians'), render: () => <GuardianKit /> },
       { key: 'detectors', feature: 'anomaly', title: t('v7.kit.detectors.title'), product: t('v7.product.detectors'), why: t('v7.kit.detectors.why'), done: (pocPlan.detectors ?? []).length > 0, doneLabel: created((pocPlan.detectors ?? []).length), prereqs: [{ tone: actor ? 'ok' : 'warn', label: t('v7.pre.actor') }], cost: t('v7.cost.metrics'), render: () => <AnomalyKit /> },
       { key: 'triage', feature: 'workflows', title: t('v7.kit.triage.title'), product: t('v7.product.triage'), why: t('v7.kit.triage.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.triage'), render: () => <WorkflowKit /> },
+      // 3.9.5 (proposal v10, item 5): the SRE Agent — Dynatrace Intelligence's incident agent on every analysed problem.
+      { key: 'sre', feature: 'workflows', title: t('sre.kit.title'), product: t('sre.kit.product'), why: t('sre.kit.why'), done: false, doneLabel: '', prereqs: [{ tone: 'info', label: t('sre.pre.agentic') }], cost: t('sre.kit.cost'), render: () => <SreAgentKit /> },
       { key: 'weekly', feature: 'workflows', title: t('v7.kit.weekly.title'), product: t('v7.product.weekly'), why: t('v7.kit.weekly.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.weekly'), render: () => <WeeklyKit /> },
       { key: 'capacity', feature: 'workflows', title: t('v7.kit.capacity.title'), product: t('v7.product.capacity'), why: t('v7.kit.capacity.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.metrics'), render: () => <CapacityKit /> },
       { key: 'tokens', feature: 'workflows', title: t('v7.kit.tokens.title'), product: t('v7.product.tokens'), why: t('v7.kit.tokens.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.none'), render: () => <TokenKit /> },
@@ -219,7 +224,16 @@ export const PocBuilder = () => {
   const register = createdItems(pocPlan, documentLink);
   const done = cards.filter((card) => card.done).length;
   const tracked = cards.filter((card) => card.doneLabel !== '').length;
-  const openCard = open === null ? null : cards.find((card) => card.key === open) ?? null;
+  const openCard = open === null ? null : cards.find((card) => card.key === open && card.feature === page) ?? null;
+  const ownCards = openCard === null ? [] : cards.filter((card) => card.feature === openCard.feature);
+  const openIndex = openCard === null ? -1 : ownCards.indexOf(openCard);
+
+  // 3.9.5: the address follows the page and the open kit (replaced, never pushed), so a reload opens the same window.
+  const openKey = openCard?.key ?? null;
+  useEffect(() => {
+    const search = searchFor(location.search, page, openKey);
+    if (search !== location.search) void navigate({ pathname: location.pathname, search, hash: location.hash }, { replace: true });
+  }, [page, openKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const path = PATH.flatMap((key) => {
     const card = cards.find((item) => item.key === key);
     return card === undefined || card.done ? [] : [card];
@@ -262,9 +276,8 @@ export const PocBuilder = () => {
     })),
   ];
 
-  const crumbs: Crumb[] = [{ label: t('nav.builder'), onClick: page === 'home' && open === null ? undefined : () => go('home'), testId: 'builder-crumb-home' }];
-  if (page !== 'home') crumbs.push({ label: t(`v8.feature.${page}` as StringKey), onClick: open === null ? undefined : () => setOpen(null), testId: 'builder-crumb-feature' });
-  if (openCard !== null) crumbs.push({ label: openCard.title });
+  const crumbs: Crumb[] = [{ label: t('nav.builder'), onClick: page === 'home' ? undefined : () => go('home'), testId: 'builder-crumb-home' }];
+  if (page !== 'home') crumbs.push({ label: t(`v8.feature.${page}` as StringKey), testId: 'builder-crumb-feature' });
 
   const kitCardView = (card: KitCard, isNext = false, onHome = false) => (
     <KitCardView key={card.key} card={card} isNext={isNext} onHome={onHome} onOpen={() => openKit(card.key)} />
@@ -284,18 +297,7 @@ export const PocBuilder = () => {
           </Stack>
         </div>
 
-        {openCard !== null ? (
-          <KitPage
-            card={openCard}
-            canCreate={canCreate}
-            onBack={() => setOpen(null)}
-            next={(() => {
-              const own = cards.filter((card) => card.feature === openCard.feature);
-              return own[own.indexOf(openCard) + 1] ?? null;
-            })()}
-            onNext={openKit}
-          />
-        ) : page === 'home' ? (
+        {page === 'home' ? (
           <Stack gap="section" data-testid="builder-home">
             <Stack gap="group">
               <div className="pvs-v9-title">
@@ -375,6 +377,15 @@ export const PocBuilder = () => {
             onOpen={openKit}
           />
         )}
+        {/* 3.9.5 (proposal v10, item 3): the kit opens in a large window over its feature's page, which stays where it was. */}
+        <KitModal
+          card={openCard}
+          canCreate={canCreate}
+          onClose={() => setOpen(null)}
+          prev={openIndex > 0 ? ownCards[openIndex - 1] ?? null : null}
+          next={openIndex >= 0 ? ownCards[openIndex + 1] ?? null : null}
+          onGo={openKit}
+        />
       </Stack>
     </DashboardLogoContext.Provider>
   );
@@ -661,26 +672,88 @@ const FeaturePage = (props: {
   );
 };
 
-/** v9: a kit on a page of its own (it opened in a side panel until 3.8.6) — its form, and beside it what it is. */
-const KitPage = ({ card, canCreate, onBack, next, onNext }: { card: KitCard; canCreate: boolean; onBack: () => void; next: KitCard | null; onNext: (key: string) => void }) => {
+/**
+ * 3.9.5 (proposal v10, item 3, decision D3 — docs/v3.4/design/proposta-visual/v10-melhorias-3.9.4.html#popup): a kit opens
+ * in a large window over its feature's page (a page of its own in 3.8.7–3.9.4), so the SE never loses the place. On top the
+ * way it was reached, the kit's icon, name and state; the kit's form on the left — the same kit components and confirmations
+ * — and what it is on the right; at the foot Close, the previous and the next kit of the feature. Esc closes it; on a phone
+ * it takes the whole screen. The overview and the inventory stay pages.
+ */
+const KitModal = ({
+  card,
+  canCreate,
+  onClose,
+  prev,
+  next,
+  onGo,
+}: {
+  card: KitCard | null;
+  canCreate: boolean;
+  onClose: () => void;
+  prev: KitCard | null;
+  next: KitCard | null;
+  onGo: (key: string) => void;
+}) => {
   const { t } = useTranslation();
+  if (card === null) return <Modal show={false} title="" onDismiss={onClose} size="large" />;
   const Icon = FEATURE_ICON[card.feature];
   const needs = card.prereqs.some((pre) => pre.tone === 'warn');
+  const state = card.done ? card.doneLabel : needs ? t('v8.kit.needs') : t('builder.kit.ready');
   return (
-    <Stack gap="group" data-testid="builder-kit-page" data-kit={card.key} data-feature={card.feature}>
-      <div className="pvs-v9-title">
-        <div>
-          <Heading level={3} as="h2">
-            <span className="pvs-v9-pill__icon" aria-hidden="true" style={{ marginRight: 8, verticalAlign: 'middle' }}>
+    <Modal
+      show
+      size="large"
+      onDismiss={onClose}
+      className="pvs-v9-kitmodal"
+      data-testid="builder-kit-modal"
+      title={
+        <div className="pvs-v9-mhead" data-feature={card.feature}>
+          <span className="pvs-v9-mhead__crumb">
+            {t('nav.builder')} / {t(`v8.feature.${card.feature}` as StringKey)}
+          </span>
+          <span className="pvs-v9-mhead__name">
+            <span className="pvs-v9-icon" aria-hidden="true">
               <Icon />
             </span>
-            {card.title}
-          </Heading>
-          <Text className="pvs-caption">{card.why}</Text>
+            <Heading level={4} as="h2">
+              {card.title}
+            </Heading>
+            <span className="pvs-v7-chip" data-tone={card.done ? 'ok' : needs ? 'warn' : undefined} data-testid="builder-kit-state">
+              {state}
+            </span>
+          </span>
         </div>
-      </div>
-      <div className="pvs-v9-page">
-        <div className="pvs-v9-page__main">{canCreate ? card.render() : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}</div>
+      }
+      footer={
+        <nav className="pvs-v9-mfoot" aria-label={t('v9.kit.footNav')} data-testid="builder-kit-foot">
+          <Button variant="default" onClick={onClose} data-testid="builder-sheet-close">
+            {t('builder.modal.close')}
+          </Button>
+          <span className="pvs-v9-mfoot__grow" />
+          {prev !== null && (
+            <Button variant="default" onClick={() => onGo(prev.key)} aria-label={t('builder.modal.prevName', { name: prev.title })} data-testid="builder-kit-prev">
+              <Button.Prefix>
+                <ArrowLeftIcon />
+              </Button.Prefix>
+              {t('builder.modal.prev')}
+            </Button>
+          )}
+          {next !== null && (
+            <Button variant="default" onClick={() => onGo(next.key)} data-testid="builder-kit-next">
+              {t('v9.kit.next', { name: next.title })}
+              <Button.Suffix>
+                <ArrowRightIcon />
+              </Button.Suffix>
+            </Button>
+          )}
+        </nav>
+      }
+    >
+      <div key={card.key} className="pvs-v9-page pvs-v9-page--modal" data-testid="builder-kit-page" data-kit={card.key} data-feature={card.feature}>
+        <div className="pvs-v9-page__main">
+          <Text className="pvs-caption">{card.why}</Text>
+          {canCreate ? card.render() : <Text className="pvs-caption">{t('builder.seOnly')}</Text>}
+        </div>
         <aside className="pvs-v9-side" aria-label={t('v9.kit.about')} data-testid="builder-kit-about">
           <div className="pvs-v9-box">
             <Text>
@@ -696,7 +769,7 @@ const KitPage = ({ card, canCreate, onBack, next, onNext }: { card: KitCard; can
               <dt>{t('v9.list.state')}</dt>
               <dd>
                 <span className="pvs-v7-chip" data-tone={card.done ? 'ok' : needs ? 'warn' : undefined}>
-                  {card.done ? card.doneLabel : needs ? t('v8.kit.needs') : t('builder.kit.ready')}
+                  {state}
                 </span>
               </dd>
             </dl>
@@ -718,34 +791,40 @@ const KitPage = ({ card, canCreate, onBack, next, onNext }: { card: KitCard; can
               </div>
             )}
             {needs && (
-              <Link as={RouterLink} to="/settings?tab=plan">
+              <Link as={RouterLink} to="/settings?tab=plan" onClick={onClose}>
                 {t('v7.pre.fix')}
               </Link>
             )}
           </div>
         </aside>
       </div>
-      {/* 3.8.8 (the owner's validation of 3.8.7): the way back sits at the foot of the kit's page, where the app's page
-          pager was — back to the feature's page, and on to the feature's next kit. */}
-      <nav className="pvs-v9-foot" aria-label={t('v9.kit.footNav')} data-testid="builder-kit-foot">
-        <Button variant="default" onClick={onBack} data-testid="builder-sheet-close">
-          <Button.Prefix>
-            <ArrowLeftIcon />
-          </Button.Prefix>
-          {t('v9.kit.back', { name: t(`v8.feature.${card.feature}` as StringKey) })}
-        </Button>
-        {next !== null && (
-          <Button variant="default" onClick={() => onNext(next.key)} data-testid="builder-kit-next">
-            {t('v9.kit.next', { name: next.title })}
-            <Button.Suffix>
-              <ArrowRightIcon />
-            </Button.Suffix>
-          </Button>
-        )}
-      </nav>
-    </Stack>
+    </Modal>
   );
 };
+
+/** 3.9.5: what the address asks for — a feature's page (`?kit=<feature>`) and, over it, one kit's window (`&item=<kit>`). */
+export function kitFromSearch(search: string): { page: Page; open: string | null } {
+  const params = new URLSearchParams(search);
+  const kit = params.get('kit') ?? '';
+  const page: Page = (FEATURES as readonly string[]).includes(kit) ? (kit as Feature) : 'home';
+  const item = (params.get('item') ?? '').trim();
+  if (page === 'home' || page === 'inventory' || !/^[a-z0-9-]{1,40}$/.test(item)) return { page, open: null };
+  return { page, open: page === 'dashboards' && !item.startsWith('dash-') ? `dash-${item}` : item };
+}
+
+/** A kit's short name in the address (`overview` for the `dash-overview` card), as its test ids name it. */
+export const kitParam = (key: string): string => (key.startsWith('dash-') ? key.slice(5) : key);
+
+/** The address for a page and an open kit, every other parameter kept (the language, a field to land on). */
+export function searchFor(search: string, page: Page, openKey: string | null): string {
+  const params = new URLSearchParams(search);
+  if (page === 'home') params.delete('kit');
+  else params.set('kit', page);
+  if (openKey === null) params.delete('item');
+  else params.set('item', kitParam(openKey));
+  const out = params.toString();
+  return out === '' ? '' : `?${out}`;
+}
 
 /** v7-B: the recommended dashboards not created yet, created after one confirmation. */
 const StarterPack = () => {

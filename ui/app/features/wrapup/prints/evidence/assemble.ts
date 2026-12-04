@@ -82,6 +82,10 @@ const REQUIRED: Readonly<Record<ShotKind, readonly EvidenceSlot[]>> = {
   smartscape: ['topologyHubs'],
   vulnerabilities: [],
   host: ['hostCpu'],
+  // 3.9.5: what the PoC created is shown as it is: no query reads it, so no evidence pack.
+  'built-dashboard': [],
+  'built-slos': [],
+  'built-workflows': [],
   custom: [],
 };
 
@@ -98,6 +102,9 @@ const FEEDS: Readonly<Record<ShotKind, readonly EvidenceSlot[]>> = {
   smartscape: ['topologyBlast', 'topologyHubs'],
   vulnerabilities: [],
   host: ['hostCpu'],
+  'built-dashboard': [],
+  'built-slos': [],
+  'built-workflows': [],
   custom: [],
 };
 

@@ -15,7 +15,7 @@ import { getAppVersion } from '@dynatrace-sdk/app-environment';
  * is offered.
  */
 
-export const APP_VERSION = '3.9.4';
+export const APP_VERSION = '3.9.5';
 
 /**
  * The app's name as people see it (3.4.14, owner's order of 2026-11-19): "PoC Automation 3.0" in the app, the
@@ -24,6 +24,12 @@ export const APP_VERSION = '3.9.4';
  */
 export const APP_DISPLAY_NAME = 'PoC Automation 3.0';
 export const APP_TAGLINE = 'All in One';
+
+/**
+ * 3.9.5 (the owner, 2026-12-03: "Em 'About this app' … adicionar" the SE who created the app): the developer is named in
+ * the About panel only — the footer, Settings and every export still name no one.
+ */
+export const APP_DEVELOPER = { name: 'Andrey Rafael', role: 'Lead SE Dynatrace' } as const;
 
 export const APP_CONTACT = {
   // Contact address shown in the About panel — a placeholder; set your own before deploying.

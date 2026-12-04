@@ -8,7 +8,7 @@ import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typ
 import { AnalyticsIcon, ExternalLinkIcon } from '@dynatrace/strato-icons';
 
 import { useAccess } from '../../config/AccessContext';
-import { useDashboardBanner, useDashboardLogo } from './dashboardLogo';
+import { useDashboardBanner, useDashboardLogo, useDashboardLookWords } from './dashboardLogo';
 import { useQueryScope, useStudio } from '../../config/StudioContext';
 import { Cluster, Panel, Stack } from '../../engine';
 import { useCatalogQuery } from '../../hooks/useCatalogQuery';
@@ -87,6 +87,7 @@ export const SpecialtyCard = ({ id, evidence }: { id: SpecialtyId; evidence: Rea
   const blueprint = SPECIALTY_BLUEPRINTS[id];
   const logo = useDashboardLogo();
   const banner = useDashboardBanner();
+  const look = useDashboardLookWords();
   const existing = pocPlan.specialtyDashboards?.[id] ?? null;
   const customer = parameters.customerName.trim();
   const dashboardName = t(`dash3.${id}.name` as StringKey);
@@ -127,6 +128,7 @@ export const SpecialtyCard = ({ id, evidence }: { id: SpecialtyId; evidence: Rea
       // 3.7.1: the overview draws the SLOs the PoC created; until then a note says where to create them.
       slos: (pocPlan.slos ?? []).map((slo) => ({ id: slo.id, name: slo.name, kind: slo.kind })),
       sloNone: t('dash3.sloNone'),
+      ...look,
     });
 
   const run = async (mode: 'create' | 'update') => {
@@ -263,6 +265,7 @@ export function useSpecialtyCreator(): (ids: readonly SpecialtyId[], shared: boo
   const access = useAccess();
   const logo = useDashboardLogo();
   const banner = useDashboardBanner();
+  const look = useDashboardLookWords();
   const evidence = useDashboardEvidence();
   return async (ids, shared) => {
     const customer = parameters.customerName.trim();
@@ -288,6 +291,7 @@ export function useSpecialtyCreator(): (ids: readonly SpecialtyId[], shared: boo
           evidence: new Set(evidence),
           slos: (pocPlan.slos ?? []).map((slo) => ({ id: slo.id, name: slo.name, kind: slo.kind })),
           sloNone: t('dash3.sloNone'),
+          ...look,
         });
         const documentId = await createPocDashboard(content, name, shared);
         refs[id] = { id: documentId, name, createdAt: new Date().toISOString(), createdBy: access.identity.email || null, shared };

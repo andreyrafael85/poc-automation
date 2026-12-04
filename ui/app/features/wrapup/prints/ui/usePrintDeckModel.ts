@@ -16,7 +16,7 @@ import type { PrintImage } from '../deck/slides';
 import { useEvidencePacks } from '../evidence/useEvidencePacks';
 import { LAYOUTS } from '../plan/pinTemplates';
 import type { AnalysisCtx, CrossCheck, EvidenceBundle, EvidencePack, ExecutedQuery, LinkEvidenceLevel, PrintAsset, PrintPin, PrintRecord, ShotPlan, ShotSlot } from '../types';
-import { VIA_KEY, fallbackHeadlineOf, identityOk, isDeckPrint, titleOf, viewerTimeZone, whatOf, type Approvals } from './shared';
+import { VIA_KEY, fallbackHeadlineOf, identityOk, isDeckPrint, mattersOf, titleOf, viewerTimeZone, whatOf, type Approvals } from './shared';
 import type { PrintDeckIdentity } from './usePrintDeckIdentity';
 
 /**
@@ -146,6 +146,8 @@ export function assembleDeck(input: DeckAssemblyInput): DeckAssembly {
       title,
       headline: analysis?.headline ?? fallbackHeadlineOf(slot.kind, t),
       what: whatOf(slot.kind, t),
+      // 3.9.5 (proposal v10, D6): why the screen matters to the business, beside the technical reading.
+      matters: mattersOf(slot.kind, t),
       why: slot.chosen === null ? '' : t(slot.chosen.why.key, slot.chosen.why.params),
       print,
       analysis,

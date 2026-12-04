@@ -26,6 +26,9 @@ export const titleOf = (slot: Pick<ShotSlot, 'titleText'>, t: Translation['t']):
 
 export const whatOf = (kind: ShotSlot['kind'], t: Translation['t']): string => t(`prt.what.${KIND_TEXT_KEY[kind]}`);
 
+/** 3.9.5: why a screen matters to the business, one sentence per kind (`prt.biz.<suffix>`). */
+export const mattersOf = (kind: ShotSlot['kind'], t: Translation['t']): string => t(`prt.biz.${KIND_TEXT_KEY[kind]}`);
+
 export const fallbackHeadlineOf = (kind: ShotSlot['kind'], t: Translation['t']): string => t(`prt.headline.${KIND_TEXT_KEY[kind]}`);
 
 /** The name a print is checked against ("Esta é a tela de {name}"): the entity, else the screen's title. */

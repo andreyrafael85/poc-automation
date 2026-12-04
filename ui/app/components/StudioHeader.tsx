@@ -8,8 +8,8 @@ import { Select, Switch } from '@dynatrace/strato-components/forms';
 import { AppHeader, Flex, HelpMenu } from '@dynatrace/strato-components/layouts';
 import { Paragraph, Text } from '@dynatrace/strato-components/typography';
 import {
-  AccountIcon,
   LockIcon,
+  LogoutIcon,
   PlayIcon,
   RefreshIcon,
   WarningIcon,
@@ -25,6 +25,7 @@ import {
   installedVersion,
 } from '../config/appInfo';
 import { BRAND_COLOR } from '../design/palette';
+import { isSafeImageDataUrl } from '../utils/logo';
 import { LOCALES, LOCALE_LABELS, type StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { TIMEFRAME_PRESETS, hasCostWarning } from '../utils/time';
@@ -91,9 +92,39 @@ const ExecutiveToggle = ({
   );
 };
 
+/**
+ * 3.9.5 (proposal v10, item 2): the Help menu's own entries, after Strato's — the discreet presentation mode (3.6.4),
+ * which left the header strip (the bar, the arrows and Esc work as before), and the partner's sign-out (it was the
+ * access chip's menu). Rendered inside `HelpMenu`, so inside its `Menu.Content`.
+ */
+export const HelpMenuExtras = () => {
+  const presentation = usePresentation();
+  const access = useAccess();
+  const { t } = useTranslation();
+  return (
+    <>
+      {!presentation.presenting && (
+        <Menu.Item onSelect={presentation.start} data-testid="present-start">
+          <Menu.Prefix>
+            <PlayIcon />
+          </Menu.Prefix>
+          {t('v395a.help.presentation')}
+        </Menu.Item>
+      )}
+      {access.level === 'partner' && (
+        <Menu.Item onSelect={() => void access.lock()} data-testid="access-sign-out">
+          <Menu.Prefix>
+            <LogoutIcon />
+          </Menu.Prefix>
+          {t('access.signOut')}
+        </Menu.Item>
+      )}
+    </>
+  );
+};
+
 export const StudioHeader = () => {
   const navigate = useNavigate();
-  const presentation = usePresentation();
   const {
     timeframe,
     setTimeframe,
@@ -145,22 +176,30 @@ export const StudioHeader = () => {
           button lost its icon and leaked `prefixIcon` to the DOM.
         */}
         <AppHeader.ActionItems>
+          {/*
+            3.9.5 (proposal v10, item 2): the customer chip carries the customer's logo, never a coloured dot (a dot
+            read as an event or error indicator). The brand colour, when one is chosen, is only a thin line along the
+            chip's bottom; "No colour" ('default') draws none. Both are decorative: the chip's name says who it is.
+          */}
           {parameters.customerName !== '' && (
             <Chip
-              className="pvs-hdr__customer"
+              className={parameters.brandTone === 'default' ? 'pvs-hdr__customer' : 'pvs-hdr__customer pvs-hdr__customer--brand'}
+              style={
+                parameters.brandTone === 'default'
+                  ? undefined
+                  : { ['--pvs-hdr-brand' as string]: BRAND_COLOR[parameters.brandTone] }
+              }
               color="neutral"
               variant="accent"
               size="condensed"
               aria-label={`${t('shell.customer')}: ${parameters.customerName}`}
+              data-testid="header-customer"
             >
-              <Chip.Prefix>
-                {/* A decorative mark in the customer's own colour; it never carries meaning. */}
-                <span
-                  aria-hidden="true"
-                  className="pvs-brand-dot"
-                  style={{ background: BRAND_COLOR[parameters.brandTone] }}
-                />
-              </Chip.Prefix>
+              {parameters.customerLogoDataUrl !== null && isSafeImageDataUrl(parameters.customerLogoDataUrl) && (
+                <Chip.Prefix>
+                  <img className="pvs-hdr__logo" src={parameters.customerLogoDataUrl} alt="" aria-hidden="true" />
+                </Chip.Prefix>
+              )}
               {parameters.customerName}
             </Chip>
           )}
@@ -176,8 +215,9 @@ export const StudioHeader = () => {
             </Chip>
           )}
 
-          {/* Who is looking: a viewer in the read-only view can ask to sign in; a partner can leave.
-              3.8.5 (G-D2): the state is a chip with its menu — the header keeps two actions (Present, Refresh). */}
+          {/* Who is looking: a viewer in the read-only view can ask to sign in.
+              3.8.5 (G-D2): the state is a chip with its menu. 3.9.5 (proposal v10, item 2): the partner's sign-out
+              moved to the Help menu, and the header keeps one action (Refresh). */}
           {access.level === 'customer' && (
             <Menu>
               <Menu.Trigger>
@@ -195,46 +235,9 @@ export const StudioHeader = () => {
               </Menu.Content>
             </Menu>
           )}
-          {access.level === 'partner' && (
-            <Menu>
-              <Menu.Trigger>
-                <Button size="condensed" variant="default" className="pvs-hdr__customer pvs-hdr__state" data-testid="access-state">
-                  <Button.Prefix>
-                    <AccountIcon aria-hidden="true" />
-                  </Button.Prefix>
-                  {t('access.chip.partner')}
-                </Button>
-              </Menu.Trigger>
-              <Menu.Content>
-                <Menu.Item onSelect={() => void access.lock()} data-testid="access-sign-out">
-                  {t('access.signOut')}
-                </Menu.Item>
-              </Menu.Content>
-            </Menu>
-          )}
 
-          {/* 3.2.6: commercial data is part of the SE's and partner's working view; the chip says so,
-              and executive mode — the presentation mode — puts it away before a screen is shared. */}
-          {access.canWork && !executiveMode && (
-            // Next release (Strato): a Strato Chip again. Strato 3.18 renders a chip's content once (the
-            // 3.2.6 double render is gone), but it gives every value child the same id, so the label and
-            // its spoken explanation travel as one child and nothing inside carries an id.
-            <Chip
-              className="pvs-hdr__commercial"
-              color="neutral"
-              variant="accent"
-              size="condensed"
-              title={t('access.internal.help')}
-            >
-              <Chip.Prefix>
-                <LockIcon aria-hidden="true" />
-              </Chip.Prefix>
-              <span>
-                {t('access.internal.chip')}
-                <span className="pvs-sr-only">{t('access.internal.help')}</span>
-              </span>
-            </Chip>
-          )}
+          {/* 3.9.5 (proposal v10, item 2): the "Internal view" chip left the header — the app is used only by SEs
+              and partners, so it said nothing new; executive mode still puts commercial data away. */}
 
           <ExecutiveToggle where="strip" executiveMode={executiveMode} setExecutiveMode={setExecutiveMode} />
 
@@ -300,13 +303,6 @@ export const StudioHeader = () => {
             </Select>
           </Flex>
 
-          {/* 3.6.4: the discreet presentation mode — the page stays the page, the panel under discussion stands out. */}
-          {!presentation.presenting && (
-            <AppHeader.ActionButton prefixIcon={<PlayIcon />} onClick={presentation.start} data-testid="present-start">
-              {t('present.start')}
-            </AppHeader.ActionButton>
-          )}
-
           <AppHeader.ActionButton prefixIcon={<RefreshIcon />} onClick={refresh}>
             {t('shell.refresh')}
           </AppHeader.ActionButton>
@@ -338,7 +334,9 @@ export const StudioHeader = () => {
               feedback: { href: feedbackMailto(version) },
               about: { onSelect: () => setPanel('about') },
             }}
-          />
+          >
+            <HelpMenuExtras />
+          </HelpMenu>
         </AppHeader.Menus>
       </AppHeader>
 

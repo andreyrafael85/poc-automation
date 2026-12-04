@@ -412,7 +412,7 @@ describe('the "Value of the PoC" dashboard', () => {
 
   it('is a dashboard document with a tile and a place for every block, inside the 24-column grid', () => {
     const doc = buildPocDashboard(words);
-    expect(doc.version).toBe(21);
+    expect(doc.version).toBe(22); // 3.9.5: the Dashboards app's version 22
     expect(Object.keys(doc.tiles)).toEqual(Object.keys(doc.layouts));
     // 3.2.6: header, objectives, a heading per section, every tile, the closing block.
     expect(Object.keys(doc.tiles)).toHaveLength(DASHBOARD_TILES.length + 2 + DASHBOARD_SECTIONS.length + 1);

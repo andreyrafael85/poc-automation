@@ -105,7 +105,11 @@ const ORDER: Readonly<Record<ShotKind, number>> = {
   smartscape: 8,
   vulnerabilities: 9,
   host: 10,
-  custom: 11,
+  // 3.9.5: what the PoC created, after the planned screens; the SE's own screens close the plan.
+  'built-dashboard': 11,
+  'built-slos': 12,
+  'built-workflows': 13,
+  custom: 14,
 };
 
 export const LAYOUT_OF: Readonly<Record<ShotKind, LayoutKey>> = {
@@ -119,6 +123,9 @@ export const LAYOUT_OF: Readonly<Record<ShotKind, LayoutKey>> = {
   smartscape: 'smartscape.services',
   vulnerabilities: 'vulns.list',
   host: 'infraops.host',
+  'built-dashboard': 'free',
+  'built-slos': 'free',
+  'built-workflows': 'free',
   custom: 'free',
 };
 
@@ -134,6 +141,9 @@ export const SETTLE_MS: Readonly<Record<ShotKind, number>> = {
   smartscape: 3500,
   vulnerabilities: 3000,
   host: 3500,
+  'built-dashboard': 4000,
+  'built-slos': 3000,
+  'built-workflows': 3000,
   custom: 2500,
 };
 
@@ -727,6 +737,102 @@ function hostDraft(inputs: PlannerInputs, fmt: Formatter, optIn: boolean): Draft
   };
 }
 
+// ------------------------------------------------------------------ what the PoC created (3.9.5)
+
+/** The dashboards app's page of a document (the address the weekly e-mail links, 3.7.6). */
+export const builtDashboardPath = (id: string) => `dynatrace.dashboards/dashboard/${encodeURIComponent(id)}`;
+/** The SLO app (`dynatrace.service.level.objectives`, read from the lab's installed apps, 3.7.6). */
+export const SLO_APP_PATH = 'dynatrace.service.level.objectives/';
+/** The Workflows app's list of executions: never opened by the app before, so documented until a probe here says ok. */
+export const WORKFLOW_EXECUTIONS_PATH = 'dynatrace.automations/executions';
+
+/**
+ * The screens of what the PoC created with the PoC Builder (proposal v10, D6): a dashboard it created, the SLO app with its
+ * SLOs, and the runs of the workflows it handed to Workflows. None carries DQL evidence — what they show is the platform's
+ * own page of what the PoC created (no evidence pack, like the SE's own screens). The workflows are never in the register
+ * (the app never knows whether one was saved), so their screen is proposed only once the PoC Builder created something,
+ * and as "probe only" until a probe on this tenant opens it.
+ */
+function builtDrafts(inputs: PlannerInputs, fmt: Formatter): Draft[] {
+  const built = inputs.built;
+  if (built === undefined || !built.any) return [];
+  const drafts: Draft[] = [];
+  if (built.dashboards.length > 0) {
+    drafts.push({
+      kind: 'built-dashboard',
+      candidates: uniqueById(
+        built.dashboards.map((dashboard) => {
+          const created = Date.parse(dashboard.createdAt);
+          return candidate({
+            entityId: dashboard.id,
+            entityName: dashboard.name,
+            url: appUrl(inputs.tenantHost, builtDashboardPath(dashboard.id)),
+            evidence: 'verified',
+            why: text('prt.why.builtDashboard', {
+              name: dashboard.name,
+              date: Number.isFinite(created) ? new Date(created).toLocaleDateString(inputs.locale, { timeZone: inputs.timeZone }) : DASH,
+            }),
+            key: dashboard.id,
+            subject: { kind: 'none' },
+            title: text('prt.title.builtDashboard', { name: dashboard.name }),
+            facts: {},
+            incident: null,
+          });
+        }),
+      ),
+      reason: 'prt.why.none.noData',
+      emptyTitle: text('prt.title.builtDashboard', { name: DASH }),
+      incident: null,
+      swappable: true,
+    });
+  }
+  if (built.slos > 0) {
+    drafts.push({
+      kind: 'built-slos',
+      candidates: uniqueById([
+        candidate({
+          entityId: null,
+          entityName: null,
+          url: appUrl(inputs.tenantHost, SLO_APP_PATH),
+          evidence: 'verified',
+          why: text('prt.why.builtSlos', { count: fmt.count(built.slos) }),
+          key: 'slo-app',
+          subject: { kind: 'none' },
+          title: text('prt.title.builtSlos'),
+          facts: {},
+          incident: null,
+        }),
+      ]),
+      reason: 'prt.why.none.noData',
+      emptyTitle: text('prt.title.builtSlos'),
+      incident: null,
+      swappable: false,
+    });
+  }
+  drafts.push({
+    kind: 'built-workflows',
+    candidates: uniqueById([
+      candidate({
+        entityId: null,
+        entityName: null,
+        url: appUrl(inputs.tenantHost, WORKFLOW_EXECUTIONS_PATH),
+        evidence: 'documented',
+        why: text('prt.why.builtWorkflows'),
+        key: 'executions',
+        subject: { kind: 'none' },
+        title: text('prt.title.builtWorkflows'),
+        facts: {},
+        incident: null,
+      }),
+    ]),
+    reason: 'prt.why.none.noData',
+    emptyTitle: text('prt.title.builtWorkflows'),
+    incident: null,
+    swappable: false,
+  });
+  return drafts;
+}
+
 function plain(candidate: Candidate): ShotCandidate {
   return { entityId: candidate.entityId, entityName: candidate.entityName, url: candidate.url, evidence: candidate.evidence, why: candidate.why };
 }
@@ -843,8 +949,12 @@ export function buildShotPlan(inputs: PlannerInputs, linkChecks: readonly LinkCh
 
   const used = new Set<string>();
   const planned = drafts.slice(0, LIMITS.planSlots).map((draft) => withOverrides(applyLinkChecks(settle(draft, used, overrides), linkChecks, inputs.now), overrides));
+  // 3.9.5: the screens of what the PoC created, beside the ten planned (`LIMITS.builtSlots`).
+  const built = builtDrafts(scoped, fmt)
+    .slice(0, LIMITS.builtSlots)
+    .map((draft) => withOverrides(applyLinkChecks(settle(draft, used, overrides), linkChecks, inputs.now), overrides));
   const custom = customSlots(overrides, tenantHost).map((slot) => withOverrides(slot, overrides));
-  const slots = [...planned, ...custom].sort((a, b) => a.order - b.order);
+  const slots = [...planned, ...built, ...custom].sort((a, b) => a.order - b.order);
   return {
     tenantHost,
     generatedAtIso: new Date(inputs.now).toISOString(),

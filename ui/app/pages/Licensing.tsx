@@ -35,6 +35,7 @@ import {
 import { getQuery } from '../queries/catalog';
 import { num, str } from '../utils/records';
 import { windowDays } from '../utils/time';
+import { useAccess } from '../config/AccessContext';
 import { useTranslation } from '../i18n/useTranslation';
 import { useAssessment } from '../features/assessment/useAssessment';
 import { gapExpansions } from '../features/licensing/gapExpansion';
@@ -92,8 +93,11 @@ export const Licensing = () => {
   const [tabIndex, setTabIndex] = useState(0);
   // 3.2.7: DPS, Classic, then the cost projection — every priced figure lives in that tab. 3.4.13: the app's own
   // consumption (moved from Settings) follows, in GiB; its expected cost is priced in the cost projection.
-  const PROJECTION_TAB = 2;
-  const tab: TabId = tabIndex === 1 ? 'classic' : tabIndex === PROJECTION_TAB ? 'projection' : tabIndex === 3 ? 'appConsumption' : 'dps';
+  // 3.9.5 (the owner, 2026-12-04): the priced tabs — the cost projection and the app's consumption — are for SEs only; the
+  // tabs are mapped by id, so a partner, who sees two of them, never reads the content of another.
+  const { pricesVisible } = useAccess();
+  const tabIds: readonly TabId[] = pricesVisible ? ['dps', 'classic', 'projection', 'appConsumption'] : ['dps', 'classic'];
+  const tab: TabId = tabIds[tabIndex] ?? 'dps';
 
   const licHosts = useCatalogQuery('lic.hosts', scope);
   const logs = useCatalogQuery('log.ingest', scope);
@@ -419,6 +423,7 @@ export const Licensing = () => {
           </Panel>
         </Tab>
 
+        {pricesVisible && (
         <Tab title={t('p.lic.tab.projection')}>
           <Panel pad="roomy">
             <Stack gap="group">
@@ -579,12 +584,16 @@ export const Licensing = () => {
           </Panel>
         </Tab>
 
-        {/* 3.4.13 (owner's order of 2026-11-19): the app's own consumption, moved from Settings — in GiB. */}
-        <Tab title={t('settings.tab.consumption')}>
-          <Stack gap="section" data-testid="lic-consumption">
-            <ConsumptionPanel />
-          </Stack>
-        </Tab>
+        )}
+
+        {/* 3.4.13 (owner's order of 2026-11-19): the app's own consumption, moved from Settings — in GiB. 3.9.5: SEs only. */}
+        {pricesVisible && (
+          <Tab title={t('settings.tab.consumption')}>
+            <Stack gap="section" data-testid="lic-consumption">
+              <ConsumptionPanel />
+            </Stack>
+          </Tab>
+        )}
       </Tabs>
 
       <DqlDisclosure entries={[getQuery('lic.hosts'), getQuery('lic.k8spods'), getQuery('lic.k8spodhours'), getQuery('log.ingest'), getQuery('cov.inventory'), getQuery('cloud.hosts'), getQuery('rum.audience.total'), getQuery('cons.capabilities'), getQuery('cons.daily')]} />

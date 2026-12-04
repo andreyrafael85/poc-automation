@@ -102,11 +102,10 @@ export const HeroBanner = ({ title, subtitle, windowLabel, asOfIso, headingAs = 
               marks their name without competing with the type hierarchy, and it
               stays clear of every tone that carries meaning in this app.
             */}
-            <span
-              className="pvs-hero__bar"
-              aria-hidden="true"
-              style={{ backgroundColor: BRAND_COLOR[parameters.brandTone] }}
-            />
+            {/* 3.9.5: "No colour" (the 'default' tone) draws no bar — the customer's colour only when one was chosen. */}
+            {parameters.brandTone !== 'default' && (
+              <span className="pvs-hero__bar" aria-hidden="true" style={{ backgroundColor: BRAND_COLOR[parameters.brandTone] }} />
+            )}
             <Heading level={1} as={headingAs} className="pvs-spec-hero__title">
               {heading}
             </Heading>

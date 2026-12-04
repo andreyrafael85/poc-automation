@@ -39,7 +39,7 @@ export type ParsedManifest = { ok: true; manifest: CaptureManifest; version: str
 
 const STATUSES = new Set<CaptureStatus>(['ok', 'session_lost', 'unresolved_link', 'unexpected_page', 'error', 'skipped']);
 const MASK_REASONS = new Set<MaskReason>(['email', 'ipv4', 'tenant-url', 'url', 'cloud-host', 'uuid', 'money', 'secret-pair']);
-const SHOT_KINDS = new Set<ShotKind>(['problem', 'root-cause', 'frontend', 'k8s-cluster', 'failing-service', 'failed-requests', 'logs-errors', 'smartscape', 'vulnerabilities', 'host', 'custom']);
+const SHOT_KINDS = new Set<ShotKind>(['problem', 'root-cause', 'frontend', 'k8s-cluster', 'failing-service', 'failed-requests', 'logs-errors', 'smartscape', 'vulnerabilities', 'host', 'built-dashboard', 'built-slos', 'built-workflows', 'custom']);
 const SHOT_FILE = /^shots\/\d{2}_[a-z0-9][a-z0-9_-]{0,63}\.jpe?g$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const APP_ID = /^[a-z0-9][a-z0-9._-]{0,127}$/i;

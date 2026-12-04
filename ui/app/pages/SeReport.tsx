@@ -41,16 +41,17 @@ export const SE_REPORT_TABS = { general: 0, firstDay: 1, deck: 2, prints: 3 } as
 
 export const SeReport = ({ initialTab = SE_REPORT_TABS.general }: { initialTab?: number }) => {
   const { t } = useTranslation();
-  const { commercialVisible } = useAccess();
+  // 3.9.5: the SE profile carries consumption, rates and values — Dynatrace SEs only, never a partner.
+  const { pricesVisible } = useAccess();
   const [choice, setChoice] = useState<DeckProfile>('customer');
-  const profile = effectiveProfile(choice, commercialVisible);
+  const profile = effectiveProfile(choice, pricesVisible);
 
   return (
     <>
       <div data-print-hide data-wrap-hide>
         <Stack gap="group">
           <SectionIntro titleKey="sereport.eyebrow" questionKey="sereport.subtitle" />
-          <ExportProfileBar profile={profile} onChange={setChoice} seAvailable={commercialVisible} />
+          <ExportProfileBar profile={profile} onChange={setChoice} seAvailable={pricesVisible} />
         </Stack>
       </div>
 

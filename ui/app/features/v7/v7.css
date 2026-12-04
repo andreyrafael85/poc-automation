@@ -521,6 +521,19 @@
 .pvs-v7-swatch[aria-checked='true'] {
   border-color: var(--dt-colors-text-neutral-default);
 }
+/* 3.9.5 (proposal v10, item 1): "No colour (Dynatrace default)" — an empty dashed square, never a coloured one. */
+.pvs-v7-swatch[data-none='true'] {
+  background-color: transparent;
+  border: 2px dashed var(--dt-colors-border-neutral-default);
+}
+.pvs-v7-swatch[data-none='true'][aria-checked='true'] {
+  border-color: var(--dt-colors-text-neutral-default);
+}
+/* With no colour chosen, the customer preview carries no accent bar. */
+.pvs-v7-preview__name[data-tone='default'] {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
 
 .pvs-v7-drop input {
   max-inline-size: 100%;

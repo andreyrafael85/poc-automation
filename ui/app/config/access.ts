@@ -53,12 +53,11 @@ export const MASTER_PASSWORD_VERSION = -1;
 
 export const MASTER_PASSWORD_ITERATIONS = 600_000;
 
-// A salt and a derived key, not a secret: the password cannot be read back from them.
-// This repository carries a PLACEHOLDER verifier (a made-up salt and hash of the same shape), not the
-// verifier the deployed app ships, so no password opens the app through it here. Replace it with a PBKDF2-SHA256
-// verifier of your own (a random 16-byte salt, MASTER_PASSWORD_ITERATIONS rounds) before deploying.
-const MASTER_SALT = 'deadbeefdeadbeefdeadbeefdeadbeef';
-const MASTER_HASH = 'deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef';
+// 3.9.5 (the owner, 2026-12-04): the master password is encapsulated in the app — every deploy, straight from GitHub with the
+// standard `dt-app deploy`, carries it. Only its verifier is here (a random salt and the PBKDF2-SHA256 key): the password
+// cannot be read back from them, and it is never written anywhere. Rotate it with `node scripts/master-verifier.mjs set`.
+const MASTER_SALT = '6163f515e130a91f862eeeb5694c3f21';
+const MASTER_HASH = 'fcb6444a5b2a61e13c8a12a1049e77fa8444d95d41ad2291e7f8ec10887e17a7';
 
 export interface PasswordVerifier {
   salt: string;

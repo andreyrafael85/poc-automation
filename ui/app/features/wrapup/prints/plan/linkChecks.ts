@@ -37,6 +37,9 @@ const SHAPE_FAMILY: Readonly<Record<ShotKind, string>> = {
   smartscape: 'smartscape',
   vulnerabilities: 'vulns',
   host: 'host',
+  'built-dashboard': 'built-dashboard',
+  'built-slos': 'built-slos',
+  'built-workflows': 'built-workflows',
   custom: 'custom',
 };
 

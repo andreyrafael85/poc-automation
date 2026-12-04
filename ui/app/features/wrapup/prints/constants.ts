@@ -23,6 +23,9 @@ export const KIND_TEXT_KEY = {
   smartscape: 'smartscape',
   vulnerabilities: 'vulns',
   host: 'host',
+  'built-dashboard': 'builtDashboard',
+  'built-slos': 'builtSlos',
+  'built-workflows': 'builtWorkflows',
   custom: 'custom',
 } as const satisfies Record<ShotKind, string>;
 
@@ -67,9 +70,11 @@ export const MiB = 1024 * 1024;
 
 export const LIMITS = {
   planSlots: 10,
+  /** 3.9.5: the screens of what the PoC created (a dashboard, the SLO app, the workflow runs), outside the ten planned. */
+  builtSlots: 3,
   customSlots: 6,
   deckPairs: 10,
-  prints: 16,
+  prints: 19, // 16 until 3.9.5: planSlots + builtSlots + customSlots
   /** One manual file or one ZIP entry, before normalisation (HiDPI/4K snips are 5–8 MB). */
   imageBytesIn: 10 * MiB,
   /** Per baked print, else the ladder. */

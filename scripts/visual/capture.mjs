@@ -125,6 +125,7 @@ const KIT_FEATURE = {
   guardians: 'guardian',
   detectors: 'anomaly',
   triage: 'workflows',
+  sre: 'workflows',
   weekly: 'workflows',
   capacity: 'workflows',
   tokens: 'workflows',
@@ -133,7 +134,8 @@ const KIT_FEATURE = {
   pipeline: 'openpipeline',
 };
 /** 3.8.5 (v7): the PoC Builder's kits open in a side panel; since 3.8.6 from the feature menu (the first argument is kept for the callers).
- * 3.8.7 (v9): the feature is a pill on top and the kit a page of its own; its "Back" button keeps the id `builder-sheet-close`. */
+ * 3.8.7 (v9): the feature is a pill on top and the kit a page of its own; its "Back" button keeps the id `builder-sheet-close`.
+ * 3.9.5 (proposal v10, item 3): the kit opens in a window (a Strato Modal) over its feature's page; its "Close" keeps that id. */
 async function openKit(page, _mission, key) {
   // Wait for the page to settle (the menu is drawn once the plan is read) before the first click.
   await page.getByTestId('builder-menu').waitFor({ timeout: 15000 });
@@ -1095,6 +1097,12 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         await page.getByTestId('settings-card-customer').click({ timeout: 8000 });
         const preview = await page.getByTestId('settings-preview').count();
         const swatches = await page.locator('[data-testid^="settings-brand-"]').count();
+        // 3.9.5 (proposal v10, item 1): the first swatch is "No colour", selected on the seeded PoC (tone 'default').
+        const first = await page.locator('[data-testid^="settings-brand-"]').first();
+        const noColour =
+          (await first.getAttribute('data-testid')) === 'settings-brand-default' &&
+          (await first.getAttribute('data-none')) === 'true' &&
+          (await first.getAttribute('aria-checked')) === 'true';
         await page.getByTestId('settings-step-automation').click({ timeout: 8000 });
         const su = await page.getByTestId('settings-service-user').waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         await page.getByTestId('settings-step-tools').click({ timeout: 8000 });
@@ -1104,8 +1112,8 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         await page.getByTestId('settings-brand-orange').click({ timeout: 8000 });
         const dirty = (await page.getByTestId('settings-savebar').getAttribute('data-dirty')) === 'true';
         await page.getByTestId('settings-discard').click({ timeout: 8000 });
-        const ok = steps >= 7 && cards >= 7 && preview === 1 && swatches >= 10 && su && budget && dirty;
-        return { ok, note: `menu pills: ${steps}; overview cards: ${cards}; preview: ${preview}; swatches: ${swatches}; automation step: ${su}; budget: ${budget}; save bar dirty after a change: ${dirty}; discarded` };
+        const ok = steps >= 7 && cards >= 7 && preview === 1 && swatches >= 10 && noColour && su && budget && dirty;
+        return { ok, note: `menu pills: ${steps}; overview cards: ${cards}; preview: ${preview}; swatches: ${swatches}; "No colour" first and selected: ${noColour}; automation step: ${su}; budget: ${budget}; save bar dirty after a change: ${dirty}; discarded` };
       },
     },
     // ---- 3.8.7 (v9): the PoC Builder's feature page as a list, a search, and a kit on a page of its own (nothing created) ----
@@ -1352,6 +1360,27 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         return { ok, note: `open enabled with the SE's e-mail: ${open}; download: ${download}; nothing created` };
       },
     },
+    // ---- 3.9.5 (proposal v10, items 3 and 5): the SRE Agent kit in its window over the Workflows page — nothing created ----
+    {
+      name: 'builder-sre-agent',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await openKit(page, 'detect', 'sre');
+        const dialog = page.getByRole('dialog');
+        const kit = dialog.getByTestId('builder-sre-kit');
+        await kit.waitFor({ timeout: 8000 });
+        const feature = await page.getByTestId('builder-page-workflows').count();
+        const head = (await dialog.textContent()) ?? '';
+        const open = await dialog.getByTestId('builder-sre-open').isEnabled();
+        const download = await dialog.getByTestId('builder-sre-download').isEnabled();
+        const prev = await dialog.getByTestId('builder-kit-prev').count();
+        const next = (await dialog.getByTestId('builder-kit-next').textContent()) ?? '';
+        const about = await dialog.getByTestId('builder-kit-about').count();
+        const ok = feature === 1 && open && download && prev === 1 && /Weekly/.test(next) && about === 1 && /PoC Builder \/ Workflows/.test(head);
+        return { ok, note: `window over the Workflows page: ${feature === 1}; open / download enabled: ${open}/${download}; previous kit: ${prev}; ${next.trim()}; about: ${about}; nothing created` };
+      },
+    },
     // ---- 3.8.2: the PoC Builder's predictive-capacity kit (the Workflows tab) — four forecasts, nothing created ----
     {
       name: 'builder-capacity',
@@ -1473,12 +1502,14 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
       route: '/timeline',
       url: { state: 'seeded' },
       run: async (page) => {
-        let started = await clickFirstVisible(page, page.getByRole('button', { name: /^(Present|Apresentar)$/ }), 8000);
-        if (!started) {
-          // On a narrow header the actions fold into a menu.
-          await clickFirstVisible(page, page.getByRole('button', { name: /more|mais/i }), 3000).catch(() => false);
-          started = await clickFirstVisible(page, page.getByRole('menuitem', { name: /^(Present|Apresentar)$/ }), 3000).catch(() => false);
-        }
+        // 3.9.5 (proposal v10, item 2): the presentation mode starts from the Help menu, no longer from the strip.
+        const startFromHelp = async (timeout) => {
+          if (!(await clickFirstVisible(page, page.getByRole('button', { name: /^help$/i }), timeout).catch(() => false))) return false;
+          await page.waitForSelector('[role=menu]', { timeout: 3000 }).catch(() => undefined);
+          return clickFirstVisible(page, page.getByTestId('present-start'), 3000).catch(() => false);
+        };
+        const stripButton = await page.getByRole('button', { name: /^(Present|Apresentar)$/ }).count();
+        const started = await startFromHelp(8000);
         const bar = page.getByTestId('present-bar');
         const shown = await bar.waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
         // The steps are the page's panels: wait until the page has laid out more than its header.
@@ -1497,14 +1528,14 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         await page.waitForTimeout(300);
         const closed = (await bar.count()) === 0;
         // Present again and step twice, so the state's picture shows the mode on (the bar, the panel in focus).
-        await clickFirstVisible(page, page.getByRole('button', { name: /^(Present|Apresentar)$/ }), 3000).catch(() => false);
+        await startFromHelp(3000);
         await page.waitForTimeout(600);
         await page.keyboard.press('ArrowRight');
         await page.keyboard.press('ArrowRight');
         await page.waitForTimeout(900);
         return {
-          ok: started && shown && /^2 of \d+$/.test(second) && focused === 1 && faded > 0 && phrase.replace(/^Now:\s*/, '') !== '—' && closed,
-          note: `started: ${started}; steps: ${first} -> ${second}; focused: ${focused}; faded: ${faded}; phrase: "${phrase.slice(0, 60)}"; closed by Esc: ${closed}`,
+          ok: stripButton === 0 && started && shown && /^2 of \d+$/.test(second) && focused === 1 && faded > 0 && phrase.replace(/^Now:\s*/, '') !== '—' && closed,
+          note: `Present in the strip: ${stripButton}; started from Help: ${started}; steps: ${first} -> ${second}; focused: ${focused}; faded: ${faded}; phrase: "${phrase.slice(0, 60)}"; closed by Esc: ${closed}`,
         };
       },
     },
@@ -1569,7 +1600,26 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         // Consumption are in the menu; on a phone the menu is folded behind its button.
         const folded = viewportName === 'mobile';
         const inApp = timeline[timeline.length - 1].startsWith('no-gate') && (folded || links.length > 3);
-        return { ok: inApp && (folded || commercial.length > 0), note: `timeline ${timeline.join(' ')}; nav links: ${links.length}; licence/consumption links shown: ${commercial.length}` };
+        // 3.9.5 (proposal v10, item 2): the partner signs out from the Help menu (the access chip left the strip).
+        const chip = await page.getByTestId('access-state').count();
+        await clickFirstVisible(page, page.getByRole('button', { name: /^help$/i })).catch(() => false);
+        await page.waitForSelector('[role=menu]', { timeout: 3000 }).catch(() => undefined);
+        const signOut = await page.getByTestId('access-sign-out').isVisible().catch(() => false);
+        await page.keyboard.press('Escape');
+        // 3.9.5 (the owner, 2026-12-04): money is for SEs only — a partner opens Licensing with its sizing tabs, never the
+        // cost projection nor the app's consumption.
+        let tabs = [];
+        if (!folded) {
+          await page.locator('nav a').filter({ hasText: /licens/i }).first().click({ timeout: 8000 }).catch(() => undefined);
+          await page.waitForSelector('[role=tab]', { timeout: 15000 }).catch(() => undefined);
+          tabs = (await page.locator('[role=tab]').allInnerTexts().catch(() => [])).map((text) => text.trim());
+        }
+        const pricedTabs = tabs.filter((text) => /cost projection|projeção de custo|app consumption|consumo do app/i.test(text));
+        const tabsOk = folded || (tabs.length === 2 && pricedTabs.length === 0);
+        return {
+          ok: inApp && (folded || commercial.length > 0) && signOut && chip === 0 && tabsOk,
+          note: `timeline ${timeline.join(' ')}; nav links: ${links.length}; licence/consumption links shown: ${commercial.length}; sign-out in Help: ${signOut}; access chip: ${chip}; Licensing tabs: ${tabs.join(' | ') || '(phone, not opened)'}`,
+        };
       },
     },
     {
@@ -2142,7 +2192,8 @@ async function runExports({ browser, base, loader }) {
         ...(slideParts !== kindsAfter.length ? [`the file has ${slideParts} slides, the preview ${kindsAfter.length}`] : []),
         ...(pdfPages !== kindsAfter.length ? [`the PDF has ${pdfPages} pages for ${kindsAfter.length} slides`] : []),
         ...(boxes.some((box) => !/\[ ?0 0 960 540 ?\]/.test(box)) ? [`PDF pages not 16:9 13.333 x 7.5 in: ${boxes.join(' ')}`] : []),
-        ...(kinds[2] !== 'executive' ? [`the executive page does not follow the agenda: ${kinds.join(',')}`] : []),
+        // 3.9.5 (proposal v10): the executive summary may open the deck between the agenda and the executive page.
+        ...(kinds[2] !== 'executive' && !(kinds[2] === 'section' && kinds[3] === 'executive') ? [`the executive page does not follow the agenda: ${kinds.join(',')}`] : []),
         ...(tabs.some((tab) => /one-pager|1 página/i.test(tab)) ? ['the one-pager tab is still there'] : []),
         ...(!entry.fallbackLink ? ['no fallback link after the download'] : []),
         ...(errors.length > 0 ? [`page errors: ${errors.join(' | ')}`] : []),

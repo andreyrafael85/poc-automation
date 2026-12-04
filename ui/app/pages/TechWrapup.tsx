@@ -25,8 +25,8 @@ import { DTFLOW_FONT_CSS } from '../features/wrapup/fonts';
 import { buildTemplateDeck, loadBrandTemplate } from '../features/wrapup/pptxTemplate';
 import { buildDeckSpec, type DeckCapture } from '../features/wrapup/spec';
 import { useTemplateArt } from '../features/wrapup/templateArt';
-import { useExecutiveInput } from '../features/wrapup/useExecutiveInput';
 import { useWrapupViewModel } from '../features/wrapup/useWrapupViewModel';
+import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { DECK_VALUE_SECTIONS } from '../i18n/v333deck';
 
@@ -70,6 +70,37 @@ export function sectionReadiness(states: readonly CaptureState[]): SectionReadin
   return 'noData';
 }
 
+/** 3.9.5: the slides with a question of their own in the speaker notes (`tw.notes.q.<id>`); the others ask the default one. */
+const NOTE_QUESTION_IDS = [
+  'cover',
+  'agenda',
+  'executive',
+  'divider',
+  'end',
+  'summary',
+  'problems',
+  'rca',
+  'infrastructure',
+  'cloud',
+  'kubernetes',
+  'services',
+  'technologies',
+  'logs',
+  'consumption',
+  'security',
+  'experience',
+  'competitor',
+  'objectives',
+  'road',
+  'built',
+  'slos',
+  'assessment',
+  'pulse',
+  'overview',
+  'roi',
+  'plan',
+] as const;
+
 const SECTION_OF = new Map(CAPTURE_REGISTRY.map((entry) => [entry.captureId, entry.sectionId]));
 const OPTIONS = captureOptionsBySection();
 const sectionOf = (captureId: string) => SECTION_OF.get(captureId);
@@ -79,8 +110,7 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
   const profile = useExportProfile();
   const scope = useQueryScope();
   const { captureChoice, setCaptureChoice } = useStudio();
-  const { model, viewModel, excluded, toggleSection } = useWrapupViewModel();
-  const { input: executive, loading: executiveLoading } = useExecutiveInput(viewModel.generatedAtLabel);
+  const { model, viewModel, excluded, toggleSection, executive, executiveLoading, notesExtra } = useWrapupViewModel();
   const art = useTemplateArt();
   const targets = useCaptureTargets();
 
@@ -107,7 +137,7 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
   );
 
   // ---------------------------------------------------------------- captures, by section
-  const included = [...viewModel.technical, ...viewModel.business];
+  const included = [...(viewModel.opening ?? []), ...viewModel.technical, ...viewModel.business];
   const titleOf = (id: string) => included.find((section) => section.id === id)?.title ?? id;
   const capturable = included.filter((section) => OPTIONS.has(section.id));
   const chosen = new Map(capturable.map((section) => [section.id, resolveCaptureChoice(section.id, captureChoice)]));
@@ -162,6 +192,20 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
     valueLines,
     agendaTitle: t('twt.agenda.title'),
     watermark: t('profile.watermark'),
+    // 3.9.5 (proposal v10, D6): speaker notes on every slide — the reading, what to say and a question for the customer.
+    notes: {
+      readingLabel: t('tw.notes.reading'),
+      pointsLabel: t('tw.notes.points'),
+      questionLabel: t('tw.notes.question'),
+      moreLabel: t('tw.notes.more'),
+      questions: Object.fromEntries(NOTE_QUESTION_IDS.map((id) => [id, t(`tw.notes.q.${id}` as StringKey)])),
+      fallbackQuestion: t('tw.notes.q.default'),
+      cover: t('tw.notes.cover'),
+      agenda: (count) => t('tw.notes.agenda', { n: String(count) }),
+      divider: (kicker) => t('tw.notes.divider', { kicker }),
+      end: t('tw.notes.end'),
+      extra: notesExtra,
+    },
   });
 
   const now = new Date();
@@ -332,7 +376,7 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
       )}
 
       <div data-wrap-hide className="pvs-deck-controls">
-        {(model.technical.length > 0 || model.business.length > 0) && (
+        {((model.opening?.length ?? 0) > 0 || model.technical.length > 0 || model.business.length > 0) && (
           <Panel pad="roomy">
             <Stack gap="group">
               <Stack gap="tight">
@@ -342,7 +386,7 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
                 <Paragraph className="pvs-prose">{t('deck.sections.body')}</Paragraph>
               </Stack>
               <Cluster gap="group">
-                {[...model.technical, ...model.business].map((section) => (
+                {[...(model.opening ?? []), ...model.technical, ...model.business].map((section) => (
                   <Checkbox key={section.id} value={!excluded.has(section.id)} onChange={() => toggleSection(section.id)} disabled={running}>
                     <Text>{section.title}</Text>
                   </Checkbox>
@@ -448,6 +492,7 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
           art={art}
           dtLogo={viewModel.dtLogo}
           slideLabel={(n, total, title) => t('deck.slideLabel', { n: String(n), total: String(total), title })}
+          notesLabel={t('tw.notes.preview')}
         />
       </Stack>
 

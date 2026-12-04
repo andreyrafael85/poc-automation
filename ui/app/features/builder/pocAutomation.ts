@@ -230,6 +230,157 @@ export function buildTriageWorkflow(words: TriageWords, recipients: readonly str
   };
 }
 
+/**
+ * 3.9.5 (proposal v10, item 5, decision D5 — the lean version): the SRE Agent workflow. The action ids and their inputs were
+ * read from a working workflow on the lab tenant and the installed apps' manifests (`dynatrace.davis.workflow.actions`
+ * 1.12.1, "Run agent"; `dynatrace.davis.problems`, "annotate-and-link").
+ */
+export const ANNOTATE_ACTION = 'dynatrace.davis.problems:annotate-and-link';
+export const RUN_AGENT_ACTION = 'dynatrace.davis.workflow.actions:run-agent';
+/** Dynatrace Intelligence's built-in incident agent, as the platform's own workflows call it. */
+export const SRE_AGENT = { agent: 'dt-system-incident-agent', agentTemplate: 'dt-system-incident-agent', agentType: 'incident-agent', builtIn: true } as const;
+/** Only analysed problems that are not duplicates and have a root cause start the agent. */
+export const SRE_PROBLEM_FILTER = 'dt.davis.is_duplicate == false and not isNull(root_cause_entity_id)';
+/** Where the annotations say they came from. */
+export const SRE_ANNOTATION_SOURCE = 'PoC Automation · SRE Agent';
+/** The agent's answer, as the next tasks read it. */
+export const SRE_AGENT_TEXT = '{{ result("run_agent")["text"] }}';
+const agentTextLength = '(result("run_agent")["text"] | default("") | trim | length)';
+export const SRE_ANSWERED = `{{ ${agentTextLength} > 0 }}`;
+export const SRE_NOT_ANSWERED = `{{ ${agentTextLength} == 0 }}`;
+/** The problem the trigger opened, as its display id ("P-…") — handed to the agent's prompt. */
+export const PROBLEM_DISPLAY_ID = '{{ event()["display_id"] }}';
+
+export interface SreAgentWords {
+  title: string;
+  description: string;
+  startName: string;
+  startDescription: string;
+  startTask: string;
+  triageDescription: string;
+  agentTask: string;
+  /** The instruction in the screen's language; the triage's summary follows it. */
+  agentPrompt: string;
+  resultName: string;
+  resultTask: string;
+  failureName: string;
+  failureDescription: string;
+  failureTask: string;
+  /** The e-mail (only when the SE gives recipients). */
+  emailTask: string;
+  emailSubject: string;
+  emailHeading: string;
+}
+
+/** Pure: the SRE Agent workflow — the problem trigger, the start annotation, the triage, the agent and its result annotation. */
+export function buildSreAgentWorkflow(words: SreAgentWords, recipients: readonly string[], shared: boolean, language: 'en' | 'pt-BR' | 'es' = 'en'): WorkflowBody<EventTrigger> {
+  const annotate = (annotationId: string, eventName: string, eventDescription: string) => ({
+    annotationId,
+    annotationSource: SRE_ANNOTATION_SOURCE,
+    eventName,
+    eventDescription,
+    problemId: TRIAGE_PROBLEM_ID,
+  });
+  const tasks: WorkflowBody<EventTrigger>['tasks'] = {
+    annotate_start: {
+      name: 'annotate_start',
+      action: ANNOTATE_ACTION,
+      description: words.startTask,
+      input: annotate(TRIAGE_PROBLEM_ID, words.startName, words.startDescription),
+      position: { x: 0, y: 1 },
+      predecessors: [],
+    },
+    // The app's triage gathers the root cause, the error logs and the callers: the agent starts from it.
+    poc_triage: {
+      name: 'poc_triage',
+      action: TRIAGE_ACTION,
+      description: words.triageDescription,
+      input: { problemId: TRIAGE_PROBLEM_ID, language },
+      position: { x: 0, y: 2 },
+      predecessors: ['annotate_start'],
+      conditions: { states: { annotate_start: 'ANY' } },
+    },
+    run_agent: {
+      name: 'run_agent',
+      action: RUN_AGENT_ACTION,
+      description: words.agentTask,
+      input: { ...SRE_AGENT, prompt: `${words.agentPrompt}\n\n${TRIAGE_RESULT.summary}` },
+      position: { x: 0, y: 3 },
+      predecessors: ['poc_triage'],
+      conditions: { states: { poc_triage: 'ANY' } },
+    },
+    annotate_result: {
+      name: 'annotate_result',
+      action: ANNOTATE_ACTION,
+      description: words.resultTask,
+      input: annotate(`${TRIAGE_PROBLEM_ID}-sre-agent`, words.resultName, SRE_AGENT_TEXT),
+      position: { x: 0, y: 4 },
+      predecessors: ['run_agent'],
+      conditions: { states: { run_agent: 'OK' }, custom: SRE_ANSWERED, else: 'SKIP' },
+    },
+    // No analysis (a platform limit, a permission): the problem says so — never a run-javascript task.
+    annotate_failure: {
+      name: 'annotate_failure',
+      action: ANNOTATE_ACTION,
+      description: words.failureTask,
+      input: annotate(`${TRIAGE_PROBLEM_ID}-sre-agent`, words.failureName, words.failureDescription),
+      position: { x: 1, y: 4 },
+      predecessors: ['run_agent'],
+      conditions: { states: { run_agent: 'ANY' }, custom: SRE_NOT_ANSWERED, else: 'SKIP' },
+    },
+  };
+  if (recipients.length > 0) {
+    tasks.notify_team = {
+      name: 'notify_team',
+      action: 'dynatrace.email:send-email',
+      description: words.emailTask,
+      input: {
+        to: [...recipients],
+        cc: [],
+        bcc: [],
+        subject: `${words.emailSubject} · ${TRIAGE_RESULT.subject}`,
+        content: `${words.emailHeading}\n\n${SRE_AGENT_TEXT}${TRIAGE_RULE}${TRIAGE_RESULT.closing}`,
+      },
+      position: { x: 0, y: 5 },
+      predecessors: ['annotate_result'],
+      conditions: { states: { annotate_result: 'OK' } },
+    };
+  }
+  return {
+    title: words.title.slice(0, 200),
+    description: words.description.slice(0, 500),
+    isPrivate: !shared,
+    trigger: problemTrigger(true, SRE_PROBLEM_FILTER),
+    tasks,
+  };
+}
+
+/** A problem trigger as the platform's problem workflows write it: analysed problems of every category, one run each. */
+function problemTrigger(active: boolean, customFilter: string): EventTrigger {
+  return {
+    eventTrigger: {
+      isActive: active,
+      triggerConfiguration: {
+        type: 'davis-problem',
+        value: {
+          analysisReady: true,
+          categories: { availability: true, error: true, slowdown: true, resource: true, custom: true },
+          customFilter,
+          entityTags: {},
+          entityTagsMatch: 'all',
+          maintenanceWindowTriggerBehavior: 'always',
+          onProblemClose: false,
+          problemOpenDuration: null,
+          severityThreshold: null,
+          triggerOn: null,
+          triggerOnUpdateFields: [],
+        },
+      },
+      uniqueExpression: UNIQUE_PER_PROBLEM,
+    },
+  };
+}
+
 /** 3.7.4: the app's weekly summary action, as a workflow names it. */
 export const WEEKLY_ACTION = 'my.poc.automation:poc-weekly';
 /** Mondays at 09:00 (the SE's time zone). */

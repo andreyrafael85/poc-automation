@@ -14,12 +14,14 @@ mkdir -p .visual-qa
 LOG=.visual-qa/$LABEL-gates
 mkdir -p "$LOG"
 
+node scripts/master-verifier.mjs check-src >/dev/null 2>&1; echo "MASTER_SRC=$?"  # 3.9.5: the source carries the master verifier
 npm run -s typecheck >"$LOG/typecheck.log" 2>&1; echo "TYPE=$?"
 npm run -s lint >"$LOG/lint.log" 2>&1; echo "LINT=$?"
 npm test >"$LOG/test.log" 2>&1; echo "TEST=$?"; grep -E "Test Files|Tests " "$LOG/test.log"
 npm run -s analyze >"$LOG/analyze.log" 2>&1; echo "ANALYZE=$?"
 npm run -s build -- --optimize --enable-code-splitting >"$LOG/build.log" 2>&1; echo "BUILD=$?"
 echo "DIST=$(find dist -type f | wc -l)"
+node scripts/master-verifier.mjs check-dist >/dev/null 2>&1; echo "MASTER_DIST=$?"  # 3.9.5: the build carries it too
 grep -rlF "$HOME/" dist | head -3  # no local path may leak into the bundle
 npm run -s docs:catalog 2>&1 | tail -1
 

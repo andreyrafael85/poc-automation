@@ -8,7 +8,7 @@ import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typ
 import { AnalyticsIcon, ExternalLinkIcon } from '@dynatrace/strato-icons';
 
 import { useAccess } from '../../config/AccessContext';
-import { useDashboardBanner, useDashboardLogo } from './dashboardLogo';
+import { useDashboardBanner, useDashboardLogo, useDashboardLookWords } from './dashboardLogo';
 import { useQueryScope, useStudio } from '../../config/StudioContext';
 import { Cluster, Panel, Stack } from '../../engine';
 import { useCatalogQuery } from '../../hooks/useCatalogQuery';
@@ -74,6 +74,7 @@ export const PocDashboardSection = () => {
   const access = useAccess();
   const logo = useDashboardLogo();
   const banner = useDashboardBanner();
+  const look = useDashboardLookWords();
   const criteria = useCriteriaResults(pocPlan.criteria);
   const words = useCriterionWords();
   const shortWords = useCriterionWords({ short: true });
@@ -146,6 +147,7 @@ export const PocDashboardSection = () => {
       footer: t('dash.footer'),
       tileTitle,
       evidence,
+      ...look,
     });
 
   const run = async (mode: 'create' | 'update') => {

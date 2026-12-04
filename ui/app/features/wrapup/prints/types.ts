@@ -38,6 +38,10 @@ export type ShotKind =
   | 'smartscape'
   | 'vulnerabilities'
   | 'host'
+  // 3.9.5 (proposal v10, D6): the screens of what the PoC created with the PoC Builder.
+  | 'built-dashboard'
+  | 'built-slos'
+  | 'built-workflows'
   | 'custom';
 
 /** The platform page a print shows; keys the pin templates (`plan/pinTemplates.ts`). */

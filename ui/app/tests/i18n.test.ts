@@ -121,6 +121,11 @@ import { port38Strings } from '../i18n/port38';
 import { v390aStrings } from '../i18n/v390a';
 import { v390bStrings } from '../i18n/v390b';
 import { v391Strings } from '../i18n/v391';
+import { v395Strings } from '../i18n/v395';
+import { v395aStrings } from '../i18n/v395a';
+import { v395bStrings } from '../i18n/v395b';
+import { v395cStrings } from '../i18n/v395c';
+import { v395dStrings } from '../i18n/v395d';
 
 /**
  * A half-translated screen in front of a customer is worse than an English one,
@@ -400,6 +405,11 @@ describe('dictionary fragments', () => {
       v390aStrings,
       v390bStrings,
       v391Strings,
+      v395Strings,
+      v395aStrings,
+      v395bStrings,
+      v395cStrings,
+      v395dStrings,
     };
     const owner = new Map<string, string>();
     const collisions: string[] = [];

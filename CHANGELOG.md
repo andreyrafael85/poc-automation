@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.9.5 — the kits in a window, the SRE Agent, the new dashboard tiles, the master password inside the app
+
+- **PoC Builder:** each kit opens in a window over its cards (header, form and "About this kit" side by side, "Previous
+  kit" / "Next kit" at its foot; `?kit=<feature>&item=<kit>` reopens it; full screen on phones). A new **SRE Agent** kit
+  on Workflows hands over a workflow: problem trigger → annotation → PoC triage → `dynatrace.davis.workflow.actions:run-agent`
+  (the built-in incident agent, prompt in the screen's language) → the analysis written on the problem, an optional e-mail.
+- **Smart Dashboards** on content version 22: section banners as coloured Markdown (no query), figures with status
+  colour and icon rules on the app's review lines, threshold lines and bands on charts, cell colours on tables, donut
+  totals, declared units; a lone honeycomb opens its section across the page, pairs are 12 × 5.
+- **Settings and header:** "No colour (Dynatrace default)" is the first brand swatch and every new PoC's tone; the
+  customer chip shows the customer's logo; Presentation mode and a partner's Sign out moved to the Help menu.
+- **Tech Wrapup:** executive summary, the road of the PoC, what the PoC built, PoC SLOs, Pulse maturity and the next
+  30-60-90 days, and speaker notes on every slide; the real-proofs deck proposes the screens of what the PoC created.
+- **Partners' master password inside the app:** `ui/app/config/access.ts` carries its PBKDF2-SHA256 verifier (never the
+  password); the standard deploy carries it; `scripts/master-verifier.mjs set` rotates it; the gates fail on a missing
+  verifier (`MASTER_SRC`, `MASTER_DIST`).
+- **Licensing estimates for Dynatrace SEs only:** the public rate card in Settings, Licensing's estimate and
+  app-consumption tabs, and the SE export profile.
+- About names the developer.
+
 ## 3.9.4 — Pulse re-exported for accessibility
 
 - Pulse Assessment 3.0.26 re-exported (fbe99d5): Overall score and Evolution carry a page h1 (same look) with panel

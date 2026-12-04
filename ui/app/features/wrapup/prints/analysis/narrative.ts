@@ -1026,6 +1026,9 @@ function draftFor(slot: ShotSlot, pack: EvidencePack, links: readonly CrossLink[
       return vulnsDraft(pack, ctx);
     case 'host':
       return hostDraft(slot, pack, links, ctx);
+    case 'built-dashboard':
+    case 'built-slos':
+    case 'built-workflows':
     case 'custom':
       return null;
   }

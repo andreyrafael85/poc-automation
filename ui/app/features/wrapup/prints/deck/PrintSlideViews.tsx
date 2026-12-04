@@ -172,6 +172,15 @@ const PrintView = ({ slide, kit }: ViewProps<PrintSlide>) => {
           </React.Fragment>
         );
       })}
+      {/* 3.9.5: "Why it matters", the business sentence, under the legend. */}
+      {slide.matters !== undefined && layout.matters !== null && (
+        <>
+          {label(layout.matters.label, slide.matters.label)}
+          <At rect={layout.matters.text} style={text(PRINT_TYPE.matters, { padding: 0 })} data-print-matters="">
+            {slide.matters.text}
+          </At>
+        </>
+      )}
       {zoom !== null &&
         layout.zoom !== null &&
         (() => {

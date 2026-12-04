@@ -4,7 +4,7 @@ import { Button } from '@dynatrace/strato-components/buttons';
 import { Sheet } from '@dynatrace/strato-components/overlays';
 import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
 
-import { APP_CONTACT, installedVersion } from '../config/appInfo';
+import { APP_CONTACT, APP_DEVELOPER, installedVersion } from '../config/appInfo';
 import { EVIDENCE, EVIDENCE_ORDER, Stack } from '../engine';
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
@@ -52,6 +52,7 @@ const GUIDE_STEPS: readonly StringKey[] = [
 export const WHATS_NEW_SHOWN = 10;
 
 export const WHATS_NEW: readonly { key: StringKey; published: string }[] = [
+  { key: 'help.whatsNew.i133', published: '2026-12-04' },
   { key: 'help.whatsNew.i132', published: '2026-12-03' },
   { key: 'help.whatsNew.i131', published: '2026-12-02' },
   { key: 'help.whatsNew.i130', published: '2026-11-29' },
@@ -61,7 +62,6 @@ export const WHATS_NEW: readonly { key: StringKey; published: string }[] = [
   { key: 'help.whatsNew.i126', published: '2026-11-28' },
   { key: 'help.whatsNew.i125', published: '2026-11-27' },
   { key: 'help.whatsNew.i124', published: '2026-11-27' },
-  { key: 'help.whatsNew.i123', published: '2026-11-27' },
 ];
 
 const Steps = ({ keys }: { keys: readonly StringKey[] }) => {
@@ -174,6 +174,8 @@ const Body = ({ panel }: { panel: HelpPanelId }) => {
             <dd>{installedVersion()}</dd>
             <dt>{t('help.about.concept')}</dt>
             <dd>{t('help.about.conceptName')}</dd>
+            <dt>{t('help.about.developer')}</dt>
+            <dd>{`${APP_DEVELOPER.name} (${APP_DEVELOPER.role})`}</dd>
             <dt>{t('help.about.contact')}</dt>
             <dd>
               <Link href={`mailto:${APP_CONTACT.email}`}>{APP_CONTACT.email}</Link>

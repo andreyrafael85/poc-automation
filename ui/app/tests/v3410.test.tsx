@@ -133,7 +133,9 @@ describe('the Assessment in the Tech Wrapup (F-02)', () => {
   });
 
   it('has its place in the deck and a picture to take, the value cycle first (3.7.9)', () => {
-    expect(DECK_SECTION_IDS.indexOf('assessment')).toBe(DECK_SECTION_IDS.indexOf('overview') - 1);
+    // 3.9.5: Pulse's section sits between the Assessment and the overview.
+    expect(DECK_SECTION_IDS.indexOf('assessment')).toBe(DECK_SECTION_IDS.indexOf('pulse') - 1);
+    expect(DECK_SECTION_IDS.indexOf('pulse')).toBe(DECK_SECTION_IDS.indexOf('overview') - 1);
     expect(resolveCaptureChoice('assessment', {})).toEqual(['assessment.cycle']);
     expect(read('ui/app/features/wrapup/useWrapupViewModel.ts')).toContain('assessmentSection(assessment, t, formatNumber)');
     expect(read('ui/app/tests/deckFingerprint.test.ts')).toContain('**3.4.10, `kinds` / `slides` / `package` / `preview`');
