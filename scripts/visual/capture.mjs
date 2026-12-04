@@ -1377,8 +1377,10 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         const prev = await dialog.getByTestId('builder-kit-prev').count();
         const next = (await dialog.getByTestId('builder-kit-next').textContent()) ?? '';
         const about = await dialog.getByTestId('builder-kit-about').count();
-        const ok = feature === 1 && open && download && prev === 1 && /Weekly/.test(next) && about === 1 && /PoC Builder \/ Workflows/.test(head);
-        return { ok, note: `window over the Workflows page: ${feature === 1}; open / download enabled: ${open}/${download}; previous kit: ${prev}; ${next.trim()}; about: ${about}; nothing created` };
+        // 3.9.6: the seeded PoC has a (made-up) service user saved, so the workflow runs as it.
+        const actor = await dialog.getByTestId('builder-sre-actor').getAttribute('data-state');
+        const ok = feature === 1 && open && download && prev === 1 && /Weekly/.test(next) && about === 1 && /PoC Builder \/ Workflows/.test(head) && actor === 'saved';
+        return { ok, note: `window over the Workflows page: ${feature === 1}; open / download enabled: ${open}/${download}; previous kit: ${prev}; ${next.trim()}; about: ${about}; runs as the service user: ${actor === 'saved'}; nothing created` };
       },
     },
     // ---- 3.8.2: the PoC Builder's predictive-capacity kit (the Workflows tab) — four forecasts, nothing created ----

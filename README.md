@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.9.5-1496ff)
+![Version](https://img.shields.io/badge/version-3.9.6-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.19-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,14 +27,14 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview — stage 1 of 7 (fictitious company, synthetic data).</em></p>
 
-> **What's new in 3.9.5** — the PoC Builder opens each kit in a window over its cards, with the previous and the next
-> kit at its foot, and gains an **SRE Agent** kit: a workflow that runs the platform's incident agent as soon as a problem
-> opens, starting from the PoC triage, and writes its analysis on the problem. The Smart Dashboards use the platform's new
-> tiles (section banners in coloured Markdown, figures with a status colour and icon, review lines on charts and tables).
-> Settings starts every PoC on "No colour (Dynatrace default)"; the header shows the customer with their logo. The Tech
-> Wrapup gains an executive summary, the road of the PoC, what the PoC built, its SLOs, the Pulse maturity and the next
-> 30-60-90 days, with speaker notes on every slide. The partners' master password now ships inside the app (only its
-> hash is in the code), and the licensing estimates and the SE export profile are for Dynatrace SEs only.
+> **What's new in 3.9.6** — the SRE Agent's workflow runs as the service user saved in Settings → Automation, and the
+> kit says who it runs as. The policy Settings shows for that service user now also covers the PoC triage (problems and
+> logs), the incident agent and the e-mail. The e-mail goes out whether the agent answered or not: it waits for both
+> annotations and carries the agent's analysis — or a note that there was none — and the PoC triage.
+>
+> **In 3.9.5** the PoC Builder opened each kit in a window over its cards and gained the SRE Agent kit; the Smart
+> Dashboards took the platform's new tiles; the Tech Wrapup gained an executive summary and speaker notes; the
+> partners' master password ships inside the app (only its hash is in the code).
 >
 > **In 3.9.4** Pulse Assessment was re-exported for accessibility. **In 3.9.0–3.9.3** Pulse Assessment became the
 > analysis and discovery engine, and the menu follows the Autonomous Value Cycle.

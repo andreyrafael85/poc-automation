@@ -130,6 +130,7 @@ import { v395aStrings } from './v395a';
 import { v395bStrings } from './v395b';
 import { v395cStrings } from './v395c';
 import { v395dStrings } from './v395d';
+import { v396Strings } from './v396';
 
 export { LOCALES, LOCALE_LABELS, LOCALE_TAG, type Locale, type Entry } from './locales';
 
@@ -953,6 +954,7 @@ const dictionary = {
   ...v395bStrings,
   ...v395cStrings,
   ...v395dStrings,
+  ...v396Strings,
 } as const satisfies Record<string, Entry>;
 
 export type StringKey = keyof typeof dictionary;

@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.9.6 — the SRE Agent runs as the service user, and its e-mail always goes out
+
+- **SRE Agent:** the workflow carries `actor`, the service user saved in Settings → Automation (the Workflows app's
+  intent `create-workflow` takes it); without one, it runs as whoever saves it. The kit says who it runs as and links to
+  Settings.
+- **Service user policy:** Settings shows `storage:events:read`, `storage:logs:read`, `ai:operator:execute` and
+  `email:emails:send` besides the detectors' lines — permissions of the service user, not scopes of the app (still 29).
+- **E-mail:** it follows both annotations (each in any state) and every read of another task's result has a fallback, so
+  a failed or blank agent answer no longer ends the run in error ("Undefined variables").
+- Tested on a lab tenant as the service user: the triage, the agent's analysis, both annotations and the e-mail.
+
 ## 3.9.5 — the kits in a window, the SRE Agent, the new dashboard tiles, the master password inside the app
 
 - **PoC Builder:** each kit opens in a window over its cards (header, form and "About this kit" side by side, "Previous
