@@ -126,6 +126,8 @@ export interface WrapupModel {
   strings: WrapupStrings;
   agenda: string[];
   why: string[];
+  /** 3.9.5: the sections that open the deck after the agenda, before the executive page (the executive summary). */
+  opening?: WrapupSection[];
   technical: WrapupSection[];
   business: WrapupSection[];
 }

@@ -1077,6 +1077,8 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
  * every section that is not commercial has a panel of the app to photograph.
  */
 export const DECK_SECTION_IDS = [
+  // 3.9.5 (proposal v10, D6): the executive summary opens the deck, after the agenda (`pocSections.ts`).
+  'summary',
   'problems',
   'rca',
   'infrastructure',
@@ -1089,12 +1091,26 @@ export const DECK_SECTION_IDS = [
   'security',
   'experience',
   'competitor',
+  // 3.9.5: the road of the PoC, what it built and its SLOs, after the objectives (`pocSections.ts`).
+  'road',
+  'built',
+  'slos',
   // 3.4.10 (F-02): built by `assessmentSection.ts` from the Assessment's own reading, after the objectives.
   'assessment',
+  // 3.9.5: the platform's maturity as the latest Pulse reading has it, right after the older Assessment section.
+  'pulse',
   'overview',
   'executive',
   'roi',
+  // 3.9.5: the next 30-60-90 days close the business part.
+  'plan',
 ] as const;
+
+/**
+ * 3.9.5: the sections drawn from what the PoC planned, built and read — no panel of the app is photographed for them, so
+ * they have no capture of their own (`tests/captureRegistry.test.tsx`).
+ */
+export const TEXT_SECTION_IDS: readonly (typeof DECK_SECTION_IDS)[number][] = ['summary', 'road', 'built', 'slos', 'pulse', 'plan'];
 
 /**
  * The sections that are commercial as a whole: they appear only in the SE profile, and no capture of
@@ -1134,4 +1150,8 @@ export const WRAPUP_QUERY_IDS = [
   'comp.agents',
   'cloud.hosts',
   'cloud.services',
+  // 3.9.5: the road of the PoC reads what the PoC Timeline reads.
+  'prob.poc.daily',
+  'poc.daily.signals',
+  'poc.daily.rum',
 ] as const;

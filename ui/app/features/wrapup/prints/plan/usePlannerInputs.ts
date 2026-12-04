@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 
-import { useQueryScope } from '../../../../config/StudioContext';
+import { useQueryScope, useStudio } from '../../../../config/StudioContext';
 import { useCatalogQuery, type QueryOutcome } from '../../../../hooks/useCatalogQuery';
 import { useTranslation } from '../../../../i18n/useTranslation';
 import type { Locale } from '../../../../i18n/strings';
 import { attentionOrder, toHostCapacity } from '../../../../models/capacity';
 import { summariseRca, type RcaIncident } from '../../../../models/rca';
 import { summarisePosture } from '../../../../models/security';
+import type { PocDashboardRef, PocPlan } from '../../../../models/pocPlan';
 import { frontendIdMap } from '../../../../models/trailLinks';
 import type { CatalogId } from '../../../../queries/catalog';
 import { entityType, environmentBase } from '../../../../utils/deepLinks';
@@ -69,6 +70,41 @@ export interface PlannerInputs {
   /** Stable per incident and refresh (the problem link's window, `generatedAtIso`). */
   now: number;
   loading: boolean;
+  /**
+   * 3.9.5 (proposal v10, D6): what the PoC created with the PoC Builder (its register in the PoC plan), so the roteiro can
+   * propose its screens — a dashboard, the SLO app, the workflow runs. Absent: no such screen is proposed.
+   */
+  built?: BuiltScreens;
+}
+
+/** What the PoC Builder's register holds, as the planner needs it (3.9.5). */
+export interface BuiltScreens {
+  /** The dashboards the PoC created, the environment overview first, then by creation. */
+  dashboards: { id: string; name: string; createdAt: string }[];
+  /** How many SLOs the PoC created. */
+  slos: number;
+  /** Whether the PoC Builder created anything at all (its workflows are handed to Workflows and never registered). */
+  any: boolean;
+}
+
+/** The register's screens, from the PoC plan (pure). */
+export function builtScreensOf(plan: PocPlan): BuiltScreens {
+  const specialty = Object.entries(plan.specialtyDashboards ?? {})
+    .filter((entry): entry is [string, PocDashboardRef] => entry[1] !== undefined)
+    .sort(([a, refA], [b, refB]) => (a === 'overview' ? -1 : b === 'overview' ? 1 : refA.createdAt.localeCompare(refB.createdAt)))
+    .map(([, ref]) => ref);
+  const dashboards = [...specialty, ...(plan.dashboard === null ? [] : [plan.dashboard])].map((ref) => ({ id: ref.id, name: ref.name, createdAt: ref.createdAt }));
+  const slos = plan.slos?.length ?? 0;
+  const any =
+    dashboards.length > 0 ||
+    slos > 0 ||
+    plan.notebook !== undefined ||
+    plan.launchpad !== undefined ||
+    (plan.monitors?.length ?? 0) > 0 ||
+    (plan.detectors?.length ?? 0) > 0 ||
+    (plan.guardians?.length ?? 0) > 0 ||
+    plan.pipeline !== undefined;
+  return { dashboards, slos, any };
 }
 
 const READABLE: ReadonlySet<QueryOutcome> = new Set<QueryOutcome>(['ok', 'scan-limit']);
@@ -268,6 +304,8 @@ export function midSentence(label: string, locale: string): string {
  */
 export function usePlannerInputs(preferredIncident: string | null = null): PlannerInputs {
   const scope = useQueryScope();
+  const { pocPlan } = useStudio();
+  const built = useMemo(() => builtScreensOf(pocPlan), [pocPlan]);
   const { locale, tWindow } = useTranslation();
   const rca = useCatalogQuery('rca.top', scope);
   const ranking = useCatalogQuery('svc.ranking', scope);
@@ -287,8 +325,8 @@ export function usePlannerInputs(preferredIncident: string | null = null): Plann
   const timeZone = useMemo(viewerTimeZone, []);
 
   return useMemo(
-    () =>
-      plannerInputsFrom({
+    () => ({
+      ...plannerInputsFrom({
         tenantHost: tenantHostOf(),
         rcaTop: rcaRead,
         preferredIncident,
@@ -307,6 +345,8 @@ export function usePlannerInputs(preferredIncident: string | null = null): Plann
         timeZone,
         now: pair.now,
       }),
+      built,
+    }),
     // The reads are memoised by their hooks (records by result, outcome by state); listing the
     // parts keeps the inputs stable between renders, so the plan is not rebuilt in a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -334,6 +374,7 @@ export function usePlannerInputs(preferredIncident: string | null = null): Plann
       windowLabel,
       locale,
       timeZone,
+      built,
     ],
   );
 }

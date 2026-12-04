@@ -192,7 +192,8 @@ describe('the Tech Wrapup deck page', () => {
     const kinds = slideKinds();
     expect(kinds[0]).toBe('cover');
     expect(kinds[1]).toBe('agenda');
-    expect(kinds[2]).toBe('executive');
+    // 3.9.5 (proposal v10): the executive summary opens the deck when it has something to say, before the executive page.
+    expect(kinds[2] === 'executive' || (kinds[2] === 'section' && kinds[3] === 'executive')).toBe(true);
     expect(kinds[kinds.length - 1]).toBe('end');
     expect(kinds).toContain('divider');
     const first = document.querySelector('[data-wrap-slide]');

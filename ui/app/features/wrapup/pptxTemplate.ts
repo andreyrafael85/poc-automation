@@ -37,6 +37,7 @@ import {
   type EndSlide,
   type ExecutiveSlide,
   type SectionSlide,
+  type SlideNotes,
 } from './spec';
 import { BRAND_PACK_INSTALLED } from './brandPack';
 import { buildNeutralTemplate } from './neutralTemplate';
@@ -328,22 +329,110 @@ function slideXml(shapes: string): string {
   );
 }
 
-function slideRels(layoutIndex: number, media: MediaRef[]): string {
+function slideRels(layoutIndex: number, media: MediaRef[], notesSlide?: number): string {
   // OOXML relationship schema URLs are namespace identifiers, not secrets.
   /* eslint-disable noSecrets/no-secrets */
   const layoutRel = `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout${layoutIndex}.xml"/>`;
   const imageRels = media
     .map((m) => `<Relationship Id="${m.embedId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${m.filename}"/>`)
     .join('');
+  // 3.9.5: the slide's speaker notes, after every image (an id no image takes).
+  const notesRel =
+    notesSlide === undefined
+      ? ''
+      : `<Relationship Id="rId${Math.max(1, maxRelId(imageRels)) + 1}" Type="${REL_NS}/notesSlide" Target="../notesSlides/notesSlide${notesSlide}.xml"/>`;
   /* eslint-enable noSecrets/no-secrets */
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
     layoutRel +
     imageRels +
+    notesRel +
     '</Relationships>'
   );
 }
+
+// ------------------------------------------------------------- speaker notes (3.9.5)
+
+/* eslint-disable noSecrets/no-secrets -- OOXML namespaces, content types and part XML, not secrets */
+const REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const NOTES_SLIDE_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml';
+const NOTES_MASTER_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml';
+const THEME_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.theme+xml';
+const NOTES_MASTER_PATH = 'ppt/notesMasters/notesMaster1.xml';
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const GROUP_PROPS =
+  '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+  '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+
+/** The notes page of a slide: its picture placeholder and the notes, a bold label before each block of lines. */
+export function notesSlideXml(notes: SlideNotes): string {
+  const paras = notes.blocks
+    .map(
+      (block) =>
+        `<a:p><a:r><a:rPr lang="en-US" b="1" dirty="0"/><a:t>${esc(block.label)}</a:t></a:r></a:p>` +
+        block.lines.map((line) => `<a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${esc(`• ${line}`)}</a:t></a:r></a:p>`).join(''),
+    )
+    .join('');
+  return (
+    XML_HEAD +
+    `<p:notes ${NS}><p:cSld><p:spTree>${GROUP_PROPS}` +
+    '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>' +
+    '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/>' +
+    `<p:txBody><a:bodyPr/><a:lstStyle/>${paras === '' ? '<a:p><a:endParaRPr lang="en-US"/></a:p>' : paras}</p:txBody></p:sp>` +
+    '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>'
+  );
+}
+
+function notesSlideRels(slide: number): string {
+  return (
+    XML_HEAD +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    `<Relationship Id="rId1" Type="${REL_NS}/notesMaster" Target="../notesMasters/notesMaster1.xml"/>` +
+    `<Relationship Id="rId2" Type="${REL_NS}/slide" Target="../slides/slide${slide}.xml"/>` +
+    '</Relationships>'
+  );
+}
+
+/**
+ * A notes master for a package that has none (the neutral template, `neutralTemplate.ts`): the slide picture above and the
+ * notes below, dark text on a light page, on a copy of the package's theme. The corporate template has its own.
+ */
+const NOTES_MASTER_XML =
+  XML_HEAD +
+  `<p:notesMaster ${NS}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>${GROUP_PROPS}` +
+  '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg" idx="2"/></p:nvPr></p:nvSpPr>' +
+  '<p:spPr><a:xfrm><a:off x="685800" y="1143000"/><a:ext cx="5486400" cy="3086100"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr></p:sp>' +
+  '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" sz="quarter" idx="3"/></p:nvPr></p:nvSpPr>' +
+  '<p:spPr><a:xfrm><a:off x="685800" y="4400550"/><a:ext cx="5486400" cy="3600450"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>' +
+  '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>' +
+  '</p:spTree></p:cSld>' +
+  '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>' +
+  '<p:notesStyle><a:lvl1pPr marL="0" algn="l"><a:defRPr sz="1200"><a:solidFill><a:srgbClr val="1A1A1A"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr></p:notesStyle></p:notesMaster>';
+
+/** Adds a notes master to a package that has none, and returns the patched presentation, rels and content types. */
+async function ensureNotesMaster(zip: JSZip, parts: { presentation: string; rels: string; contentTypes: string }): Promise<{ presentation: string; rels: string; contentTypes: string }> {
+  if (zip.file(NOTES_MASTER_PATH) !== null) return parts;
+  const theme = Object.keys(zip.files).filter((name) => /^ppt\/theme\/theme\d+\.xml$/.test(name)).sort()[0];
+  const themeXml = theme === undefined ? null : await zip.file(theme)?.async('string');
+  if (themeXml === null || themeXml === undefined) return parts;
+  zip.file('ppt/theme/themeNotes1.xml', themeXml);
+  zip.file(NOTES_MASTER_PATH, NOTES_MASTER_XML);
+  zip.file(
+    'ppt/notesMasters/_rels/notesMaster1.xml.rels',
+    `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL_NS}/theme" Target="../theme/themeNotes1.xml"/></Relationships>`,
+  );
+  const relId = `rId${maxRelId(parts.rels) + 1}`;
+  return {
+    rels: parts.rels.replace('</Relationships>', `<Relationship Id="${relId}" Type="${REL_NS}/notesMaster" Target="notesMasters/notesMaster1.xml"/></Relationships>`),
+    presentation: parts.presentation.replace('</p:sldMasterIdLst>', `</p:sldMasterIdLst><p:notesMasterIdLst><p:notesMasterId r:id="${relId}"/></p:notesMasterIdLst>`),
+    contentTypes: parts.contentTypes.replace(
+      '</Types>',
+      `<Override PartName="/${NOTES_MASTER_PATH}" ContentType="${NOTES_MASTER_CONTENT_TYPE}"/><Override PartName="/ppt/theme/themeNotes1.xml" ContentType="${THEME_CONTENT_TYPE}"/></Types>`,
+    ),
+  };
+}
+/* eslint-enable noSecrets/no-secrets */
 
 export interface RenderedSlide {
   layout: number;
@@ -843,6 +932,10 @@ export async function patchTemplate(spec: DeckSpec, templateBytes: ArrayBuffer |
   let presentation = await presFile.async('string');
   let rels = await relsFile.async('string');
   let contentTypes = await ctFile.async('string');
+  // 3.9.5: speaker notes need a notes master; the corporate template has one, the neutral one gets one here.
+  if (spec.notes?.some((notes) => notes.blocks.length > 0) === true) {
+    ({ presentation, rels, contentTypes } = await ensureNotesMaster(zip, { presentation, rels, contentTypes }));
+  }
 
   let relId = maxRelId(rels);
   let sldId = maxSldId(presentation);
@@ -871,7 +964,14 @@ export async function patchTemplate(spec: DeckSpec, templateBytes: ArrayBuffer |
       if (meta.storeImages === true) zip.file(`ppt/media/${item.filename}`, item.base64, { base64: true, compression: 'STORE' });
       else zip.file(`ppt/media/${item.filename}`, item.base64, { base64: true });
     }
-    zip.file(`ppt/slides/_rels/slide${n}.xml.rels`, slideRels(slide.layout, slide.media));
+    const notes = spec.notes?.[index];
+    const hasNotes = notes !== undefined && notes.blocks.length > 0;
+    zip.file(`ppt/slides/_rels/slide${n}.xml.rels`, slideRels(slide.layout, slide.media, hasNotes ? n : undefined));
+    if (hasNotes) {
+      zip.file(`ppt/notesSlides/notesSlide${n}.xml`, notesSlideXml(notes));
+      zip.file(`ppt/notesSlides/_rels/notesSlide${n}.xml.rels`, notesSlideRels(n));
+      ctEntries.push(`<Override PartName="/ppt/notesSlides/notesSlide${n}.xml" ContentType="${NOTES_SLIDE_CONTENT_TYPE}"/>`);
+    }
 
     if (!contentTypes.includes(`PartName="/${slidePath}"`)) {
       ctEntries.push(`<Override PartName="/${slidePath}" ContentType="${SLIDE_CONTENT_TYPE}"/>`);

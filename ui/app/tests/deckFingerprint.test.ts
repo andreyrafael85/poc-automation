@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { WrapupModel } from '../features/wrapup/deck';
 import { DeckPreview } from '../features/wrapup/DeckPreview';
 import { patchTemplate, renderSlides } from '../features/wrapup/pptxTemplate';
-import { buildDeckSpec, type DeckCapture, type DeckSpec, type ExecutiveInput } from '../features/wrapup/spec';
+import { buildDeckSpec, type DeckCapture, type DeckSpec, type DeckSpecOptions, type ExecutiveInput } from '../features/wrapup/spec';
 import { readTemplateArt, type TemplateArt } from '../features/wrapup/templateArt';
 import { setActiveLocaleTag } from '../utils/activeLocale';
 
@@ -31,6 +31,15 @@ import { setActiveLocaleTag } from '../utils/activeLocale';
  *
  * ## Re-pin log
  *
+ * - **3.9.5 — owner’s approval of proposal v10 (D6/D7), 2026-12-03: new sections and speaker notes. `kinds` / `slides` /
+ *   `package` / `preview` of `customer` and `se`** — the owner approved every new slide of proposal v10 (decision D6,
+ *   "recomendado: todos") and ordered the golden re-pinned for it (D7). The deck opens on an executive summary (after the
+ *   agenda, before the executive page) and its business part gains the road of the PoC, what the PoC built, the PoC's
+ *   SLOs, the platform's maturity as Pulse read it (right after the Assessment) and the next 30-60-90 days; every slide of
+ *   the `.pptx` carries speaker notes (a notes page per slide: the reading, what to say, a question for the customer), and
+ *   the preview folds them under each slide. The fixture's model gained those sections and the full decks pass the notes'
+ *   words. The `.pptx` changes **deliberately**. `options` and `bare` keep the business part they had and no notes: they
+ *   did not move.
  * - **3.7.9, `slides` / `package` / `preview` of `customer`, `se` and `options`** — the owner's approval of the Value
  *   cycle proposal (2026-11-23, "seguir com a 3.7.9", decision D3 "Sim, refazer o golden (Recommended)"): the Coverage
  *   section of the deck shows the value events the PoC demonstrated (the Autonomous Value Cycle) in place of the maturity
@@ -102,26 +111,26 @@ import { setActiveLocaleTag } from '../utils/activeLocale';
 
 const GOLDEN = {
   kinds: {
-    customer: 'cover,agenda,executive,divider,section,capture,section,capture,divider,capture,section,end',
-    se: 'cover,agenda,executive,divider,section,capture,section,capture,divider,capture,section,end',
+    customer: 'cover,agenda,section,executive,divider,section,capture,section,capture,divider,section,section,section,capture,section,section,section,end',
+    se: 'cover,agenda,section,executive,divider,section,capture,section,capture,divider,section,section,section,capture,section,section,section,end',
     options: `cover,agenda,divider,section,section,section,section,divider,${'section,'.repeat(15)}end`,
     bare: 'cover,agenda,end',
   },
   slides: {
-    customer: 'b9c88a36c58230e15d67fcc7cfbdf060fb6560b297d60d3cf6df9e230520fea7',
-    se: '0367699d04c2520906ee172a880d56c38626ae4274c063b77366af51875ced12',
+    customer: '1e572a6075cd7ed2d0969552a4dfe648c772b3823c383af737c2904400729aa9',
+    se: '4360185df5832612b5c193f15a5304a42321e15764d32c8081c13ea0bd9676db',
     options: '844ba52311cfa1dac1ed0da1dfe3fcb60432c1ae3cf756f357dbdad5961e76e4',
     bare: 'f5d17042a9ca19201fb6ff235151d6c4b835c63fee4066ce60f9e56077d447fe',
   },
   package: {
-    customer: '22186e4ea6a2bf5cca3875f5e9a71ddafe7636962e77cc4ae94a9946bc6fe148',
-    se: '2afb9dbc7483af5caa077cb4cb3dd077b88c4c7e80945d19005b716a0cfe9b5f',
+    customer: '417c897c830e112d2ba4ae22be94dd58157f636c95f677ef01facea92ecf3e7f',
+    se: '4b035a871d48e0c7ffb563501c314e1b6a9d9c8f58d7f91a15adfce4b20f6dbf',
     options: 'd9da403f5a59c5effe7c6cfe24d3faf2849ba6ed92db9d9825b034d456c1c93e',
     bare: '2f60e5bfbc70ce15c63d949c2af1ea70a63a092f720beca130550ab0baa8c2f4',
   },
   preview: {
-    customer: '99b3addf33b400aa069e6402ea6c955efd07fa940567e318250bc0c259f661a1',
-    se: '95279b28be7e0eaedd519627fc3f3975c23c8bb6b69f7879ec7d362ac115cd2a',
+    customer: '2d6bf458e56b52e56a996c176fed0997ed4d9f37efa958238cb6e1ee7e1f44f6',
+    se: 'e63a8c79129c1e6a5c0a67a7aa552c5db8e8f6d24d09ff500242292c63b670dd',
     options: 'aa941daf1a653734cfea1be49bb033e8ed099e61dc123fb59a8b9feda56be3c7',
     bare: '74202726cc498efd641d9343d5cf3529c9d216fbe84745a41855acdd60c41943',
   },
@@ -215,7 +224,69 @@ const MODEL: WrapupModel = {
       bars: { title: 'Busiest services', items: [{ label: 'svc-a', value: 3 }] },
     },
   ],
+  // 3.9.5 (proposal v10, D6): the executive summary opens the deck after the agenda.
+  opening: [
+    {
+      id: 'summary',
+      title: 'Executive summary',
+      subtitle: 'The PoC in three figures, the success criteria and what comes next',
+      narrative: ['Stable — resolution times are reasonable.', '7 of the 8 success criteria agreed for the PoC are met so far.', 'First next step: Investigate svc-catalog-01.'],
+      kpis: [
+        { label: 'Categories with telemetry', value: '88%' },
+        { label: 'Problems closed', value: '100%' },
+        { label: 'Success criteria met', value: '7/8', status: 'warn' },
+      ],
+      assist: ['Investigate svc-catalog-01 — Open the failing requests.'],
+    },
+  ],
   business: [
+    // 3.9.5: the road of the PoC, what it built and its SLOs follow the objectives.
+    {
+      id: 'road',
+      title: 'The road of the PoC',
+      subtitle: 'The milestones the PoC really had, from the kick-off to the end, each on its measured day',
+      narrative: ['Every milestone has a measured day; nothing is estimated.', '2 more milestones are listed in the speaker notes.'],
+      kpis: [
+        { label: 'Day of the PoC', value: '12 of 30' },
+        { label: 'Milestones', value: '8' },
+      ],
+      table: {
+        title: 'Milestones, in order',
+        headers: ['Milestone', 'When'],
+        rows: [
+          ['Kick-off — The PoC begins', 'Day 1 · 1 Nov 2026'],
+          ['First root cause — Named by Dynatrace Intelligence', 'Day 3 · 3 Nov 2026'],
+          ['Today · day 12 — Where the PoC stands', 'Day 12 · 12 Nov 2026'],
+          ['Planned end — The Tech Wrapup closes the PoC', 'Day 30 · 30 Nov 2026'],
+        ],
+      },
+    },
+    {
+      id: 'built',
+      title: 'What the PoC built',
+      subtitle: 'Created on your environment with the PoC Builder, each one by a click and after a confirmation',
+      narrative: ['3 items created on the environment during the PoC.'],
+      kpis: [
+        { label: 'Dashboards', value: '2' },
+        { label: 'SLOs', value: '1' },
+      ],
+      table: {
+        title: 'What was created',
+        headers: ['Name', 'Kind', 'Opens in'],
+        rows: [
+          ['Environment health and SLOs', 'dashboard', 'Dashboards'],
+          ['Availability - svc-a', 'SLO', 'Service-Level Objectives'],
+        ],
+      },
+      assist: ['Each item opens from the PoC Builder’s register.'],
+    },
+    {
+      id: 'slos',
+      title: 'PoC SLOs',
+      narrative: ['The platform evaluates each SLO itself; its status is read in the SLO app.'],
+      kpis: [{ label: 'SLOs created', value: '1' }],
+      table: { title: 'Each SLO and its target', headers: ['SLO', 'Target', 'Status'], rows: [['Availability - svc-a', '≥ 99%', 'In the SLO app']] },
+    },
     // 3.4.10 (F-02): the Assessment opens the business part, with its capture. 3.7.9: the Value cycle, not the maturity rings.
     {
       id: 'assessment',
@@ -232,13 +303,52 @@ const MODEL: WrapupModel = {
       bars: { title: 'Coverage by domain (%)', items: [{ label: 'Infrastructure', value: 100 }, { label: 'Logs in context', value: 1 }] },
       assist: ['P1 — Investigate the failure rate of "svc-catalog-01"'],
     },
+    // 3.9.5: the platform's maturity as Pulse read it, after the Assessment.
+    {
+      id: 'pulse',
+      title: 'Platform maturity (Pulse)',
+      narrative: ['Pulse Assessment scores how the platform is used, capability by capability.'],
+      kpis: [{ label: 'Overall score', value: '72%' }],
+      table: { title: 'Score by capability', headers: ['Capability — next step', 'Score'], rows: [['Logs — Enrich logs with trace context', '41%']] },
+      assist: ['Logs: Enrich logs with trace context'],
+    },
     {
       id: 'executive',
       title: 'Executive summary',
       narrative: ['One platform replaced fragmented tooling'],
       kpis: [{ label: 'Entities', value: '1,204' }],
     },
+    // 3.9.5: the next 30-60-90 days close the business part.
+    {
+      id: 'plan',
+      title: 'Next 30-60-90 days',
+      narrative: ['Each action comes from a measurement of this environment.'],
+      kpis: [
+        { label: '0–30 days', value: '2' },
+        { label: '31–60 days', value: '1' },
+        { label: '61–90 days', value: '0' },
+      ],
+      table: { title: 'The plan, horizon by horizon', headers: ['Action', 'Horizon'], rows: [['Resolve read access', '0–30 days']] },
+    },
   ],
+};
+
+/** The business part as it was before 3.9.5, for the variants that pin the cover, agenda and end helpers only. */
+const BUSINESS_BEFORE_395 = MODEL.business.filter((section) => section.id === 'assessment' || section.id === 'executive');
+
+/** 3.9.5 (proposal v10, D6): the speaker notes' words, for the full decks. */
+const NOTES: NonNullable<DeckSpecOptions['notes']> = {
+  readingLabel: 'The reading',
+  pointsLabel: 'What to say',
+  questionLabel: 'Question for the customer',
+  moreLabel: 'More',
+  questions: { cover: 'What would make this PoC a clear success?', summary: 'Which figure would carry the decision?', built: 'Which would your teams keep using?' },
+  fallbackQuestion: 'How does this compare with what your teams see today?',
+  cover: 'Open with who is in the room.',
+  agenda: (count) => `Walk the ${count} topics in order.`,
+  divider: (kicker) => `A pause before the next part: ${kicker}.`,
+  end: 'Agree on the next meeting.',
+  extra: { road: ['Day 7 (7 Nov 2026) — First automation: 4 workflows succeeded'] },
 };
 
 const EXECUTIVE: ExecutiveInput = {
@@ -332,9 +442,10 @@ const MODELS: Record<Variant, WrapupModel> = {
     partnerName: '   ',
     partnerLogo: null,
     partnerLogoAspect: null,
-    business: [...MODEL.business, ...EXTRA_SECTIONS],
+    opening: [],
+    business: [...BUSINESS_BEFORE_395, ...EXTRA_SECTIONS],
   },
-  bare: { ...MODEL, customerName: '  ', seName: null, technical: [], business: [] },
+  bare: { ...MODEL, customerName: '  ', seName: null, opening: [], technical: [], business: [] },
 };
 
 function specFor(variant: Variant): DeckSpec {
@@ -342,7 +453,7 @@ function specFor(variant: Variant): DeckSpec {
   switch (variant) {
     case 'customer':
     case 'se':
-      return buildDeckSpec(model, { profile: variant, executive: EXECUTIVE, captures: CAPTURES, seLabel: 'Solutions Engineer', ...LABELS });
+      return buildDeckSpec(model, { profile: variant, executive: EXECUTIVE, captures: CAPTURES, seLabel: 'Solutions Engineer', ...LABELS, notes: NOTES });
     case 'options':
       return buildDeckSpec(model, {
         profile: 'se',
@@ -382,6 +493,8 @@ async function packageFingerprint(spec: DeckSpec, seName: string | null): Promis
       name === 'ppt/_rels/presentation.xml.rels' ||
       name === 'docProps/core.xml' ||
       name.startsWith('ppt/slides/') ||
+      // 3.9.5: the speaker notes (only the full decks have them).
+      name.startsWith('ppt/notesSlides/') ||
       /^ppt\/media\/genimg\d+\./.test(name),
   );
   const parts: string[] = [names.join('\n')];
@@ -391,7 +504,7 @@ async function packageFingerprint(spec: DeckSpec, seName: string | null): Promis
 
 function previewFingerprint(spec: DeckSpec, art: TemplateArt): string {
   const { container, unmount } = render(
-    createElement(DeckPreview, { spec, art, dtLogo: PNG_A, slideLabel: (n: number, total: number, title: string) => `Slide ${n} of ${total}: ${title}` }),
+    createElement(DeckPreview, { spec, art, dtLogo: PNG_A, slideLabel: (n: number, total: number, title: string) => `Slide ${n} of ${total}: ${title}`, notesLabel: 'Speaker notes' }),
   );
   const html = container.innerHTML;
   unmount();

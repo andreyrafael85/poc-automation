@@ -428,14 +428,16 @@ describe('the app for a viewer who is not an SE', () => {
     vi_(SE, '/licensing');
     // 3.5.0: Licensing renders the platform's charts now — under the full suite's load it takes longer than the
     // default second, so each wait says how long it may take.
-    expect(await screen.findByText('Internal view', undefined, { timeout: 10_000 })).toBeInTheDocument();
+    // 3.9.5 (proposal v10, item 2): the "Internal view" chip left the header. The SE's working view is now told by the
+    // header's executive-mode switch with no access chip beside it (a read-only viewer has one).
+    expect((await screen.findAllByRole('switch', { name: 'Executive mode' }, { timeout: 10_000 })).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('access-state')).not.toBeInTheDocument();
     expect(screen.queryByText('Restricted to the SE')).not.toBeInTheDocument();
     // 3.3.0 (A9): the switch is rendered twice (strip and the row under the header); either one
     // drives the same state, so the first is enough here.
     fireEvent.click(screen.getAllByRole('switch', { name: 'Executive mode' })[0] as HTMLElement);
     expect((await screen.findAllByText('Restricted to the SE', undefined, { timeout: 10_000 })).length).toBeGreaterThan(0);
     expect(screen.getByText(/hidden in Executive mode/)).toBeInTheDocument();
-    expect(screen.queryByText('Internal view')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Leave Executive mode' }));
     await waitFor(() => expect(screen.queryByText('Restricted to the SE')).not.toBeInTheDocument(), { timeout: 10_000 });
   });

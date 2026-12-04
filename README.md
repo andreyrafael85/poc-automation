@@ -4,9 +4,9 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.8.8-1496ff)
+![Version](https://img.shields.io/badge/version-3.9.5-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
-![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.18-00a1b2)
+![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.19-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6)
 ![Node](https://img.shields.io/badge/Node.js-24-5fa04e)
@@ -27,15 +27,17 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview — stage 1 of 7 (fictitious company, synthetic data).</em></p>
 
-> **What's new in 3.8.8** — the fix of 3.8.7: the PoC Builder's and Settings' cards take the height of their own
-> content (they no longer cover the row below), a kit's page has its way back at its foot — "Back to <feature>" beside
-> "Next kit" —, and the "Previous / Next" pager left the foot of the app's pages.
+> **What's new in 3.9.5** — the PoC Builder opens each kit in a window over its cards, with the previous and the next
+> kit at its foot, and gains an **SRE Agent** kit: a workflow that runs the platform's incident agent as soon as a problem
+> opens, starting from the PoC triage, and writes its analysis on the problem. The Smart Dashboards use the platform's new
+> tiles (section banners in coloured Markdown, figures with a status colour and icon, review lines on charts and tables).
+> Settings starts every PoC on "No colour (Dynatrace default)"; the header shows the customer with their logo. The Tech
+> Wrapup gains an executive summary, the road of the PoC, what the PoC built, its SLOs, the Pulse maturity and the next
+> 30-60-90 days, with speaker notes on every slide. The partners' master password now ships inside the app (only its
+> hash is in the code), and the licensing estimates and the SE export profile are for Dynatrace SEs only.
 >
-> **In 3.8.7** the PoC Builder and Settings moved to a row of pill menus on top, each menu a whole page, each kit and
-> each step on a page of its own.
->
-> **In 3.8.6** the PoC timeline became the road of the PoC (at most ten milestones), and a Cloud dashboard took the place
-> of "Capacity and efficiency".
+> **In 3.9.4** Pulse Assessment was re-exported for accessibility. **In 3.9.0–3.9.3** Pulse Assessment became the
+> analysis and discovery engine, and the menu follows the Autonomous Value Cycle.
 >
 > Earlier releases: see the git history of this repository.
 
@@ -86,7 +88,7 @@ respects what the current audience may see.
 | 3 | **Coverage achieved** | Coverage (index, the **Autonomous Value Cycle**, what is mapped — OneAgent versions, host groups and clouds, single-point-of-failure candidates —, SRE and platform — SLOs, alerting profiles, problem notifications —, findings and an agreed action plan) · Platform adoption (with what the customer built) |
 | 4 | **Evidence** | Dynatrace Intelligence · AIOps & RCA (propagation, investigation, affected entities) · Services & tracing · Infrastructure · Kubernetes · Cloud · Topology · Technologies · Logs & data quality · Digital experience · Business events · Automation · **AI Observability** (GenAI tokens, models, services and calls) · Security · Competitor overlap |
 | 5 | **Demonstrated value** | Executive summary (Day 0 against today, MTTR) · Value & ROI · SE Report (report, first-day message, Tech Wrapup deck, real proofs) |
-| 6 | **Recommendations** | Opportunities, with the **30-60-90 action plan** · Consumption and events · Licensing (for the SE and partners, with the app's own consumption) |
+| 6 | **Recommendations** | Opportunities, with the **30-60-90 action plan** · Consumption and events · Licensing (sizing for the SE and partners; the estimates and the app's own consumption for Dynatrace SEs only) |
 | 7 | **Settings & Build** | **PoC Builder** · Settings |
 
 The **Autonomous Value Cycle** tells what the PoC already delivered: around a Foundation, five links that feed each
@@ -149,14 +151,14 @@ Both run with the workflow actor's own permissions and read only entries of the 
 | **Real proofs** | PPTX + PDF | Screenshots of the platform's own screens, read by the app, pinned where the labels were found, masked on export |
 
 Every export has a **profile**: *Customer* (no licensing nor consumption figures) or *SE* (keeps the SE's working
-data and marks each page as internal).
+data and marks each page as internal; offered to Dynatrace SEs only).
 
 ### Access levels
 
 | Level | How it is decided | What it can do |
 | --- | --- | --- |
 | **SE** | The platform's session e-mail belongs to the Dynatrace corporate domain | Everything, including creating on the tenant and managing partner access |
-| **Partner** | Enters the PoC password set by the SE (or a master password), for a limited time | Every page and export, commercial data included; creates nothing on the tenant |
+| **Partner** | Enters the PoC password set by the SE (or a master password), for a limited time | Every page and export except the licensing estimates and the SE export profile (Dynatrace SEs only); creates nothing on the tenant |
 | **Customer** | Everyone else | A read-only executive view: Overview, PoC timeline, Executive summary |
 
 **Executive mode** is a presentation switch in the header: before sharing the screen, it hides the technical
@@ -182,8 +184,9 @@ never in clear.
 - **App State.** The PoC's shared configuration, the SE's private working figures, partner access and the Coverage
   history live in the platform's App State service. The storage keys keep the historic `pvs.*` prefix, and a PoC
   can be exported and imported as a file.
-- **Licensing stays with the SE and the partner.** The Licensing page is hidden in executive mode and never reaches
-  a customer export.
+- **Licensing stays with the SE and the partner.** Its sizing tabs are for both; the estimate tabs, the app's own
+  consumption and the SE export profile are for Dynatrace SEs only. The page is hidden in executive mode and never
+  reaches a customer export.
 - **Nothing created on the tenant without a click.** Every Builder kit writes only after the SE clicks and
   confirms; workflows are saved by the SE in the Workflows app.
 - **Three languages.** English, Brazilian Portuguese and Spanish (neutral Latin-American, `es-419`), in a typed
@@ -217,9 +220,10 @@ command line.
 
 ### Before you deploy
 
-- **Partner master password.** `ui/app/config/access.ts` ships a *placeholder* verifier (`deadbeef…`), so no master
-  password opens the app. Replace it with a PBKDF2-SHA256 verifier of your own (a random 16-byte salt,
-  600,000 rounds), or leave it: partners then enter only with the PoC password the SE sets.
+- **Partner master password.** The app carries the partners' master password: `ui/app/config/access.ts` holds only
+  its PBKDF2-SHA256 verifier (a random salt, 600,000 rounds), never the password, so every deploy — the standard
+  `dt-app deploy` below — lets registered partners in. The password is handed over by the app's owner, under control.
+  Keep the verifier as it is; `scripts/release-gates.sh` fails when the source or the build carries no verifier.
 - **Contact address.** `ui/app/config/appInfo.ts` carries a placeholder (`se@example.com`) for the footer's
   feedback link.
 - **Blocked tenants.** `ui/app/features/wrapup/prints/capture/tenantGuard.ts` holds the SHA-256 of placeholder
@@ -349,8 +353,8 @@ notebook de investigação e o launchpad, SLOs, os workflows de triagem e de res
 app e a leitura do Dynatrace Assist), os quatro workflows de capacidade preditiva (previsões diárias da Dynatrace Intelligence de disco, memória, CPU e memória do Kubernetes), o agente de segurança de tokens (uma auditoria diária dos tokens de acesso e do cofre de credenciais), cinco Site Reliability Guardians com o workflow diário de validação, monitores Browser e HTTP, o pipeline e a rota do OpenPipeline e os detectores
 de anomalia (rodados pelo usuário de serviço definido em Configurações → Plano da PoC, um passo da preparação); tudo fica no Registro e sai na limpeza do fim da PoC. O app exporta o
 Relatório do SE, o PDF de Cobertura, o guia de pré-requisitos, o deck Tech Wrapup e as Provas reais. Cada número
-vem de uma consulta DQL catalogada, com a classe de evidência, a consulta e o momento da leitura; o Licenciamento
-fica só com o SE e o parceiro. Configurações usa o mesmo menu lateral do PoC Builder (cinco passos e três ferramentas; o passo num painel de tamanho
+vem de uma consulta DQL catalogada, com a classe de evidência, a consulta e o momento da leitura; o sizing do Licenciamento
+fica com o SE e o parceiro, e as estimativas e o perfil SE das exportações só com SEs da Dynatrace. Configurações usa o mesmo menu lateral do PoC Builder (cinco passos e três ferramentas; o passo num painel de tamanho
 fixo, com a prévia do que o cliente vê e "Salvar e ir para o próximo passo"). A linha do tempo da PoC é a **estrada da
 PoC**: até dez marcos que a PoC realmente teve, do kick-off ao fim planejado. O app acompanha as próprias leituras no ambiente (em GiB), com modo econômico e um orçamento
 opcional de leitura da PoC; a Cobertura mostra versões do OneAgent, grupos de hosts, candidatos a ponto único de falha,
@@ -371,8 +375,8 @@ ou um pull request no [repositório do Pulse Assessment](https://github.com/mbdc
 revisão do mantenedor. Regras e checklist do pedido: [docs/PULSE.md](docs/PULSE.md).
 
 Para começar: `npm ci`, depois `npx dt-app dev --environment-url https://<id-do-ambiente>.apps.dynatrace.com/`.
-Antes de implantar, veja "Before you deploy" acima (senha mestra, endereço de contato e tenants bloqueados são
-marcadores de lugar).
+Antes de implantar, veja "Before you deploy" acima: a senha mestra dos parceiros já vem no app (só o hash, no código);
+endereço de contato e tenants bloqueados são marcadores de lugar.
 
 ---
 

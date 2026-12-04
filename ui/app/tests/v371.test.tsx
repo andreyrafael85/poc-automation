@@ -42,9 +42,10 @@ describe('the dashboards', () => {
     const doc = buildDashboard(SPECIALTY_BLUEPRINTS.sre, words());
     const first = banners(doc)[0];
     expect(first?.heading).toBe('1. pulse');
-    const settings = first?.tile.type === 'data' ? first.tile.visualizationSettings : undefined;
-    expect(settings?.singleValue).toMatchObject({ prefixIcon: 'HeartIcon', isIconVisible: true, colorThresholdTarget: 'background', labelMode: 'none' });
-    expect(JSON.stringify(settings?.coloring)).toMatch(/var\(--dt-colors-charts-categorical-themed-blue-steel-color-04-default, #[0-9a-f]{6}\)/);
+    // 3.9.5: a markdown banner with its own background (dashboard version 22), no query.
+    const settings = first?.tile.type === 'markdown' ? first.tile.markdownSettings : undefined;
+    expect(settings).toMatchObject({ horizontalAlignment: 'center', verticalAlignment: 'center' });
+    expect(settings?.backgroundColor).toMatch(/var\(--dt-colors-charts-categorical-themed-blue-steel-color-04-default, #[0-9a-f]{6}\)/);
     // Every section of every dashboard names an icon of its own.
     for (const id of SPECIALTY_IDS) {
       for (const section of SPECIALTY_BLUEPRINTS[id].sections) expect(SPECIALTY_BLUEPRINTS[id].icons?.[section], `${id}.${section}`).toBeDefined();

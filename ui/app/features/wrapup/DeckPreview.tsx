@@ -38,6 +38,7 @@ import {
   type EndSlide,
   type ExecutiveSlide,
   type SectionSlide,
+  type SlideNotes,
 } from './spec';
 import { printSlideRenderers } from './prints/deck/renderers';
 import { isPrintDeckSlide, type PrintDeckSlide } from './prints/deck/slides';
@@ -632,9 +633,32 @@ export interface DeckPreviewProps {
   dtLogo: string;
   /** "Slide {n} of {total}: {title}" (already translated). */
   slideLabel: (n: number, total: number, title: string) => string;
+  /** 3.9.5: "Speaker notes", the fold under a slide that has notes (screen only); without it no notes are shown. */
+  notesLabel?: string;
 }
 
-export const DeckPreview = ({ spec, art, dtLogo, slideLabel }: DeckPreviewProps) => {
+/** 3.9.5: a slide's speaker notes, folded under it on screen; never printed (`DECK_PRINT_CSS`). */
+const SlideNotesFold = ({ notes, label }: { notes: SlideNotes; label: string }) => (
+  <details data-deck-notes data-wrap-hide className="pvs-deck-notes" style={{ marginTop: 8 }}>
+    <summary className="pvs-caption" style={{ cursor: 'pointer' }}>
+      {label}
+    </summary>
+    <div style={{ display: 'grid', gap: 8, paddingTop: 8 }}>
+      {notes.blocks.map((block) => (
+        <div key={block.label}>
+          <div className="pvs-label">{block.label}</div>
+          <ul className="pvs-caption" style={{ margin: 0, paddingInlineStart: 20 }}>
+            {block.lines.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </details>
+);
+
+export const DeckPreview = ({ spec, art, dtLogo, slideLabel, notesLabel }: DeckPreviewProps) => {
   const total = spec.slides.length;
   return (
     <ol className="pvs-deck" style={{ display: 'grid', gap: 24, margin: 0, padding: 0, listStyle: 'none' }}>
@@ -671,6 +695,7 @@ export const DeckPreview = ({ spec, art, dtLogo, slideLabel }: DeckPreviewProps)
               {isPrintDeckSlide(slide) && <PrintDeckSlideView slide={slide} />}
               {dark && <Chrome confidential={spec.confidential} number={index + 1} art={art} />}
             </div>
+            {notesLabel !== undefined && (spec.notes?.[index]?.blocks.length ?? 0) > 0 && <SlideNotesFold notes={spec.notes?.[index] as SlideNotes} label={notesLabel} />}
           </li>
         );
       })}

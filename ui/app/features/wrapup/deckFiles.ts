@@ -32,6 +32,7 @@ export const DECK_PRINT_CSS = `
   [data-wrap-slide] { break-inside: avoid; page-break-inside: avoid; break-after: page; page-break-after: always; }
   [data-wrap-slide]:last-child { break-after: auto; page-break-after: auto; }
   [data-wrap-slide] > div { width: 13.333in !important; height: 7.5in !important; border: none !important; border-radius: 0 !important; overflow: hidden !important; }
+  [data-deck-notes] { display: none !important; }
 }
 `;
 

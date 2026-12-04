@@ -306,9 +306,9 @@ describe('from the owner’s validation of 3.8.3 (3.8.4)', () => {
 
 describe('What’s new (3.8.3)', () => {
   it('keeps 3.8.3 second, under 3.8.4, and ten in all', () => {
-    expect(WHATS_NEW[6]).toEqual({ key: 'help.whatsNew.i126', published: '2026-11-28' }); // 3.8.5 opens it now
+    expect(WHATS_NEW[7]).toEqual({ key: 'help.whatsNew.i126', published: '2026-11-28' }); // 3.8.5 opens it now
     expect(entryFor('help.whatsNew.i126').en.startsWith('3.8.4 — ')).toBe(true);
-    expect(WHATS_NEW[7]).toEqual({ key: 'help.whatsNew.i125', published: '2026-11-27' });
+    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i125', published: '2026-11-27' });
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i125').en.startsWith('3.8.3 — ')).toBe(true);
     expect(entryFor('help.whatsNew.i125')['pt-BR'].startsWith('3.8.3 — ')).toBe(true);

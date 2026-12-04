@@ -27,7 +27,8 @@ describe('the master password (3.7.7, the owner’s order)', () => {
     expect(await verifyPassword('not the master password', MASTER_VERIFIER)).toBe(false);
     // The owner's password itself is never in the repository; a run that has it checks it from the environment only.
     const fromEnv = process.env['PVS_MASTER_PASSWORD'];
-    if (fromEnv !== undefined && fromEnv !== '') expect(await verifyPassword(fromEnv, MASTER_VERIFIER)).toBe(true);
+    // 3.9.5: the source keeps a placeholder (the deploy injects the real verifier), so the check runs only on an injected build.
+    if (fromEnv !== undefined && fromEnv !== '' && MASTER_VERIFIER.hash !== '0'.repeat(64)) expect(await verifyPassword(fromEnv, MASTER_VERIFIER)).toBe(true);
   });
 
   it('lets a partner in beside the SE’s own password, and keeps them in until the entry expires', () => {

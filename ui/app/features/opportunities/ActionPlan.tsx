@@ -35,7 +35,7 @@ import { useTranslation } from '../../i18n/useTranslation';
  * Owners are named by role, never by person.
  */
 
-type Horizon = 'h1' | 'h2' | 'h3';
+export type Horizon = 'h1' | 'h2' | 'h3';
 
 const HORIZON_STYLE: Record<Horizon, { titleKey: StringKey; intentKey: StringKey }> = {
   h1: { titleKey: 'roadmap.h1', intentKey: 'roadmap.h1.intent' },
@@ -52,7 +52,7 @@ const HORIZON_ORDER: Horizon[] = ['h1', 'h2', 'h3'];
  * Anything gated on a permission decision also goes first, since it blocks
  * assessment rather than improvement.
  */
-function horizonFor(insight: Insight): Horizon {
+export function horizonFor(insight: Insight): Horizon {
   const blocksAssessment = insight.category === 'security' || insight.category === 'coverage';
   if (blocksAssessment) return 'h1';
   if (insight.effort === 'low') return 'h1';
@@ -61,7 +61,7 @@ function horizonFor(insight: Insight): Horizon {
 }
 
 /** Suggested owner by role (a dictionary key). Never a named individual. */
-function ownerFor(insight: Insight): StringKey {
+export function ownerFor(insight: Insight): StringKey {
   switch (insight.category) {
     case 'security':
       return 'roadmap.owner.security';

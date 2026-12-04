@@ -203,7 +203,9 @@ describe('ten dashboards', () => {
 describe('G-D2, G-D3', () => {
   it('keeps two actions in the header; signing in or out lives in the access chip, What\'s new in the Help menu', () => {
     const header = source('ui/app/components/StudioHeader.tsx');
-    expect(header.match(/<AppHeader\.ActionButton/g)?.length).toBe(2);
+    // 3.9.5 (proposal v10, item 2): Present moved to the Help menu, so Refresh is the header's one action button;
+    // the partner's sign-out moved to the Help menu too (the test id stays).
+    expect(header.match(/<AppHeader\.ActionButton/g)?.length).toBe(1);
     expect(header).toContain('data-testid="access-sign-out"');
     expect(header).toContain('whatsNew: { onSelect: openWhatsNew }');
   });
@@ -236,7 +238,7 @@ describe('v7 (Settings and the PoC Builder)', () => {
 describe("What's new", () => {
   it('keeps 3.8.5 among the ten', () => {
     // 3.8.6: i128 comes first.
-    expect(WHATS_NEW[5]).toEqual({ key: 'help.whatsNew.i127', published: '2026-11-28' });
+    expect(WHATS_NEW[6]).toEqual({ key: 'help.whatsNew.i127', published: '2026-11-28' });
     expect(WHATS_NEW).toHaveLength(10);
     expect(textFor('help.whatsNew.i127', 'es')).toMatch(/^3\.8\.5 — Español/);
   });

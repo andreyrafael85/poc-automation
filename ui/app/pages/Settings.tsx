@@ -153,6 +153,9 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const [logoError, setLogoError] = useState<string | null>(null);
   const [dropOver, setDropOver] = useState(false);
   const [brandTone, setBrandTone] = useState<BrandTone>(parameters.brandTone);
+  // 3.9.5 (proposal v10, item 1): the stored 'default' reads as "No colour (Dynatrace default)".
+  const brandToneLabel = (tone: BrandTone): string =>
+    tone === 'default' ? t('v395a.brand.none') : t(`settings.brand.${tone}` as StringKey);
   const [partnerName, setPartnerName] = useState(parameters.partnerName);
   const [partnerLogo, setPartnerLogo] = useState<string | null>(parameters.partnerLogoDataUrl);
   const [partnerLogoError, setPartnerLogoError] = useState<string | null>(null);
@@ -491,35 +494,42 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
                   <div className="pvs-v7-swatches" role="group" aria-label={t('settings.brand.preview')}>
                     {BRAND_TONES.map((tone) => {
                       const selected = brandTone === tone;
-                      const label = t(`settings.brand.${tone}` as StringKey);
+                      const label = brandToneLabel(tone);
+                      // 3.9.5 (proposal v10, item 1): 'default' is the absence of a colour — an empty dashed square,
+                      // never a coloured swatch that would read as a choice.
+                      const none = tone === 'default';
                       return (
                         <button
                           key={tone}
                           type="button"
                           className="pvs-v7-swatch"
+                          data-none={none ? 'true' : undefined}
                           aria-checked={selected}
                           role="radio"
                           aria-label={label}
                           title={label}
                           onClick={() => setBrandTone(tone)}
-                          style={{ backgroundColor: BRAND_COLOR[tone] }}
+                          style={none ? undefined : { backgroundColor: BRAND_COLOR[tone] }}
                           data-testid={`settings-brand-${tone}`}
                         />
                       );
                     })}
                   </div>
-                  <Text>{t(`settings.brand.${brandTone}` as StringKey)}</Text>
+                  <Text data-testid="settings-tone-name">{brandToneLabel(brandTone)}</Text>
                 </Cluster>
+                {brandTone === 'default' && <Text className="pvs-caption">{t('v395a.brand.noneNote')}</Text>}
                 <Cluster>
                   <Text>{t('settings.brand.preview')}</Text>
                   <Chip color="neutral" variant="emphasized" size="condensed">
                     <span className="pvs-d-choice">
-                      <span
-                        className="pvs-d-swatch"
-                        data-shape="dot"
-                        aria-hidden="true"
-                        style={{ backgroundColor: BRAND_COLOR[brandTone] }}
-                      />
+                      {brandTone !== 'default' && (
+                        <span
+                          className="pvs-d-swatch"
+                          data-shape="dot"
+                          aria-hidden="true"
+                          style={{ backgroundColor: BRAND_COLOR[brandTone] }}
+                        />
+                      )}
                       {customerName === '' ? t('settings.brand.placeholder') : customerName}
                     </span>
                   </Chip>
@@ -884,8 +894,8 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
           </Panel>
         </RailSection>
 
-        {/* ------------------------------------------------------ rate card */}
-        {access.commercialVisible && (
+        {/* ------------------------------------------------------ rate card (3.9.5: SEs only, @dynatrace.com) */}
+        {access.pricesVisible && (
 <RailSection id="value" step={step}>
           <Panel pad="roomy">
             <Stack gap="group" className="pvs-d-form">

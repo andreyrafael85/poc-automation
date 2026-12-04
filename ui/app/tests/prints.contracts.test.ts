@@ -318,7 +318,8 @@ describe('constants', () => {
     expect(translate('prt.err.file.size', 'en')).toContain(`${LIMITS.imageBytesIn / MiB} MB`);
     expect(translate('prt.err.store.full', 'en')).toContain(`${LIMITS.docHardBytes / MiB} MB`);
     expect(LIMITS.docSoftBytes).toBeLessThan(LIMITS.docHardBytes);
-    expect(LIMITS.planSlots + LIMITS.customSlots).toBe(LIMITS.prints);
+    // 3.9.5: the screens of what the PoC created count beside the planned and the SE's own.
+    expect(LIMITS.planSlots + LIMITS.builtSlots + LIMITS.customSlots).toBe(LIMITS.prints);
     expect(LIMITS.minImage.width / LIMITS.minImage.height).toBeCloseTo(16 / 9, 6);
   });
 
@@ -380,6 +381,9 @@ describe('every typed value has its text', () => {
       smartscape: true,
       vulnerabilities: true,
       host: true,
+      'built-dashboard': true,
+      'built-slos': true,
+      'built-workflows': true,
       custom: true,
     };
     for (const kind of Object.keys(kinds) as ShotKind[]) {

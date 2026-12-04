@@ -1,5 +1,6 @@
 import Colors from '@dynatrace/strato-design-tokens/colors';
-import { DQL, type DashboardBlueprint, type DashboardTilePlan } from './pocDashboard';
+import { assumed } from '../../config/assumptions';
+import { DQL, type DashboardBlueprint, type DashboardTilePlan, type FigureUnit, type ReviewLine } from './pocDashboard';
 
 /**
  * The three specialty dashboards (3.3.4, the owner's order of 2026-11-03, repeated 2026-11-16):
@@ -764,17 +765,39 @@ const HEALTH_MAP: Readonly<Record<string, unknown>> = {
 };
 
 /** A table whose numeric column turns amber from `warn` and red from `bad` (the last matching rule wins). */
-function usageColours(field: string, warn: number, bad: number): Readonly<Record<string, unknown>> {
-  return {
-    coloring: {
-      colorRules: [
-        { value: 0, comparator: '≥', field, colorMode: 'custom-color', customColor: { Default: TOKEN.ideal }, type: 'double' },
-        { value: warn, comparator: '≥', field, colorMode: 'custom-color', customColor: { Default: TOKEN.warning }, type: 'double' },
-        { value: bad, comparator: '≥', field, colorMode: 'custom-color', customColor: { Default: TOKEN.critical }, type: 'double' },
-      ],
-    },
-  };
-}
+/**
+ * 3.9.5 (proposal v10, item 4): the review lines the dashboards draw — only lines the app already reads its figures by
+ * (rule 8): the assumptions register (failure rate, response time, host capacity) and the lines the tables already used
+ * since 3.7.1 (disks at 80 / 95 %) and 3.8.5–3.8.6 (a host's or a cloud's peak CPU at 80 / 90 %, a disk's last reading
+ * at 80 / 90 %), and the figures' own lines (a database's p90 at 100 ms / 1 s, the mean time to resolve at 60 / 480 min).
+ * Values in the field's own unit.
+ */
+export const REVIEW_LINES = {
+  /** `services.failure.good` / `services.failure.attention`. */
+  failure: { good: assumed('services.failure.good'), bad: assumed('services.failure.attention') },
+  /** `services.latency.good` / `services.latency.attention`. */
+  latency: { good: assumed('services.latency.good'), bad: assumed('services.latency.attention') },
+  /** `capacity.pressured` / `capacity.saturated` — the CPU and memory tables' lines since 3.7.1 (75 / 90 %). */
+  capacity: { good: assumed('capacity.pressured'), bad: assumed('capacity.saturated') },
+  /** The disk table's line since 3.7.1. */
+  disk: { good: 80, bad: 95 },
+  /** The peak-CPU and disk-growth tables' line since 3.8.5 / 3.8.6. */
+  peak: { good: 80, bad: 90 },
+  /** The database p90 figure's line since 3.7.3 (`db.p90Ms`). */
+  dbLatency: { good: 100, bad: 1000 },
+  /** The mean time to resolve figure's line since 3.8.5 (`aiops.mttrMin`). */
+  mttrMin: { good: 60, bad: 480 },
+} as const;
+
+/** A review line on a field, lower being better. */
+const lowerLine = (field: string, line: { good: number; bad: number }, unit: FigureUnit, mode?: 'line' | 'range'): ReviewLine => ({
+  field,
+  better: 'lower',
+  good: line.good,
+  bad: line.bad,
+  unit,
+  ...(mode === undefined ? {} : { mode }),
+});
 
 /** The banner colours of the dashboards (categorical chart tokens, as the platform's own dashboards). */
 const BANNER = {
@@ -797,6 +820,12 @@ const BANNER = {
 } as const;
 
 const LOG_WINDOW = { from: 'now()-2h', to: 'now()' } as const;
+
+/** 3.9.5: the services ranking's failure rate (%) and mean response time (µs: the line in ms × 1,000) on their cells. */
+const SVC_RANKING_LINES: readonly ReviewLine[] = [
+  lowerLine('failureRatePct', REVIEW_LINES.failure, 'pct'),
+  lowerLine('avgResponseTimeUs', { good: REVIEW_LINES.latency.good * 1000, bad: REVIEW_LINES.latency.bad * 1000 }, 'us'),
+];
 
 // ------------------------------------------------------------------ SRE / DevOps
 
@@ -821,7 +850,7 @@ const SRE_TILES: readonly DashboardTilePlan[] = [
   { key: 'p90', section: 'health', dql: V.responsePercentiles.dql, visualization: 'singleValue', w: 4, h: 7, singleValue: { field: 'p90Ms', better: 'lower', good: 1000, bad: 3000 } },
   { key: 'p99', section: 'health', dql: V.responsePercentiles.dql, visualization: 'singleValue', w: 4, h: 7, singleValue: { field: 'p99Ms', better: 'lower', good: 3000, bad: 10000 } },
   { key: 'serviceThroughput', section: 'health', dql: V.serviceThroughput.dql, visualization: 'areaChart', w: 12, h: 5 },
-  { key: 'serviceFailureRate', section: 'health', dql: V.serviceFailureRate.dql, visualization: 'lineChart', w: 12, h: 5 },
+  { key: 'serviceFailureRate', section: 'health', dql: V.serviceFailureRate.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('failurePct', REVIEW_LINES.failure, 'pct')] },
   { key: 'problemTimeline', section: 'problems', dql: DQL.problemTimeline, visualization: 'lineChart', w: 12, h: 5 },
   { key: 'sre.problemsByHour', section: 'problems', dql: V.problemsByHour.dql, visualization: 'categoricalBarChart', w: 12, h: 5 },
   { key: 'problemMix', section: 'problems', queryId: 'prob.summary', visualization: 'categoricalBarChart', w: 12, h: 6 },
@@ -834,8 +863,8 @@ const SRE_TILES: readonly DashboardTilePlan[] = [
   { key: 'sre.rcaTrend', section: 'rca', queryId: 'rca.trend', visualization: 'lineChart', w: 16, h: 5 },
   { key: 'sre.rcaMix', section: 'rca', queryId: 'rca.catmix', visualization: 'categoricalBarChart', w: 24, h: 5 },
   { key: 'golden', section: 'services', dql: DQL.golden, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'responseTime', section: 'services', dql: DQL.responseTime, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'svcRanking', section: 'services', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7 },
+  { key: 'responseTime', section: 'services', dql: DQL.responseTime, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('responseTimeMs', REVIEW_LINES.latency, 'ms', 'line')] },
+  { key: 'svcRanking', section: 'services', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7, lines: SVC_RANKING_LINES },
   { key: 'sre.calls', section: 'services', queryId: 'svc.topology.calls', visualization: 'table', w: 24, h: 6 },
   { key: 'processCpu', section: 'services', dql: V.processCpu.dql, visualization: 'lineChart', w: 24, h: 5 },
   { key: 'sre.logTrend', section: 'logs', queryId: 'log.ingest.trend', visualization: 'lineChart', w: 12, h: 5 },
@@ -869,12 +898,12 @@ const INFRA_TILES: readonly DashboardTilePlan[] = [
   { key: 'infra.hostClasses', section: 'estate', queryId: 'cov.hosts.breakdown', visualization: 'categoricalBarChart', w: 12, h: 6 },
   { key: 'infra.cloudServices', section: 'estate', queryId: 'cloud.services', visualization: 'table', w: 12, h: 6 },
   { key: 'infra.capacityClasses', section: 'saturation', queryId: 'infra.capacity.summary', visualization: 'categoricalBarChart', w: 12, h: 5 },
-  { key: 'infra.cpuTop', section: 'saturation', dql: V.cpuTop.dql, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'infra.memoryTop', section: 'saturation', dql: V.memoryTop.dql, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'infra.diskTop', section: 'saturation', dql: V.diskTop.dql, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'cpuTable', section: 'saturation', dql: V.cpuTable.dql, visualization: 'table', w: 12, h: 7, settings: usageColours('usage', 75, 90) },
-  { key: 'memoryTable', section: 'saturation', dql: V.memoryTable.dql, visualization: 'table', w: 12, h: 7, settings: usageColours('usage', 75, 90) },
-  { key: 'diskTable', section: 'saturation', dql: V.diskTable.dql, visualization: 'table', w: 24, h: 7, settings: usageColours('percent', 80, 95) },
+  { key: 'infra.cpuTop', section: 'saturation', dql: V.cpuTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('cpu', REVIEW_LINES.capacity, 'pct', 'line')] },
+  { key: 'infra.memoryTop', section: 'saturation', dql: V.memoryTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('memory', REVIEW_LINES.capacity, 'pct', 'line')] },
+  { key: 'infra.diskTop', section: 'saturation', dql: V.diskTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('used', REVIEW_LINES.disk, 'pct', 'line')] },
+  { key: 'cpuTable', section: 'saturation', dql: V.cpuTable.dql, visualization: 'table', w: 12, h: 7, lines: [lowerLine('usage', REVIEW_LINES.capacity, 'pct')] },
+  { key: 'memoryTable', section: 'saturation', dql: V.memoryTable.dql, visualization: 'table', w: 12, h: 7, lines: [lowerLine('usage', REVIEW_LINES.capacity, 'pct')] },
+  { key: 'diskTable', section: 'saturation', dql: V.diskTable.dql, visualization: 'table', w: 24, h: 7, lines: [lowerLine('percent', REVIEW_LINES.disk, 'pct')] },
   { key: 'infra.capacity', section: 'saturation', queryId: 'infra.capacity', visualization: 'table', w: 24, h: 7 },
   { key: 'infra.network', section: 'network', dql: V.network.dql, visualization: 'lineChart', w: 12, h: 6 },
   { key: 'networkTable', section: 'network', dql: V.networkTable.dql, visualization: 'table', w: 12, h: 6 },
@@ -893,7 +922,7 @@ const INFRA_TILES: readonly DashboardTilePlan[] = [
 /** "Digital experience and business": who used it, what they felt, and what it means for the business. */
 const EXPERIENCE_TILES: readonly DashboardTilePlan[] = [
   // 3.7.3: the pulse of the real users — figures with the week's change.
-  { key: 'exp.sessionsTotal', section: 'pulse', dql: V.expPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'sessions', better: 'none' } },
+  { key: 'exp.sessionsTotal', section: 'pulse', dql: V.expPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'sessions', better: 'none', trendField: 'prevSessions' } },
   { key: 'exp.sessionsChange', section: 'pulse', dql: V.expPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'sessionsChangePct', better: 'none' } },
   { key: 'exp.satisfiedPct', section: 'pulse', dql: V.expPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'satisfiedPct', better: 'higher', good: 85, bad: 70 } },
   { key: 'exp.frustratedPct', section: 'pulse', dql: V.expPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'frustratedPct', better: 'lower', good: 5, bad: 15 } },
@@ -912,8 +941,8 @@ const EXPERIENCE_TILES: readonly DashboardTilePlan[] = [
   { key: 'exp.bizEvents', section: 'business', queryId: 'biz.events', visualization: 'categoricalBarChart', w: 12, h: 5 },
   { key: 'exp.funnel', section: 'business', queryId: 'rum.funnel', visualization: 'table', w: 12, h: 6 },
   { key: 'golden', section: 'backend', dql: DQL.golden, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'responseTime', section: 'backend', dql: DQL.responseTime, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'svcRanking', section: 'backend', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7 },
+  { key: 'responseTime', section: 'backend', dql: DQL.responseTime, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('responseTimeMs', REVIEW_LINES.latency, 'ms', 'line')] },
+  { key: 'svcRanking', section: 'backend', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7, lines: SVC_RANKING_LINES },
 ];
 
 /**
@@ -953,7 +982,7 @@ const LOGS_TILES: readonly DashboardTilePlan[] = [
   { key: 'logTracePct', section: 'status', dql: V.logContextShare.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'withTracePct', better: 'higher', good: 50, bad: 10 } },
   { key: 'logServicePct', section: 'status', dql: V.logContextShare.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'withServicePct', better: 'higher', good: 50, bad: 10 } },
   { key: 'logStatusTrend', section: 'status', dql: V.logStatusTrend.dql, visualization: 'barChart', w: 12, h: 5 },
-  { key: 'logLevels', section: 'status', dql: V.logLevels.dql, visualization: 'donutChart', w: 12, h: 5 },
+  { key: 'logLevels', section: 'status', dql: V.logLevels.dql, visualization: 'donutChart', w: 12, h: 5, donutShare: true },
   // 3.7.2 (the owner: tables full of "null"): the catalog reads keep their columns, the dashboard shows one origin instead.
   { key: 'logPatterns', section: 'patterns', queryId: 'log.errors.grouped', tail: ORIGIN_TAIL('last, origin, message, count, hosts', 'service, workload, bucket'), visualization: 'table', w: 12, h: 6 },
   { key: 'logTopMessages', section: 'patterns', dql: V.logTopMessages.dql, visualization: 'table', w: 12, h: 6 },
@@ -978,11 +1007,11 @@ const OVERVIEW_TILES: readonly DashboardTilePlan[] = [
   { key: 'hosts', section: 'pulse', dql: DQL.hosts, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'hosts', better: 'none' } },
   { key: 'serviceHealth', section: 'health', dql: V.serviceHealth.dql, visualization: 'honeycomb', w: 12, h: 7, settings: HEALTH_MAP },
   { key: 'hostHealth', section: 'health', dql: V.hostHealth.dql, visualization: 'honeycomb', w: 12, h: 7, settings: HEALTH_MAP },
-  { key: 'serviceFailureRate', section: 'services', dql: V.serviceFailureRate.dql, visualization: 'lineChart', w: 12, h: 5 },
+  { key: 'serviceFailureRate', section: 'services', dql: V.serviceFailureRate.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('failurePct', REVIEW_LINES.failure, 'pct')] },
   { key: 'serviceThroughput', section: 'services', dql: V.serviceThroughput.dql, visualization: 'areaChart', w: 12, h: 5 },
-  { key: 'cpuTable', section: 'estate', dql: V.cpuTable.dql, visualization: 'table', w: 8, h: 6, settings: usageColours('usage', 75, 90) },
-  { key: 'memoryTable', section: 'estate', dql: V.memoryTable.dql, visualization: 'table', w: 8, h: 6, settings: usageColours('usage', 75, 90) },
-  { key: 'diskTable', section: 'estate', dql: V.diskTable.dql, visualization: 'table', w: 8, h: 6, settings: usageColours('percent', 80, 95) },
+  { key: 'cpuTable', section: 'estate', dql: V.cpuTable.dql, visualization: 'table', w: 8, h: 6, lines: [lowerLine('usage', REVIEW_LINES.capacity, 'pct')] },
+  { key: 'memoryTable', section: 'estate', dql: V.memoryTable.dql, visualization: 'table', w: 8, h: 6, lines: [lowerLine('usage', REVIEW_LINES.capacity, 'pct')] },
+  { key: 'diskTable', section: 'estate', dql: V.diskTable.dql, visualization: 'table', w: 8, h: 6, lines: [lowerLine('percent', REVIEW_LINES.disk, 'pct')] },
   { key: 'infra.restartsTotal', section: 'kubernetes', queryId: 'k8s.restarts.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'restarts', better: 'lower', good: 10, bad: 100 } },
   { key: 'infra.oomKills', section: 'kubernetes', queryId: 'k8s.pressure.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'oomKills', better: 'lower', good: 1, bad: 10 } },
   { key: 'infra.restartingWorkloads', section: 'kubernetes', queryId: 'k8s.restarts.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'workloads', better: 'none' } },
@@ -1019,9 +1048,9 @@ const DATABASE_TILES: readonly DashboardTilePlan[] = [
   { key: 'db.p90Ms', section: 'health', dql: V.dbPulse.dql, visualization: 'singleValue', w: 4, h: 3, singleValue: { field: 'p90Ms', better: 'lower', good: 100, bad: 1000 } },
   { key: 'db.callsTop', section: 'traffic', dql: V.dbCallsTop.dql, visualization: 'categoricalBarChart', w: 12, h: 5 },
   { key: 'db.callsTrend', section: 'traffic', dql: V.dbCallsTrend.dql, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'db.latencyTop', section: 'latency', dql: V.dbLatencyTop.dql, visualization: 'categoricalBarChart', w: 12, h: 5 },
-  { key: 'db.latencyTrend', section: 'latency', dql: V.dbLatencyTrend.dql, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'db.failuresTop', section: 'failures', dql: V.dbFailuresTop.dql, visualization: 'categoricalBarChart', w: 12, h: 5 },
+  { key: 'db.latencyTop', section: 'latency', dql: V.dbLatencyTop.dql, visualization: 'categoricalBarChart', w: 12, h: 5, lines: [lowerLine('p90Ms', REVIEW_LINES.dbLatency, 'ms')] },
+  { key: 'db.latencyTrend', section: 'latency', dql: V.dbLatencyTrend.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('p90Ms', REVIEW_LINES.dbLatency, 'ms', 'line')] },
+  { key: 'db.failuresTop', section: 'failures', dql: V.dbFailuresTop.dql, visualization: 'categoricalBarChart', w: 12, h: 5, lines: [lowerLine('failurePct', REVIEW_LINES.failure, 'pct')] },
   { key: 'db.failuresTrend', section: 'failures', dql: V.dbFailuresTrend.dql, visualization: 'barChart', w: 12, h: 5 },
   { key: 'db.table', section: 'consumers', dql: V.dbTable.dql, visualization: 'table', w: 12, h: 6 },
   { key: 'db.callers', section: 'consumers', dql: V.dbCallers.dql, visualization: 'table', w: 12, h: 6 },
@@ -1040,7 +1069,7 @@ const AIOPS_TILES: readonly DashboardTilePlan[] = [
   { key: 'aiops.openList', section: 'now', dql: V.aiopsOpenList.dql, visualization: 'table', w: 24, h: 6 },
   { key: 'aiops.byCategory', section: 'behaviour', queryId: 'prob.summary', visualization: 'categoricalBarChart', w: 12, h: 5 },
   { key: 'aiops.mttrByCategory', section: 'behaviour', queryId: 'prob.mttx', tail: ['| fieldsAdd mttrMin = round(toDouble(mttrNs) / 60000000000.0, decimals: 1), p90Min = round(toDouble(p90Ns) / 60000000000.0, decimals: 1)', '| fields event.category, problems, mttrMin, p90Min'], visualization: 'table', w: 12, h: 5 },
-  { key: 'aiops.mttrTrend', section: 'behaviour', dql: V.aiopsMttrTrend.dql, visualization: 'lineChart', w: 12, h: 5 },
+  { key: 'aiops.mttrTrend', section: 'behaviour', dql: V.aiopsMttrTrend.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('mttrMin', REVIEW_LINES.mttrMin, 'min', 'line')] },
   { key: 'aiops.weekday', section: 'behaviour', dql: V.aiopsWeekday.dql, visualization: 'table', w: 12, h: 5 },
   { key: 'aiops.byHour', section: 'behaviour', dql: V.problemsByHour.dql, visualization: 'categoricalBarChart', w: 24, h: 5 },
   { key: 'aiops.topNames', section: 'noise', dql: V.aiopsTopNames.dql, visualization: 'table', w: 12, h: 6 },
@@ -1058,8 +1087,8 @@ const CAPACITY_TILES: readonly DashboardTilePlan[] = [
   { key: 'cap.oversizedCores', section: 'pulse', queryId: 'infra.capacity.summary', visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'oversizedCores', better: 'none' } },
   { key: 'cap.reclaimGiB', section: 'pulse', queryId: 'infra.capacity.summary', tail: ['| fieldsAdd reclaimGiB = round(reclaimableMemBytes / 1073741824.0, decimals: 1)'], visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'reclaimGiB', better: 'none' } },
   { key: 'cap.reclaimList', section: 'reclaim', dql: V.capReclaim.dql, visualization: 'table', w: 24, h: 6 },
-  { key: 'cap.atRisk', section: 'risk', dql: V.capAtRisk.dql, visualization: 'table', w: 12, h: 6, settings: usageColours('peakCpu', 80, 90) },
-  { key: 'cap.diskGrowth', section: 'risk', dql: V.capDiskGrowth.dql, visualization: 'table', w: 12, h: 6, settings: usageColours('lastPct', 80, 90) },
+  { key: 'cap.atRisk', section: 'risk', dql: V.capAtRisk.dql, visualization: 'table', w: 12, h: 6, lines: [lowerLine('peakCpu', REVIEW_LINES.peak, 'pct')] },
+  { key: 'cap.diskGrowth', section: 'risk', dql: V.capDiskGrowth.dql, visualization: 'table', w: 12, h: 6, lines: [lowerLine('lastPct', REVIEW_LINES.peak, 'pct')] },
   { key: 'cap.fleetTrend', section: 'trend', dql: V.capFleetTrend.dql, visualization: 'lineChart', w: 24, h: 5 },
   { key: 'cap.k8sIdle', section: 'kubernetes', dql: V.capK8sIdle.dql, visualization: 'table', w: 24, h: 6 },
 ];
@@ -1074,8 +1103,8 @@ const CLOUD_TILES: readonly DashboardTilePlan[] = [
   { key: 'cloud.resources', section: 'pulse', queryId: 'cloud.services', tail: ['| summarize resources = sum(resources)'], visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'resources', better: 'none' } },
   { key: 'cloud.catalog', section: 'discovery', dql: V.cloudCatalog.dql, visualization: 'table', w: 12, h: 7 },
   { key: 'cloud.hostsByCloud', section: 'discovery', queryId: 'cloud.hosts', tail: ['| fields cloudType, hosts'], visualization: 'donutChart', w: 12, h: 7 },
-  { key: 'cloud.compute', section: 'compute', dql: V.cloudCompute.dql, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'cloud.oneAgent', section: 'compute', dql: V.cloudOneAgent.dql, visualization: 'table', w: 12, h: 5, settings: usageColours('peakCpu', 80, 90) },
+  { key: 'cloud.compute', section: 'compute', dql: V.cloudCompute.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('cpu', REVIEW_LINES.peak, 'pct', 'line')] },
+  { key: 'cloud.oneAgent', section: 'compute', dql: V.cloudOneAgent.dql, visualization: 'table', w: 12, h: 5, lines: [lowerLine('peakCpu', REVIEW_LINES.peak, 'pct')] },
   { key: 'cloud.managed', section: 'managed', dql: V.cloudManaged.dql, visualization: 'table', w: 24, h: 7 },
   { key: 'cloud.mapped', section: 'mapped', queryId: 'cloud.services', visualization: 'table', w: 24, h: 6 },
 ];

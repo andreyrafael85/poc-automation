@@ -3,6 +3,8 @@ import { createContext, useContext } from 'react';
 import { isSafeImageDataUrl } from '../../utils/logo';
 import { useStudio } from '../../config/StudioContext';
 import { BRAND_COLOR, type BrandTone } from '../../design/palette';
+import { useTranslation } from '../../i18n/useTranslation';
+import type { DashboardWords } from './pocDashboard';
 
 /**
  * 3.6.6 — the customer's logo in the dashboards the PoC creates (the owner: "ao fazer o upload … se automaticamente esta
@@ -69,3 +71,18 @@ export function bannerFor(tone: BrandTone): string | undefined {
 }
 
 export const useDashboardBanner = (): string | undefined => bannerFor(useStudio().parameters.brandTone);
+
+/**
+ * 3.9.5 (proposal v10, item 4): the words of the dashboards' new look in the screen's language — each tile's review lines
+ * (its description), the bands drawn on a chart and the label under a donut's total.
+ */
+export function useDashboardLookWords(): Pick<DashboardWords, 'lineNote' | 'formatNumber' | 'statusWords' | 'totalLabel'> {
+  const { t, formatNumber } = useTranslation();
+  return {
+    lineNote: ({ better, good, bad, one }) =>
+      t(better === 'lower' ? (one ? 'dash.look.line.lowerOne' : 'dash.look.line.lower') : one ? 'dash.look.line.higherOne' : 'dash.look.line.higher', { good, bad }),
+    formatNumber: (value) => formatNumber(value),
+    statusWords: { ideal: t('dash.look.status.ideal'), warning: t('dash.look.status.warning'), critical: t('dash.look.status.critical') },
+    totalLabel: t('dash.look.total'),
+  };
+}

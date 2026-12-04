@@ -32,9 +32,9 @@ const dataTiles = (doc: DashboardDocument) => Object.values(doc.tiles).filter((t
 
 describe('every dashboard is a valid document on a 24-column grid', () => {
   for (const blueprint of ALL) {
-    it(`${blueprint.id}: version 21, inside the grid, no two tiles on the same cell`, () => {
+    it(`${blueprint.id}: version 22 (3.9.5), inside the grid, no two tiles on the same cell`, () => {
       const doc = buildDashboard(blueprint, words());
-      expect(doc.version).toBe(21);
+      expect(doc.version).toBe(22);
       const cells = new Set<string>();
       for (const [id, box] of Object.entries(doc.layouts)) {
         expect(box.x, id).toBeGreaterThanOrEqual(0);

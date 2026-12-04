@@ -174,9 +174,19 @@ export interface EndSlide {
  */
 export type DeckSlide = CoverSlide | AgendaSlide | ExecutiveSlide | DividerSlide | SectionSlide | CaptureSlide | EndSlide | PrintDeckSlide;
 
+/**
+ * 3.9.5 (proposal v10, D6): the speaker notes of a slide — the reading, what to say and a question for the customer —, as
+ * labelled blocks of lines. Built from the slide's own text (already translated, redacted and cut), never a new number.
+ */
+export interface SlideNotes {
+  blocks: { label: string; lines: string[] }[];
+}
+
 export interface DeckSpec {
   profile: DeckProfile;
   slides: DeckSlide[];
+  /** One entry per slide, in order, when the deck was built with `notes` (the Tech Wrapup); absent otherwise. */
+  notes?: SlideNotes[];
   confidential: string;
   /** Written into the package as the deck's title. */
   title: string;
@@ -274,6 +284,25 @@ export interface DeckSpecOptions {
    */
   valueLabel?: string;
   valueLines?: Readonly<Record<string, readonly string[]>>;
+  /** 3.9.5: speaker notes for every slide (the PPTX writes them as notes pages; the preview shows them folded). */
+  notes?: DeckNotesOptions;
+}
+
+/** The words of the speaker notes (3.9.5), in the deck's language. */
+export interface DeckNotesOptions {
+  readingLabel: string;
+  pointsLabel: string;
+  questionLabel: string;
+  moreLabel: string;
+  /** The question for the customer, by section id or by slide kind ('cover', 'agenda', 'executive', 'divider', 'end'). */
+  questions: Readonly<Record<string, string>>;
+  fallbackQuestion: string;
+  cover: string;
+  agenda: (count: number) => string;
+  divider: (kicker: string) => string;
+  end: string;
+  /** More lines by section id: every milestone of the road, the links of what the PoC built (SE profile only). */
+  extra?: Readonly<Record<string, readonly string[]>>;
 }
 
 function sectionVisual(section: WrapupSection): DeckVisual | null {
@@ -782,18 +811,22 @@ export function buildDeckSpec(model: WrapupModel, options: DeckSpecOptions): Dec
   const cover = coverTitleOf(model, options);
   slides.push(coverSlideFor(model, options));
   const executive = options.executive ?? null;
+  const opening = model.opening ?? [];
   const agendaItems = [
+    ...opening.map((section) => section.title),
     ...(executive === null ? [] : [executive.title]),
     ...[...model.technical, ...model.business].map((section) => section.title),
   ];
   slides.push(agendaSlideFor(options.agendaTitle ?? s.agendaTitle, agendaItems));
-  if (executive !== null) slides.push(executiveSlide(executive));
   // 3.3.5: one story slide per captured subject (two when the SE chose two panels), nothing said twice.
   const pushSection = (section: WrapupSection) => {
     const captures = capturesOf(section, options);
     if (captures.length === 0) slides.push(sectionSlide(section, model, options));
     else slides.push(...storySlides(section, model, options, captures));
   };
+  // 3.9.5: the executive summary opens the deck, before the executive page.
+  opening.forEach(pushSection);
+  if (executive !== null) slides.push(executiveSlide(executive));
   if (model.technical.length > 0) {
     slides.push({ kind: 'divider', title: s.technicalDivider, kicker: s.technicalKicker });
     model.technical.forEach(pushSection);
@@ -803,5 +836,71 @@ export function buildDeckSpec(model: WrapupModel, options: DeckSpecOptions): Dec
     model.business.forEach(pushSection);
   }
   slides.push(endSlideFor(model));
-  return { profile: options.profile, slides, confidential: confidentialLine(options.profile, s.confidential, options.watermark), title: cover };
+  const spec: DeckSpec = { profile: options.profile, slides, confidential: confidentialLine(options.profile, s.confidential, options.watermark), title: cover };
+  if (options.notes !== undefined) {
+    const words = options.notes;
+    spec.notes = slides.map((slide) => slideNotes(slide, words));
+  }
+  return spec;
+}
+
+/** A slide's speaker notes (3.9.5): its reading, what to say, a question for the customer, and more where there is more. */
+export function slideNotes(slide: DeckSlide, words: DeckNotesOptions): SlideNotes {
+  const question = (key: string) => [words.questions[key] ?? words.fallbackQuestion];
+  let reading: string[] = [];
+  let points: string[] = [];
+  let ask: string[] = [];
+  let more: readonly string[] = [];
+  switch (slide.kind) {
+    case 'cover':
+      reading = [words.cover, slide.note];
+      ask = question('cover');
+      break;
+    case 'agenda':
+      reading = [words.agenda(slide.items.length)];
+      points = slide.items;
+      ask = question('agenda');
+      break;
+    case 'executive':
+      reading = [...(slide.verdict === null ? [] : [slide.verdict.text]), ...slide.rings.flatMap((ring) => (ring.answer === undefined ? [] : [ring.answer]))];
+      points = slide.steps.map((step) => `${step.title} — ${step.body}`);
+      ask = question('executive');
+      break;
+    case 'divider':
+      reading = [words.divider(slide.kicker)];
+      ask = question('divider');
+      break;
+    case 'section':
+      reading = [...(slide.subtitle === null ? [] : [slide.subtitle]), ...slide.findings];
+      points = slide.assist;
+      ask = question(slide.id);
+      more = words.extra?.[slide.id] ?? [];
+      break;
+    case 'capture':
+      reading = [
+        ...(slide.subtitle === null ? [] : [slide.subtitle]),
+        ...slide.stripFindings,
+        ...slide.findings,
+        ...(slide.under?.kind === 'findings' ? slide.under.lines : []),
+        ...slide.capture.pins.map((pin) => `${pin.n}. ${pin.label}`),
+      ];
+      points = [...slide.value, ...slide.assist];
+      ask = question(slide.id);
+      more = words.extra?.[slide.id] ?? [];
+      break;
+    case 'end':
+      reading = [words.end];
+      ask = question('end');
+      break;
+    default:
+      // The real-prints deck's slides carry no speaker notes (they are never in a Tech Wrapup spec).
+      break;
+  }
+  const blocks = [
+    { label: words.readingLabel, lines: reading.filter((line) => line.trim() !== '') },
+    { label: words.pointsLabel, lines: points.filter((line) => line.trim() !== '') },
+    { label: words.questionLabel, lines: ask },
+    { label: words.moreLabel, lines: [...more] },
+  ].filter((block) => block.lines.length > 0);
+  return { blocks };
 }

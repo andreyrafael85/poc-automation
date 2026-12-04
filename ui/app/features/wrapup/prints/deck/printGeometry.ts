@@ -135,7 +135,17 @@ export interface PrintLayout {
   legend: LegendRow[];
   /** The lupa: its label and the box the detail is fitted into (only with ≤ 4 pins). */
   zoom: { label: Rect; box: Rect } | null;
+  /**
+   * 3.9.5 (proposal v10, D6): "Why it matters" — the business sentence of the screen — in the room the legend leaves
+   * under it (above the lupa when there is one), with the lines its text box holds; null when fewer than two lines fit.
+   */
+  matters: { label: Rect; text: Rect; lines: number } | null;
 }
+
+/** One line of the print slide's body type (9 pt at 1.2 line spacing), EMU. */
+const BODY_LINE = Math.ceil(9 * 1.2 * 12700);
+const MATTERS_LABEL_H = 200000;
+const MATTERS_GAP = 60000;
 
 /** The legend on the left, the real screen on the right (reference slide 19). */
 export function printLayout(shape: { pins: number; zoom: boolean; aspect?: number }): PrintLayout {
@@ -150,6 +160,19 @@ export function printLayout(shape: { pins: number; zoom: boolean; aspect?: numbe
       text: { x: row.x + LEGEND_DISC + 60000, y: row.y, w: row.w - LEGEND_DISC - 60000, h: row.h },
     };
   });
+  const zoomRects = zoom ? { label: { x: LEFT.x, y: 5492000, w: LEFT.w, h: 180000 }, box: { x: LEFT.x, y: 5692000, w: LEFT.w, h: 646000 } } : null;
+  // Under the last row of the legend (or where the legend would start), down to the lupa or the content's bottom.
+  const mattersTop = (rows > 0 ? LEGEND_TOP + rows * LEGEND_ROW : 3300000) + MATTERS_GAP;
+  const mattersBottom = (zoomRects === null ? CONTENT_BOTTOM : zoomRects.label.y) - MATTERS_GAP;
+  const mattersLines = Math.floor((mattersBottom - mattersTop - MATTERS_LABEL_H) / BODY_LINE);
+  const matters =
+    mattersLines >= 2
+      ? {
+          label: { x: LEFT.x, y: mattersTop, w: LEFT.w, h: MATTERS_LABEL_H },
+          text: { x: LEFT.x, y: mattersTop + MATTERS_LABEL_H, w: LEFT.w, h: mattersLines * BODY_LINE },
+          lines: mattersLines,
+        }
+      : null;
   return {
     image,
     frame: { x: image.x - FRAME_GAP, y: image.y - FRAME_GAP, w: image.w + 2 * FRAME_GAP, h: image.h + 2 * FRAME_GAP },
@@ -161,7 +184,8 @@ export function printLayout(shape: { pins: number; zoom: boolean; aspect?: numbe
     why: { x: LEFT.x, y: 2680000, w: LEFT.w, h: 560000 },
     pinsHeading: { x: LEFT.x, y: 3300000, w: LEFT.w, h: 280000 },
     legend,
-    zoom: zoom ? { label: { x: LEFT.x, y: 5492000, w: LEFT.w, h: 180000 }, box: { x: LEFT.x, y: 5692000, w: LEFT.w, h: 646000 } } : null,
+    zoom: zoomRects,
+    matters,
   };
 }
 

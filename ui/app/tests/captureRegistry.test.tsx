@@ -26,7 +26,7 @@ import {
   type StoredCapture,
 } from '../features/wrapup/captureStore';
 import type { WrapupModel } from '../features/wrapup/deck';
-import { COMMERCIAL_SECTION_IDS, DECK_SECTION_IDS } from '../features/wrapup/model';
+import { COMMERCIAL_SECTION_IDS, DECK_SECTION_IDS, TEXT_SECTION_IDS } from '../features/wrapup/model';
 import { buildDeckSpec, type CaptureSlide, type DeckCapture } from '../features/wrapup/spec';
 import type { CatalogQueryResult, QueryOutcome } from '../hooks/useCatalogQuery';
 import { translate, type StringKey } from '../i18n/strings';
@@ -99,14 +99,16 @@ afterEach(() => resetCaptureMemory());
 describe('the capture registry (the contract)', () => {
   it('lists every section the Tech Wrapup builds, so a new section cannot hide from the registry', () => {
     // 3.4.10: the Assessment's section is built in its own file, from the Assessment's reading.
-    const source = ['model.ts', 'assessmentSection.ts'].map((file) => readFileSync(join(process.cwd(), 'ui/app/features/wrapup', file), 'utf8')).join('\n');
+    // 3.9.5: the sections from the PoC's plan, register, road, Pulse and action plan are built in `pocSections.ts`.
+    const source = ['model.ts', 'assessmentSection.ts', 'pocSections.ts'].map((file) => readFileSync(join(process.cwd(), 'ui/app/features/wrapup', file), 'utf8')).join('\n');
     const built = [...source.matchAll(/\bid: '([a-z]+)'/g)].map((match) => match[1]);
     expect([...new Set(built)].sort()).toEqual([...DECK_SECTION_IDS].sort());
   });
 
   it('has a panel for every deck section that is not commercial, and none for a commercial one', () => {
     const bySection = captureOptionsBySection();
-    const uncovered = DECK_SECTION_IDS.filter((id) => !COMMERCIAL_SECTION_IDS.includes(id) && !bySection.has(id));
+    // 3.9.5: the text-only sections (the summary, the road, what was built, the SLOs, Pulse, the 30-60-90 plan) have no panel.
+    const uncovered = DECK_SECTION_IDS.filter((id) => !COMMERCIAL_SECTION_IDS.includes(id) && !TEXT_SECTION_IDS.includes(id) && !bySection.has(id));
     expect(uncovered, `sections without a capture: ${uncovered.join(', ')}`).toEqual([]);
     for (const id of COMMERCIAL_SECTION_IDS) expect(bySection.has(id)).toBe(false);
     // The three the owner found missing.

@@ -1,6 +1,6 @@
 {
   "name": "poc-automation",
-  "version": "3.9.4",
+  "version": "3.9.5",
   "description": "PoC Automation 3.0 — the all-in-one Dynatrace app to run a proof of concept end to end, every number traceable to its query",
   "scripts": {
     "build": "dt-app build",
@@ -25,7 +25,8 @@
     "release": "node scripts/release.mjs",
     "brand:status": "node scripts/brand-pack.mjs status",
     "brand:install": "node scripts/brand-pack.mjs install",
-    "brand:strip": "node scripts/brand-pack.mjs strip"
+    "brand:strip": "node scripts/brand-pack.mjs strip",
+    "master:check": "node scripts/master-verifier.mjs check-src"
   },
   "engines": {
     "node": ">=24.0.0"

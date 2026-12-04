@@ -3,7 +3,7 @@ import React from 'react';
 import { join } from 'node:path';
 
 import { AppRoot } from '@dynatrace/strato-components/core';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
@@ -70,7 +70,8 @@ describe('the PoC Builder (v9)', () => {
     expect(screen.getByTestId('builder-next-open').textContent).toBe('See and create');
   });
 
-  it('opens a feature as a page — cards or a list, a search, the state — and a kit on a page of its own', () => {
+  // 3.9.5 (proposal v10, item 3): the kit opens in a window over its feature's page, which stays drawn beneath it.
+  it('opens a feature as a page — cards or a list, a search, the state — and a kit on a page of its own', async () => {
     builder();
     fireEvent.click(screen.getByTestId('builder-feature-dashboards'));
     expect(screen.getByTestId('builder-page-dashboards')).toBeTruthy();
@@ -88,7 +89,7 @@ describe('the PoC Builder (v9)', () => {
     expect(screen.getByTestId('v9-crumbs').textContent).toContain('Dashboards');
     expect(source('ui/app/pages/PocBuilder.tsx')).not.toContain('<Sheet');
     fireEvent.click(screen.getByTestId('builder-sheet-close'));
-    expect(screen.queryByTestId('builder-kit-page')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('builder-kit-page')).toBeNull());
     expect(screen.getByTestId('builder-page-dashboards')).toBeTruthy();
   });
 
@@ -141,7 +142,7 @@ describe('Settings (v9)', () => {
 
 describe('What’s new', () => {
   it('keeps 3.8.7 second, under 3.8.8, and ten in all', () => {
-    expect(WHATS_NEW[3]).toEqual({ key: 'help.whatsNew.i129', published: '2026-11-29' }); // 3.8.8 opens it now
+    expect(WHATS_NEW[4]).toEqual({ key: 'help.whatsNew.i129', published: '2026-11-29' }); // 3.8.8 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     expect(translate('help.whatsNew.i129', 'pt-BR')).toMatch(/^3\.8\.7 — /);
     expect(textFor('help.whatsNew.i129', 'es')).toMatch(/^3\.8\.7 — /);

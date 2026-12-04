@@ -24,7 +24,7 @@ const finite = (value: unknown): value is number => typeof value === 'number' &&
 const isIso = (value: unknown): value is string => isString(value) && value.length <= 40 && Number.isFinite(Date.parse(value));
 const stringOrNull = (value: unknown): value is string | null => value === null || isString(value);
 
-const KINDS = new Set<ShotKind>(['problem', 'root-cause', 'frontend', 'k8s-cluster', 'failing-service', 'failed-requests', 'logs-errors', 'smartscape', 'vulnerabilities', 'host', 'custom']);
+const KINDS = new Set<ShotKind>(['problem', 'root-cause', 'frontend', 'k8s-cluster', 'failing-service', 'failed-requests', 'logs-errors', 'smartscape', 'vulnerabilities', 'host', 'built-dashboard', 'built-slos', 'built-workflows', 'custom']);
 const STATUSES = new Set<CaptureStatus>(['ok', 'session_lost', 'unresolved_link', 'unexpected_page', 'error', 'skipped']);
 const MASK_REASONS = new Set<MaskRect['reason']>(['manual', 'email', 'ipv4', 'tenant-url', 'url', 'cloud-host', 'uuid', 'money', 'secret-pair']);
 const EVIDENCE = new Set(['verified', 'observed', 'documented', 'guessed', 'manual']);

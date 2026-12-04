@@ -69,10 +69,12 @@ describe('the way back (3.8.8)', () => {
     fireEvent.click(screen.getByTestId('builder-open-triage'));
     const foot = screen.getByTestId('builder-kit-foot');
     expect(foot.contains(screen.getByTestId('builder-sheet-close'))).toBe(true);
-    expect(screen.getByTestId('builder-sheet-close').textContent).toBe('Back to Workflows');
+    // 3.9.5 (proposal v10, item 3): the kit is a window over its feature's page now, so its way back reads "Close".
+    expect(screen.getByTestId('builder-sheet-close').textContent).toBe('Close');
     expect(screen.getByTestId('builder-kit-next').textContent).toContain('Next kit:');
     fireEvent.click(screen.getByTestId('builder-kit-next'));
-    expect(screen.getByTestId('builder-kit-page').getAttribute('data-kit')).toBe('weekly');
+    // 3.9.5: the SRE Agent sits after the triage.
+    expect(screen.getByTestId('builder-kit-page').getAttribute('data-kit')).toBe('sre');
     fireEvent.click(screen.getByTestId('builder-sheet-close'));
     expect(screen.getByTestId('builder-page-workflows')).toBeTruthy();
   });
@@ -84,7 +86,7 @@ describe('the way back (3.8.8)', () => {
 
 describe('What’s new', () => {
   it('opens on 3.8.8 and keeps ten', () => {
-    expect(WHATS_NEW[2]).toEqual({ key: 'help.whatsNew.i130', published: '2026-11-29' });
+    expect(WHATS_NEW[3]).toEqual({ key: 'help.whatsNew.i130', published: '2026-11-29' });
     expect(WHATS_NEW).toHaveLength(10);
     expect(translate('help.whatsNew.i130', 'pt-BR')).toMatch(/^3\.8\.8 — A correção da 3\.8\.7/);
     expect(textFor('help.whatsNew.i130', 'es')).toMatch(/^3\.8\.8 — /);

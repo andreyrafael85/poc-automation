@@ -17,6 +17,17 @@ import { useCriteriaResults, useCriterionFormat, useCriterionWords } from '../cr
 import { criteriaScore, type CriterionResult, type CriterionUnit } from '../../models/criteria';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
+import { useInsightSignals } from '../../hooks/useInsightSignals';
+import { problemDays } from '../../models/pocBaseline';
+import { pocRoad } from '../../models/pocRoad';
+import { usePulseLatest } from '../../pulse-assessment/summary';
+import { SLO_TARGETS } from '../builder/PocAutomationKits';
+import { forAudience } from '../insights/audience';
+import { deriveInsights, prioritise } from '../insights/deriveInsights';
+import { useExportProfile } from './exportProfile';
+import { builtSection, planSection, pulseLang, pulseSection, roadSection, slosSection, summarySection } from './pocSections';
+import type { ExecutiveInput } from './spec';
+import { useExecutiveInput } from './useExecutiveInput';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 type FormatNumber = ReturnType<typeof useTranslation>['formatNumber'];
@@ -143,6 +154,11 @@ export interface WrapupViewModel {
   viewModel: WrapupModel;
   excluded: ReadonlySet<string>;
   toggleSection: (id: string) => void;
+  /** 3.9.5: the executive page (read here so the executive summary can open the deck with its figures). */
+  executive: ExecutiveInput;
+  executiveLoading: boolean;
+  /** 3.9.5: more lines for the speaker notes, by section id (every milestone of the road; the SE profile's links). */
+  notesExtra: Readonly<Record<string, readonly string[]>>;
 }
 
 /**
@@ -153,9 +169,10 @@ export interface WrapupViewModel {
  * stable across renders.
  */
 export function useWrapupViewModel(): WrapupViewModel {
-  const { t, formatNumber } = useTranslation();
+  const { t, formatNumber, formatDay, formatDateTime, locale } = useTranslation();
   const scope = useQueryScope();
-  const { parameters, costModel, baseline, resolvedTimeframe, pocPlan } = useStudio();
+  const { parameters, costModel, baseline, resolvedTimeframe, pocPlan, pocWindows } = useStudio();
+  const profile = useExportProfile();
   const commercial = useCommercialVisible();
   const seName = useSeName();
   const customerLogoAspect = useImageAspect(parameters.customerLogoDataUrl);
@@ -233,17 +250,65 @@ export function useWrapupViewModel(): WrapupViewModel {
   // 3.4.10 (F-02): the Assessment opens the business part after the objectives, from the page's own reading.
   const assessment = useAssessment();
   const assessmentSlide = assessmentSection(assessment, t, formatNumber);
-  const lead = [...(objectives === null ? [] : [objectives]), ...(assessmentSlide === null ? [] : [assessmentSlide])];
-  const model = lead.length === 0 ? withLogs : { ...withLogs, business: [...lead, ...withLogs.business] };
+  // 3.9.5 (proposal v10, D6): the new sections, each from what the app already reads; none of them is ever estimated.
+  const text = { t, formatNumber, formatDay };
+  const { input: executive, loading: executiveLoading } = useExecutiveInput(generatedAtLabel);
+  const summary = summarySection(executive, criteria, text);
+  const built = builtSection(pocPlan, text, { se: profile === 'se' });
+  const slos = slosSection(pocPlan, SLO_TARGETS, text);
+  // The road of the PoC Timeline, from its own reads (`prob.poc.daily`, `poc.daily.signals`, `poc.daily.rum`).
+  const daily = useCatalogQuery('prob.poc.daily', scope);
+  const signals = useCatalogQuery('poc.daily.signals', scope);
+  const rumDaily = useCatalogQuery('poc.daily.rum', scope);
+  const roadStart = pocWindows === null ? null : (pocPlan.startDate ?? pocWindows.startDate);
+  const road =
+    pocWindows === null || roadStart === null
+      ? null
+      : roadSection(
+          pocRoad({
+            startDate: roadStart,
+            endDate: pocPlan.endDate,
+            days: problemDays(daily.records, pocWindows.since.startIso.slice(0, 10)),
+            signals: signals.records,
+            rum: rumDaily.records,
+            pocPlan,
+          }),
+          roadStart,
+          text,
+        );
+  const pulse = pulseSection(usePulseLatest(), pulseLang(locale), { ...text, formatDateTime });
+  // The 30-60-90 plan of Opportunities: the same insights, filtered for the audience as the page filters them.
+  const { signals: insightSignals } = useInsightSignals();
+  const plan = planSection(forAudience(prioritise(deriveInsights(insightSignals, { t, formatNumber })), commercial), text);
+  const present = <T,>(section: T | null): T[] => (section === null ? [] : [section]);
+  const lead = [
+    ...present(objectives),
+    ...present(road?.section ?? null),
+    ...present(built?.section ?? null),
+    ...present(slos),
+    ...present(assessmentSlide),
+    ...present(pulse),
+  ];
+  const model: WrapupModel = {
+    ...withLogs,
+    ...(summary === null ? {} : { opening: [summary] }),
+    business: [...lead, ...withLogs.business, ...present(plan?.section ?? null)],
+  };
+  const notesExtra: Record<string, readonly string[]> = {};
+  if (road !== null && road.lines.length > 0) notesExtra.road = road.lines;
+  if (built !== null && built.links.length > 0) notesExtra.built = built.links;
+  if (plan !== null && plan.owners.length > 0) notesExtra.plan = plan.owners;
 
+  const includedOpening = (model.opening ?? []).filter((section) => !excluded.has(section.id));
   const includedTechnical = model.technical.filter((section) => !excluded.has(section.id));
   const includedBusiness = model.business.filter((section) => !excluded.has(section.id));
   const viewModel: WrapupModel = {
     ...model,
+    opening: includedOpening,
     technical: includedTechnical,
     business: includedBusiness,
-    agenda: [...includedTechnical, ...includedBusiness].map((section) => section.title),
+    agenda: [...includedOpening, ...includedTechnical, ...includedBusiness].map((section) => section.title),
   };
 
-  return { model, viewModel, excluded, toggleSection };
+  return { model, viewModel, excluded, toggleSection, executive, executiveLoading, notesExtra };
 }

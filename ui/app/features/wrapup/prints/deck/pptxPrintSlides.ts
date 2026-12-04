@@ -130,6 +130,12 @@ function printSlide(slide: PrintSlide, confidential: string, kit: PptxKit): Rend
     shapes += kit.box(row.text, kit.para(legendRuns(kit, line, PRINT_TYPE.legend)), { inset: 0 });
   });
 
+  // 3.9.5: "Why it matters", the business sentence, under the legend (decided whole in `buildPrintDeckSpec`).
+  if (slide.matters !== undefined && layout.matters !== null) {
+    shapes += kit.box(layout.matters.label, kit.para(kit.run(slide.matters.label, { sz: PRINT_TYPE.label, bold: true, color: DECK.lightBlue })), { inset: 0 });
+    shapes += kit.box(layout.matters.text, kit.para(kit.run(slide.matters.text, { sz: PRINT_TYPE.matters })), { inset: 0 });
+  }
+
   // The lupa: the same media part, cropped (0 bytes).
   if (zoom !== null && layout.zoom !== null) {
     const focus = clampFocus(zoom.focus);
