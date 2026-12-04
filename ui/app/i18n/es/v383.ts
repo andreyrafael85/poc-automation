@@ -68,7 +68,7 @@ export const es_v383: Readonly<Record<string, string>> = {
   "builder.ad.eventText.responseTime": "El tiempo de respuesta p90 del servicio subió por encima de la línea base que Dynatrace Intelligence aprendió para él: la señal dorada de latencia.",
   "builder.ad.eventText.traffic": "Las solicitudes del servicio cayeron por debajo de la línea base que Dynatrace Intelligence aprendió para ellas: la señal dorada de tráfico.",
   "su.policy.title": "Lo mínimo que necesita el usuario de servicio",
-  "su.policy.why": "Una política con estas instrucciones, vinculada al grupo del usuario de servicio para este entorno: leer las métricas y sus buckets, las entidades y Smartscape, y ejecutar los analizadores de Dynatrace Intelligence.",
+  "su.policy.why": "Una política con estas instrucciones, vinculada al grupo del usuario de servicio para este entorno: leer las métricas y sus buckets, las entidades y Smartscape, y ejecutar los analizadores de Dynatrace Intelligence para los detectores; leer los problemas y los logs ejecutar el agente (ai:operator:execute) y enviar su correo para el workflow del Agente SRE.",
   "su.offer.named": "{name} · {id}…",
   "su.offer.namedRuns": "{name} · {id}… · ejecuta {n} detector(es)",
   "cap.events.always": "Cuando el pronóstico encuentra una serie sobre la línea ahora, o cuyo pronóstico la cruza, el workflow genera para ella un evento predictivo (hasta 10 por ejecución) que abre un problema, con un título que dice qué ocurre y el pronóstico en la descripción. Una serie que solo cruza el límite superior queda en el e-mail.",

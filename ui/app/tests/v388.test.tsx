@@ -86,7 +86,7 @@ describe('the way back (3.8.8)', () => {
 
 describe('What’s new', () => {
   it('opens on 3.8.8 and keeps ten', () => {
-    expect(WHATS_NEW[3]).toEqual({ key: 'help.whatsNew.i130', published: '2026-11-29' });
+    expect(WHATS_NEW[4]).toEqual({ key: 'help.whatsNew.i130', published: '2026-11-29' });
     expect(WHATS_NEW).toHaveLength(10);
     expect(translate('help.whatsNew.i130', 'pt-BR')).toMatch(/^3\.8\.8 — A correção da 3\.8\.7/);
     expect(textFor('help.whatsNew.i130', 'es')).toMatch(/^3\.8\.8 — /);

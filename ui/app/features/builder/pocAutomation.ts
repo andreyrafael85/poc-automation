@@ -126,6 +126,11 @@ export interface WorkflowBody<T extends EventTrigger | ScheduleTrigger = EventTr
   description: string;
   isPrivate: boolean;
   trigger: T;
+  /**
+   * 3.9.6: who the workflow runs as — a service user's id (the Workflows app's intent "create-workflow" takes `actor`); left out,
+   * the workflow runs as whoever saves it.
+   */
+  actor?: string;
   tasks: Record<
     string,
     {
@@ -245,9 +250,29 @@ export const SRE_PROBLEM_FILTER = 'dt.davis.is_duplicate == false and not isNull
 export const SRE_ANNOTATION_SOURCE = 'PoC Automation · SRE Agent';
 /** The agent's answer, as the next tasks read it. */
 export const SRE_AGENT_TEXT = '{{ result("run_agent")["text"] }}';
+/** A task's text field, trimmed, or "" when the task failed, was skipped or gave none. */
+const fieldOf = (task: string, field: string) => `(result("${task}")["${field}"] | default("") | trim)`;
 const agentTextLength = '(result("run_agent")["text"] | default("") | trim | length)';
 export const SRE_ANSWERED = `{{ ${agentTextLength} > 0 }}`;
 export const SRE_NOT_ANSWERED = `{{ ${agentTextLength} == 0 }}`;
+
+/** A text as a Jinja string literal: its backslashes and double quotes escaped, its line breaks as spaces. Pure. */
+export function jinjaString(text: string): string {
+  return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ')}"`;
+}
+
+/**
+ * 3.9.6 (the owner's validation of 3.9.5: with the agent failed, the e-mail failed too — "Error evaluating 'content' in input.
+ * Undefined variables: text." — and the run ended ERROR): the platform renders a task's input even after its predecessor failed
+ * or was skipped, so every read of another task's result here has a fallback. The same predicate as `SRE_ANSWERED` — a
+ * failed task, a skipped one and a blank answer all fall back. Validated on the lab on 2026-12-04 (a private test workflow,
+ * deleted): a failed task and a blank answer render the fallback, an answer renders itself; `default(x, true)` let a blank one
+ * through. `fallback` is a Jinja expression (a `jinjaString`, or `""`).
+ */
+export function guardedRead(task: string, field: string, fallback: string): string {
+  const value = fieldOf(task, field);
+  return `{{ ${value} if ${value} | length > 0 else ${fallback} }}`;
+}
 /** The problem the trigger opened, as its display id ("P-…") — handed to the agent's prompt. */
 export const PROBLEM_DISPLAY_ID = '{{ event()["display_id"] }}';
 
@@ -270,10 +295,24 @@ export interface SreAgentWords {
   emailTask: string;
   emailSubject: string;
   emailHeading: string;
+  /** 3.9.6: what the agent reads when the triage gave nothing (a plain text, no quotes). */
+  triageMissing: string;
+  /** 3.9.6: the triage's heading in the e-mail. */
+  emailTriageHeading: string;
 }
 
-/** Pure: the SRE Agent workflow — the problem trigger, the start annotation, the triage, the agent and its result annotation. */
-export function buildSreAgentWorkflow(words: SreAgentWords, recipients: readonly string[], shared: boolean, language: 'en' | 'pt-BR' | 'es' = 'en'): WorkflowBody<EventTrigger> {
+/**
+ * Pure: the SRE Agent workflow — the problem trigger, the start annotation, the triage, the agent and its result annotation.
+ * 3.9.6: `actor`, the service user saved in Settings (the PoC plan's `detectorActor`), runs it — it needs
+ * `ai:operator:execute` to run the agent (`DETECTOR_ACTOR_POLICY`); without one, whoever saves it.
+ */
+export function buildSreAgentWorkflow(
+  words: SreAgentWords,
+  recipients: readonly string[],
+  shared: boolean,
+  language: 'en' | 'pt-BR' | 'es' = 'en',
+  actor?: string,
+): WorkflowBody<EventTrigger> {
   const annotate = (annotationId: string, eventName: string, eventDescription: string) => ({
     annotationId,
     annotationSource: SRE_ANNOTATION_SOURCE,
@@ -304,7 +343,7 @@ export function buildSreAgentWorkflow(words: SreAgentWords, recipients: readonly
       name: 'run_agent',
       action: RUN_AGENT_ACTION,
       description: words.agentTask,
-      input: { ...SRE_AGENT, prompt: `${words.agentPrompt}\n\n${TRIAGE_RESULT.summary}` },
+      input: { ...SRE_AGENT, prompt: `${words.agentPrompt}\n\n${guardedRead('poc_triage', 'summary', jinjaString(words.triageMissing))}` },
       position: { x: 0, y: 3 },
       predecessors: ['poc_triage'],
       conditions: { states: { poc_triage: 'ANY' } },
@@ -330,6 +369,9 @@ export function buildSreAgentWorkflow(words: SreAgentWords, recipients: readonly
     },
   };
   if (recipients.length > 0) {
+    // 3.9.6: after both annotations, whichever ran — the agent's reading, or the note that there was none, and the triage.
+    const agentText = guardedRead('run_agent', 'text', jinjaString(words.failureDescription));
+    const triageBody = guardedRead('poc_triage', 'body', '""');
     tasks.notify_team = {
       name: 'notify_team',
       action: 'dynatrace.email:send-email',
@@ -338,12 +380,12 @@ export function buildSreAgentWorkflow(words: SreAgentWords, recipients: readonly
         to: [...recipients],
         cc: [],
         bcc: [],
-        subject: `${words.emailSubject} · ${TRIAGE_RESULT.subject}`,
-        content: `${words.emailHeading}\n\n${SRE_AGENT_TEXT}${TRIAGE_RULE}${TRIAGE_RESULT.closing}`,
+        subject: `${words.emailSubject} · ${guardedRead('poc_triage', 'subject', 'event()["display_id"]')}`,
+        content: `${words.emailHeading}\n\n${agentText}${TRIAGE_RULE}${words.emailTriageHeading}\n\n${triageBody}${TRIAGE_RULE}${guardedRead('poc_triage', 'closing', '""')}`,
       },
       position: { x: 0, y: 5 },
-      predecessors: ['annotate_result'],
-      conditions: { states: { annotate_result: 'OK' } },
+      predecessors: ['annotate_result', 'annotate_failure'],
+      conditions: { states: { annotate_result: 'ANY', annotate_failure: 'ANY' } },
     };
   }
   return {
@@ -351,6 +393,7 @@ export function buildSreAgentWorkflow(words: SreAgentWords, recipients: readonly
     description: words.description.slice(0, 500),
     isPrivate: !shared,
     trigger: problemTrigger(true, SRE_PROBLEM_FILTER),
+    ...(actor === undefined || actor === '' ? {} : { actor }),
     tasks,
   };
 }
@@ -538,7 +581,14 @@ export async function deleteSlo(id: string): Promise<void> {
  */
 export function openInWorkflows(body: WorkflowBody): void {
   // In a new tab (the owner: another app always opens in a new tab), so the PoC Builder stays open.
-  openIntentInNewTab({ title: body.title, description: body.description, isPrivate: body.isPrivate, trigger: body.trigger, tasks: body.tasks });
+  openIntentInNewTab({
+    title: body.title,
+    description: body.description,
+    isPrivate: body.isPrivate,
+    trigger: body.trigger,
+    tasks: body.tasks,
+    ...(body.actor === undefined ? {} : { actor: body.actor }),
+  });
 }
 
 /** The same workflow as a file the Workflows app imports (Upload), for an environment where the intent is not offered. */

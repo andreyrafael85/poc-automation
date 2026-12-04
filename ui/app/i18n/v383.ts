@@ -127,8 +127,8 @@ export const v383Strings = {
   },
   'su.policy.title': { en: 'The least the service user needs', 'pt-BR': 'O mínimo que o usuário de serviço precisa' },
   'su.policy.why': {
-    en: 'A policy with these statements, bound to the service user’s group for this environment: read the metrics and their buckets, the entities and Smartscape, and run Dynatrace Intelligence’s analyzers.',
-    'pt-BR': 'Uma política com estas instruções, ligada ao grupo do usuário de serviço para este ambiente: ler as métricas e os seus buckets, as entidades e o Smartscape, e rodar os analisadores da Dynatrace Intelligence.',
+    en: 'A policy with these statements, bound to the service user’s group for this environment: read the metrics and their buckets, the entities and Smartscape, and run Dynatrace Intelligence’s analyzers for the detectors; read the problems and the logs run the agent (ai:operator:execute) and send its e-mail for the SRE Agent workflow.',
+    'pt-BR': 'Uma política com estas instruções, ligada ao grupo do usuário de serviço para este ambiente: ler as métricas e os seus buckets, as entidades e o Smartscape, e rodar os analisadores da Dynatrace Intelligence para os detectores; ler os problemas e os logs rodar o agente (ai:operator:execute) e enviar o e-mail dele para o workflow do Agente SRE.',
   },
   'su.offer.named': { en: '{name} · {id}…', 'pt-BR': '{name} · {id}…' },
   'su.offer.namedRuns': { en: '{name} · {id}… · runs {n} detector(s)', 'pt-BR': '{name} · {id}… · roda {n} detector(es)' },

@@ -207,7 +207,8 @@ describe('the SRE Agent kit (3.9.5)', () => {
     expect(agentInput).toEqual({ agent: 'dt-system-incident-agent', agentTemplate: 'dt-system-incident-agent', agentType: 'incident-agent', builtIn: true });
     expect(prompt).toContain('problem {{ event()["display_id"] }}');
     expect(prompt).toContain('Answer in English');
-    expect(String(prompt).endsWith('{{ result("poc_triage")["summary"] }}')).toBe(true);
+    // 3.9.6: the triage's summary read with a fallback (tests/v396.test.tsx).
+    expect(String(prompt)).toContain('result("poc_triage")["summary"]');
     expect(result?.predecessors).toEqual(['run_agent']);
     expect(result?.conditions?.custom).toBe('{{ (result("run_agent")["text"] | default("") | trim | length) > 0 }}');
     expect(result?.input).toMatchObject({ annotationId: '{{ event()["event.id"] }}-sre-agent', eventName: 'SRE Agent — root cause analysis', eventDescription: '{{ result("run_agent")["text"] }}' });
@@ -221,8 +222,9 @@ describe('the SRE Agent kit (3.9.5)', () => {
   it('adds the e-mail only when the SE gives addresses', () => {
     const flow = buildSreAgentWorkflow(sreAgentWords(t('en'), 'Acme'), ['team@example.com'], false, 'en');
     expect(flow.isPrivate).toBe(true);
-    expect(flow.tasks.notify_team).toMatchObject({ action: 'dynatrace.email:send-email', predecessors: ['annotate_result'], input: { to: ['team@example.com'] } });
-    expect(String(flow.tasks.notify_team?.input.content)).toContain('{{ result("run_agent")["text"] }}');
+    // 3.9.6: after both annotations, the agent's text read with a fallback (tests/v396.test.tsx).
+    expect(flow.tasks.notify_team).toMatchObject({ action: 'dynatrace.email:send-email', predecessors: ['annotate_result', 'annotate_failure'], input: { to: ['team@example.com'] } });
+    expect(String(flow.tasks.notify_team?.input.content)).toContain('result("run_agent")["text"]');
   });
 
   it('writes the generated text in the screen’s language', () => {

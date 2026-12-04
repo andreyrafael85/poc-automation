@@ -3,13 +3,14 @@ import React, { useState } from 'react';
 import { Button } from '@dynatrace/strato-components/buttons';
 import { MessageContainer } from '@dynatrace/strato-components/content';
 import { Checkbox, TextInput } from '@dynatrace/strato-components/forms';
-import { Heading, Paragraph, Text } from '@dynatrace/strato-components/typography';
+import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
 
 import { useAccess } from '../../config/AccessContext';
 import { useStudio } from '../../config/StudioContext';
 import { Cluster, Panel, Stack } from '../../engine';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
+import { actorLabel } from './ServiceUserPicker';
 import { buildSreAgentWorkflow, openInWorkflows, parseRecipients, PROBLEM_DISPLAY_ID, workflowFile, type SreAgentWords } from './pocAutomation';
 
 /**
@@ -20,6 +21,10 @@ import { buildSreAgentWorkflow, openInWorkflows, parseRecipients, PROBLEM_DISPLA
  * (or, when the agent gives none, the reason) and, if the SE wants, e-mailed. The app builds the workflow and hands it to the
  * Workflows app (its intent, or .json), where the SE saves it — the app never writes a workflow, so it is in neither the
  * register nor the clean-up, and no scope of this app is involved.
+ *
+ * 3.9.6 (the owner's validation of 3.9.5: run as the owner, `run_agent` failed — "Authorization token is missing required scope:
+ * ai:operator:execute" — and he asked that the detectors' service user, who already holds it, be the workflow's author): the
+ * workflow carries `actor`, the service user saved in Settings → Automation; the policy shown there includes the permission.
  */
 
 type T = (key: StringKey, values?: Record<string, string>) => string;
@@ -43,12 +48,14 @@ export function sreAgentWords(t: T, customer: string): SreAgentWords {
     emailTask: t('builder.wf.task'),
     emailSubject: t('sre.wf.subject'),
     emailHeading: t('sre.wf.heading'),
+    triageMissing: t('sre.wf.triageMissing'),
+    emailTriageHeading: t('sre.wf.triageHeading'),
   };
 }
 
 export const SreAgentKit = () => {
   const { t, locale } = useTranslation();
-  const { parameters } = useStudio();
+  const { parameters, pocPlan } = useStudio();
   const access = useAccess();
   const customer = parameters.customerName.trim() === '' ? 'PoC' : parameters.customerName.trim();
   const [to, setTo] = useState(access.identity.email || '');
@@ -58,7 +65,10 @@ export const SreAgentKit = () => {
   // The e-mail is optional: no address means the reading stays on the problem only.
   const blocked = recipients.invalid.length > 0;
 
-  const body = () => buildSreAgentWorkflow(sreAgentWords(t, customer), recipients.valid, shared, locale);
+  // 3.9.6: the service user saved in Settings → Automation runs the workflow (it needs ai:operator:execute for the agent).
+  const actor = pocPlan.detectorActor ?? '';
+
+  const body = () => buildSreAgentWorkflow(sreAgentWords(t, customer), recipients.valid, shared, locale, actor === '' ? undefined : actor);
 
   const download = () => {
     const url = URL.createObjectURL(workflowFile(body()));
@@ -84,6 +94,15 @@ export const SreAgentKit = () => {
           <li>{t('sre.kit.step3')}</li>
           <li>{t('sre.kit.step4')}</li>
         </ol>
+        <MessageContainer variant={actor === '' ? 'warning' : 'neutral'} data-testid="builder-sre-actor" data-state={actor === '' ? 'none' : 'saved'}>
+          <MessageContainer.Title>{t('sre.kit.actor.title')}</MessageContainer.Title>
+          <MessageContainer.Description>
+            {actor === '' ? t('sre.kit.actor.none') : t('sre.kit.actor.saved', { name: actorLabel(actor, pocPlan.detectorActorName) })}{' '}
+            <Link href="/settings?tab=automation" data-testid="builder-sre-actor-settings">
+              {t('sre.kit.actor.open')}
+            </Link>
+          </MessageContainer.Description>
+        </MessageContainer>
         <MessageContainer variant="neutral" data-testid="builder-sre-needs">
           <MessageContainer.Title>{t('sre.kit.needs.title')}</MessageContainer.Title>
           <MessageContainer.Description>{t('sre.kit.needs.body')}</MessageContainer.Description>

@@ -67,6 +67,12 @@ only.
 - **No scope to create service users.** The anomaly detectors run as a service user (the platform does not take a
   person's own account as a detector's actor); the app never creates one — the SE creates it in Account Management and
   the app only uses its id, with `iam:service-users:use` (since 3.8.2).
+- **No scope for the SRE Agent.** Since 3.9.6 its workflow runs as the service user saved in Settings → Automation (the
+  Workflows app's intent takes the actor), so the service user holds the permissions, not the app: the policy Settings
+  shows covers the anomaly detectors (`davis:analyzers:execute`, `storage:buckets:read`, `storage:metrics:read`,
+  `storage:entities:read`, `storage:smartscape:read`) and the SRE Agent (`storage:events:read` and `storage:logs:read`
+  for the PoC triage, `ai:operator:execute` for the incident agent, `email:emails:send` for the e-mail). The service user
+  does not need `iam:service-users:use` — that permission belongs to whoever picks a service user as an actor.
 - **No scope for the token security agent.** Its workflow reads the access tokens and the credential vault (metadata
   only) with the permissions of whoever saves it in Workflows; the app itself reads no token (since 3.8.3).
 - **No scope to read workflows.** Coverage → SRE and platform does not count the workflows that react to problems:

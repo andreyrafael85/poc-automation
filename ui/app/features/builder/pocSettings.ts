@@ -263,6 +263,11 @@ export async function listServiceUsers(): Promise<ServiceUser[] | null> {
  * and Davis groups ran): the least a detector's actor needs, from Dynatrace's documentation (the anomaly detectors' and health
  * alerts' actor: read the metrics and their buckets, run the analyzers; the entities and Smartscape for the service it watches).
  * Given to the SE as a policy to paste in Account Management.
+ *
+ * 3.9.6: the same service user runs the SRE Agent workflow, so the policy also lets it run the agent (`ai:operator:execute` —
+ * the owner's run of 3.9.5 failed without it) and the PoC triage's reads (`storage:events:read` for the problem,
+ * `storage:logs:read` for the incident's logs). Found by an end-to-end run on the lab on 2026-12-04 as the service user: the
+ * agent and the annotations ran, the triage failed on "Missing IAM permission 'storage:events:read'".
  */
 export const DETECTOR_ACTOR_POLICY = [
   'ALLOW davis:analyzers:execute;',
@@ -270,6 +275,12 @@ export const DETECTOR_ACTOR_POLICY = [
   'ALLOW storage:metrics:read;',
   'ALLOW storage:entities:read;',
   'ALLOW storage:smartscape:read;',
+  'ALLOW storage:events:read;',
+  'ALLOW storage:logs:read;',
+  'ALLOW ai:operator:execute;',
+  // The e-mail task: the Email app's own manifest declares `email:emails:send` (read on the lab, 1.10.15); a real send as
+  // the service user succeeded on the lab on 2026-12-04.
+  'ALLOW email:emails:send;',
 ].join('\n');
 
 export async function responseBodyOf(error: unknown): Promise<unknown> {
