@@ -7,6 +7,11 @@
   detected, real users, logs, cloud hosts and open vulnerabilities — and writes them as a PDF with charts (one document
   of type `pdf`, rewritten on each run), with its link by e-mail. Its schedule comes turned off: save it in Workflows and
   run it with Run at the end of the first day. A read that does not answer leaves its part out; nothing is estimated.
+  The report also says where the problems of the period concentrate (the five entities named by the most problems) and
+  which reached the most users, counts the relations Smartscape mapped and the events evaluated, and — with "Include the
+  latest Pulse Assessment reading" — adds three pages with Pulse's overall score, what it found in use, the radar and
+  each capability part by part. Pulse keeps its readings private to whoever ran it, so with them the workflow runs as
+  the person who saves it; without a reading those pages are left out.
 - **SE Report:** the tabs are General report · First day · **Tech Wrapup Auto** (the lens, was "Deck Screen Auto") ·
   **Tech Wrapup App** (the deck the app writes) · **Tech Wrapup Manual** (screens added by hand, was "Real proof" — an
   optional path that points to the Auto one). First day shows two steps: the message to copy, and the workflow to create.

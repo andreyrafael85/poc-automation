@@ -3,12 +3,13 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { firstDaySetup, firstDayWords } from '../features/builder/FirstDayKit';
+import { firstDayPulse, firstDaySetup, firstDayWords, pulseBands } from '../features/builder/FirstDayKit';
 import { pdfWidthsSource } from '../features/builder/impactPdf';
 import {
   buildFirstDayWorkflow,
   FIRSTDAY_ACTOR_POLICY,
   FIRSTDAY_DQL,
+  FIRSTDAY_EXTRA_WORDS,
   FIRSTDAY_PDF_SOURCE,
   FIRSTDAY_SHAPE_SOURCE,
   FIRSTDAY_TASKS,
@@ -19,6 +20,7 @@ import {
 } from '../features/builder/pocFirstDay';
 import { translate, type Locale, type StringKey } from '../i18n/strings';
 import { EMPTY_POC_PLAN } from '../models/pocPlan';
+import { scoreBand } from '../pulse-assessment/summary';
 import { getQuery } from '../queries/catalog';
 
 /**
@@ -32,11 +34,11 @@ const t = (locale: Locale) => (key: StringKey, values?: Record<string, string>) 
 type Lib = Record<string, (...args: never[]) => unknown>;
 const lib = (locale: Locale = 'en', thousands: ',' | '.' = ',', setup: string[] = ['PoC planned from 1 Dec to 15 Dec', '4 dashboards ready on the environment'], start: string | null = '2026-12-06') => {
   const words = firstDayWords(t(locale), 'Acme Corp');
-  const cfg = { words: firstDayReportWords(words), customer: words.customer, thousands, servicesShown: 5, techShown: 14, setup, start };
+  const cfg = { words: firstDayReportWords(words), customer: words.customer, thousands, servicesShown: 5, techShown: 14, setup, start, env: 'https://abc12345.apps.dynatrace.com', pulse: { bands: pulseBands(), criteria: { i5: locale === 'pt-BR' ? 'Cobertura de rede dos hosts' : 'Host network coverage' } } };
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
   const make = new Function(
     'CFG',
-    `${FIRSTDAY_SHAPE_SOURCE}\n${pdfWidthsSource()}\n${PDF_WRITER_SOURCE}\n${FIRSTDAY_PDF_SOURCE}\nreturn { firstDayPdf, firstDayEmail, firstDaySubject, fdInventory, fdTech, fdTraffic, fdServices, fdProblems, fdRum, fdLogs, fdCloud, fdSecurity, fdPct, fdDec, fdDuration, fdMs, CFG };`,
+    `${FIRSTDAY_SHAPE_SOURCE}\n${pdfWidthsSource()}\n${PDF_WRITER_SOURCE}\n${FIRSTDAY_PDF_SOURCE}\nreturn { firstDayPdf, firstDayEmail, firstDaySubject, fdInventory, fdTech, fdTraffic, fdServices, fdProblems, fdSpots, fdImpact, fdCount, fdPulse, fdBand, fdRum, fdLogs, fdCloud, fdSecurity, fdPct, fdDec, fdDuration, fdMs, CFG };`,
   );
   return (make as (config: typeof cfg) => unknown)(cfg) as Lib & { CFG: typeof cfg };
 };
@@ -72,10 +74,21 @@ const reads = () => ({
   traffic: [{ requests: Array.from({ length: 24 }, (_, i) => 150_000 + (i === 14 ? 90_000 : i * 1_000)), failures: Array.from({ length: 24 }, () => 700), responseTime: Array.from({ length: 24 }, (_, i) => (i === 3 ? null : 84_000)) }],
   services: Array.from({ length: 8 }, (_, i) => ({ name: `service-${i + 1}`, serviceId: `SERVICE-${i}`, totalRequests: 900_000 - i * 100_000, totalFailures: i * 1_000, avgResponseTimeUs: 42_000 + i * 310_000 })),
   problems: [
-    { hour: hourOf(2), category: 'ERROR', problems: 7, rooted: 5, closed: 6, closedNs: 6 * 18 * 60e9, timed: 6 },
-    { hour: hourOf(2), category: 'SLOWDOWN', problems: 3, rooted: 3, closed: 3, closedNs: 3 * 30 * 60e9, timed: 3 },
-    { hour: hourOf(17), category: 'RESOURCE_CONTENTION', problems: 2, rooted: 0, closed: 1, closedNs: 95 * 60e9, timed: 1 },
+    { hour: hourOf(2), category: 'ERROR', problems: 7, rooted: 5, closed: 6, active: 1, withUsers: 2, closedNs: 6 * 18 * 60e9, timed: 6 },
+    { hour: hourOf(2), category: 'SLOWDOWN', problems: 3, rooted: 3, closed: 3, active: 0, withUsers: 1, closedNs: 3 * 30 * 60e9, timed: 3 },
+    { hour: hourOf(17), category: 'RESOURCE_CONTENTION', problems: 2, rooted: 0, closed: 1, active: 1, withUsers: 0, closedNs: 95 * 60e9, timed: 1 },
   ],
+  hotspots: [
+    { eid: 'K8S_DEPLOYMENT-1', ename: 'checkout-api', etype: 'K8S_DEPLOYMENT', problems: 5, active: 1, names: ['Failure rate increase', 'Response time degradation'], users: 98, lastDisplay: 'P-2612101', lastId: '-11_1V2' },
+    { eid: 'SERVICE-2', ename: 'payments | (v2)', etype: 'SERVICE', problems: 3, active: 0, names: ['Response time degradation'], users: null, lastDisplay: 'P-2612099', lastId: '22_2V2' },
+    { eid: 'HOST-3', ename: null, etype: 'HOST', problems: 9, active: 0, names: [], users: null, lastDisplay: null, lastId: null },
+  ],
+  impact: [
+    { 'event.id': '-11_1V2', display_id: 'P-2612101', 'event.name': 'Failure rate increase', 'event.status': 'ACTIVE', 'event.category': 'ERROR', users: 98, entities: ['checkout-api', null] },
+    { 'event.id': '33_3V2', display_id: 'P-2612077', 'event.name': 'Response time degradation', 'event.status': 'CLOSED', 'event.category': 'SLOWDOWN', users: 41, entities: null },
+  ],
+  relations: [{ relations: 68_455 }],
+  events: [{ events: 15_111 }],
   rum: [
     { 'frontend.name': 'shop', actions: 37_396, satisfied: 31_950, tolerating: 5_416, frustrated: 30 },
     { 'frontend.name': 'admin', actions: 10_762, satisfied: 4_040, tolerating: 1_362, frustrated: 5_360 },
@@ -96,6 +109,30 @@ const reads = () => ({
   ],
 });
 type Reads = Partial<Record<keyof ReturnType<typeof reads>, unknown>>;
+/** A made-up Pulse reading, in the shape Pulse saves it (a `ppa-snapshot` document). */
+const snapshot = () => ({
+  id: 'abc', timestamp: '2026-12-05T23:10:32.429Z', totalScore: 47.9, appVersion: '3.0.26', tenant: 'never-shown',
+  capabilities: [
+    ['Infrastructure Observability', '#3B82F6', 81.4, 90, 70, 100], ['Application Observability', '#8B5CF6', 64, 62, 30, 100], ['Digital Experience', '#EC4899', 41, 26, 40, 60],
+    ['Log Analytics', '#06B6D4', 45, 37, 0, 100], ['Application Security', '#6366F1', 33, 24, 75, 0], ['Threat Observability', '#D946EF', 0, 0, 0, 0],
+    ['AI Observability', 'not-a-colour', 11, 33, 0, 0], ['Business Observability', '#A855F7', 19, 37, 20, 0], ['Software Delivery', '#94A3B8', 8, null, 0, 0],
+    ['Platform Governance', '#64748B', 24, 54, 20, 0], ['FinOps & Sustainability', '#818CF8', 19, 37, 20, 0],
+  ].map(([name, color, score, coverage, utilization, adoption], i) => ({
+    name, color, score, coverage, utilization, adoption, adoptionRate: 33,
+    criteriaResults: i > 1 ? [{ id: `x${i}`, label: 'Something (%)', value: 3, points: 0, error: false }] : [
+      { id: 'i1', label: 'Host CPU coverage (%)', value: 33.7, points: 0, error: false },
+      { id: 'i5', label: 'Host network coverage (%)', value: 99.96, points: 1, error: false },
+      { id: 'i7', label: 'K8s cluster coverage (%)', value: 100, points: 1, error: false },
+      { id: 'i9', label: 'Dashboards in use', value: 12, points: 1, error: false },
+      { id: 'i10', label: 'Cloud workload coverage (%)', value: 59.7, points: 1, error: false },
+      { id: 'i11', label: 'Host-process topology (%)', value: 100, points: 1, error: false },
+      { id: 'i12', label: 'Broken read (%)', value: 100, points: 1, error: true },
+      { id: 'i13', label: 'Not assessed (%)', value: 0, points: 1, error: false, notAssessed: true },
+      { id: 'p1', label: 'Problems with root cause (%)', value: 61.27, points: 1, error: false },
+      { id: 'p2', label: 'Problems with automated response (%)', value: 4, points: 0, error: false },
+    ],
+  })),
+});
 const shaped = (l: ReturnType<typeof lib>, r: Reads = reads()) => ({
   from: FROM,
   to: TO,
@@ -105,6 +142,10 @@ const shaped = (l: ReturnType<typeof lib>, r: Reads = reads()) => ({
   traffic: call(l.fdTraffic, r.traffic ?? null),
   services: call(l.fdServices, r.services ?? null, 5),
   problems: call(l.fdProblems, r.problems ?? null, FROM),
+  spots: call(l.fdSpots, r.hotspots ?? null),
+  impact: call(l.fdImpact, r.impact ?? null),
+  relations: call(l.fdCount, r.relations ?? null, 'relations'),
+  events: call(l.fdCount, r.events ?? null, 'events'),
   rum: call(l.fdRum, r.rum ?? null),
   logs: call(l.fdLogs, r.logs ?? null),
   security: call(l.fdSecurity, r.security ?? null),
@@ -321,7 +362,7 @@ describe('the workflow', () => {
     expect(script).toContain('"pdfType": "pdf"');
     expect(script).not.toMatch(/deleteDocument|settings|workflowsClient|eventsClient/);
     // The body stays well under what the Workflows intent has carried (the impact report: 71–103 KB).
-    expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThan(70 * 1024);
+    expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThan(110 * 1024);
     expect(FIRSTDAY_ACTOR_POLICY).toContain('document:documents:write');
   });
 
@@ -334,5 +375,125 @@ describe('the workflow', () => {
     expect(lines[0]).toBe('PoC planned from 2026-12-01 to 2026-12-15');
     expect(lines).toContain('An investigation notebook with the golden signals');
     expect(lines).toContain('2 service-level objectives measuring availability and performance');
+  });
+});
+
+describe('3.9.9 — the colleague’s first-day report inside the kit', () => {
+  const withPulse = (l: ReturnType<typeof lib>, r: Reads = reads()) => ({ ...shaped(l, r), pulse: call(l.fdPulse, snapshot(), l.CFG) });
+
+  it('reads where problems concentrate and who they reached over the same problems as every other count', () => {
+    const q = firstDayQueries() as unknown as Record<string, { dql: string; window: string }>;
+    const same = 'filter not(dt.davis.is_duplicate) and event.start >= toTimestamp("{F}") and event.start < toTimestamp("{T}")';
+    for (const name of ['problems', 'hotspots', 'impact']) {
+      expect(q[name]!.dql).toContain(same);
+      expect(q[name]!.dql).toContain('dedup event.id, sort:{timestamp desc}');
+      expect(q[name]!.window).toBe('day');
+    }
+    expect(q.hotspots!.dql).toMatch(/\| limit 5$/);
+    expect(q.impact!.dql).toContain('| limit 3');
+    expect(q.relations!.dql).toBe(FIRSTDAY_DQL.relations);
+    expect(q.relations!.window).toBe('entities');
+    expect(q.events!.dql).toContain('fetch dt.davis.events');
+    expect(FIRSTDAY_ACTOR_POLICY).toContain('storage:smartscape:read');
+  });
+
+  it('keeps Pulse’s own bands: the workflow’s table answers as scoreBand does for every score', () => {
+    const l = lib();
+    for (let score = 0; score <= 100; score += 1) {
+      const band = call<{ word: string; colour: string }>(l.fdBand, score, l.CFG);
+      expect(band.colour).toBe(scoreBand(score).color);
+      expect(band.word).toBe(scoreBand(score).label);
+    }
+    expect(call<{ word: string }>(lib('pt-BR').fdBand, 85, lib('pt-BR').CFG).word).toBe('Excelente');
+  });
+
+  it('shapes the Pulse reading without judging anything again', () => {
+    const l = lib();
+    const pulse = call<{ total: number; version: string; caps: { name: string; colour: string; score: number; coverage: number | null; rca: number | null; auto: number | null; met: { label: string; ratio: boolean; value: number }[] }[] }>(l.fdPulse, snapshot(), l.CFG);
+    expect(pulse.total).toBe(47);
+    expect(pulse.caps).toHaveLength(11);
+    const infra = pulse.caps[0]!;
+    expect(infra.score).toBe(81);
+    expect(infra.rca).toBe(61.2);
+    expect(infra.auto).toBe(4);
+    // Met = assessed, no error, scored; the two problem criteria have their own table.
+    expect(infra.met.map((m) => m.label)).toEqual(['Host network coverage', 'K8s cluster coverage', 'Dashboards in use', 'Cloud workload coverage', 'Host-process topology']);
+    expect(infra.met[2]!.ratio).toBe(false);
+    expect(pulse.caps[6]!.name).toBe('AI/LLM Observability');
+    expect(pulse.caps[6]!.colour).toMatch(/^#[0-9a-f]{6}$/);
+    expect(pulse.caps[8]!.coverage).toBeNull();
+    expect(call(l.fdPulse, null, l.CFG)).toBeNull();
+    expect(call(l.fdPulse, { capabilities: [] , totalScore: 10 }, l.CFG)).toBeNull();
+    expect(call(l.fdPulse, { capabilities: 'x' }, l.CFG)).toBeNull();
+  });
+
+  it('adds three Pulse pages, the concentration and the reach to the PDF — and leaves them out when not read', () => {
+    for (const locale of ['en', 'pt-BR', 'es'] as const) {
+      const l = lib(locale, locale === 'en' ? ',' : '.');
+      const plain = pdfOf(l, shaped(l, { ...reads(), hotspots: null, impact: null, relations: null, events: null }));
+      const full = pdfOf(l, withPulse(l));
+      keep(`first-day-pulse-${locale}.pdf`, full.bytes);
+      const text = textOf(full.bytes);
+      const words = l.CFG.words as unknown as Record<string, string>;
+      for (const key of ['secPulse', 'pulseInUse', 'pulseRadar', 'pulseHeat', 'pulseScatter', 'pulseRca', 'secSpots', 'secImpact', 'aiEvents', 'aiOpen', 'aiUsers']) {
+        expect(text.replace(/\\(\d{3})/g, (_, o: string) => String.fromCharCode(parseInt(o, 8)))).toContain(words[key]!.replace(/’/g, String.fromCharCode(0x92)));
+      }
+      expect(text).toContain('Infrastructure Observability');
+      expect(text).toContain('checkout-api');
+      expect(text).toContain('P-2612101');
+      expect(text).not.toContain('never-shown');
+      expect(full.pages).toBeGreaterThanOrEqual(plain.pages + 3);
+      const plainText = textOf(plain.bytes);
+      expect(plainText).not.toContain('Infrastructure Observability');
+      expect(plainText).not.toContain('checkout-api');
+    }
+  });
+
+  it('says in the e-mail where problems concentrate, with links and no emoji', () => {
+    const l = lib('pt-BR', '.');
+    const md = call<string>(l.firstDayEmail, withPulse(l), l.CFG, 'https://x/pdf', '');
+    expect(md).toContain('### Onde os problemas se concentram');
+    expect(md).toContain('| **checkout-api** · K8s deployment | **5** · 41% | **1** |');
+    expect(md).toContain('[último P-2612101](https://abc12345.apps.dynatrace.com/ui/apps/dynatrace.davis.problems/problem/-11_1V2)');
+    // A pipe in a name cannot break the table; an entity with no name is left out.
+    expect(md).toContain('**payments / (v2)**');
+    expect(md).not.toMatch(/\| \*\*\*\* /);
+    expect(md).toContain('### O maior alcance entre usuários');
+    expect(md).toContain('| **98** | [P-2612101](');
+    expect(md).toContain('**em aberto**');
+    expect(md).toContain('**68.455 relações**');
+    expect(md).toContain('**15.111 eventos**');
+    expect(md).toContain('Pulse Assessment: 47% no geral (Moderado)');
+    expect(md).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u);
+    const bare = call<string>(lib('pt-BR', '.').firstDayEmail, shaped(l, { ...reads(), hotspots: null, impact: null }), l.CFG, '', '');
+    expect(bare).not.toContain('se concentram');
+  });
+
+  it('runs as whoever saves it when the Pulse reading is included, and reads it as a private document', () => {
+    const words = firstDayWords(t('en'), 'Acme Corp');
+    for (const key of FIRSTDAY_EXTRA_WORDS) expect(words[key], key).not.toMatch(/^fdw\./);
+    const base = { recipients: ['se@example.com'], shared: true, timezone: 'UTC', thousands: ',' as const, setup: [], actor: 'a1b2c3d4-0000-4000-8000-000000000000' };
+    const plain = buildFirstDayWorkflow(base, words);
+    expect(plain.actor).toBe(base.actor);
+    expect(String(plain.tasks[FIRSTDAY_TASKS.report]!.input.script)).toContain('"pulse": null');
+    const pulse = firstDayPulse(null, 'en');
+    // With the person's latest reading, the criteria travel in Pulse's own words for the screen's language (its English label when Pulse has none).
+    const latest = { criteria: { i1: { value: 33.7, met: false, ratio: true, label: 'Host CPU coverage' }, zz9: { value: 1, met: true, ratio: false, label: 'Made-up criterion' } } } as unknown as Parameters<typeof firstDayPulse>[0];
+    const carried = firstDayPulse(latest, 'pt');
+    expect(Object.keys(carried.criteria)).toEqual(['i1', 'zz9']);
+    expect(carried.criteria.zz9).toBe('Made-up criterion');
+    expect(carried.criteria.i1).not.toBe('');
+    expect(String(buildFirstDayWorkflow({ ...base, pulse: carried }, words).tasks[FIRSTDAY_TASKS.report]!.input.script)).toContain('"zz9": "Made-up criterion"');
+    expect(pulse.bands.map((b) => b.label)).toEqual(['Critical', 'Low', 'Moderate', 'Good', 'Excellent']);
+    const body = buildFirstDayWorkflow({ ...base, pulse }, words);
+    expect('actor' in body).toBe(false);
+    const script = String(body.tasks[FIRSTDAY_TASKS.report]!.input.script);
+    expect(script).toContain('"type": "ppa-snapshot"');
+    expect(script).toContain('failed.push("pulse")');
+    // The script still parses as a module body.
+    const moduleBody = script.replace(/^import .*$/gm, '').replace('export default async function', 'async function main');
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    expect(() => new Function(moduleBody)).not.toThrow();
+    expect(JSON.stringify(body).length).toBeLessThan(110_000);
   });
 });

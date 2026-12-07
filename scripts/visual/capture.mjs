@@ -1446,15 +1446,24 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         const download = await dialog.getByTestId('builder-firstday-download').isEnabled();
         const steps = await dialog.getByTestId('builder-firstday-steps').locator('li').count();
         const needs = (await dialog.getByTestId('builder-firstday-needs').textContent()) ?? '';
+        // 3.9.9: with the Pulse reading the workflow runs as whoever saves it (Pulse's readings are private); without it, as the service user.
+        const pulse = dialog.getByTestId('builder-firstday-pulse');
+        await page.waitForFunction(() => document.querySelector('[data-testid="builder-firstday-pulse"]')?.getAttribute('data-state') !== 'loading', null, { timeout: 8000 }).catch(() => undefined);
+        const pulseState = await pulse.getAttribute('data-state');
+        const pulseOn = (await pulse.getAttribute('data-on')) === 'true';
+        const actorWith = await dialog.getByTestId('builder-firstday-actor').getAttribute('data-state');
+        if (pulseOn) await dialog.getByTestId('builder-firstday-pulse-on').click();
         const actor = await dialog.getByTestId('builder-firstday-actor').getAttribute('data-state');
+        if (pulseOn) await dialog.getByTestId('builder-firstday-pulse-on').click();
+        const pulseOk = pulseOn ? pulseState === 'ok' && actorWith === 'self' : actorWith === 'saved';
         const setup = Number(await dialog.getByTestId('builder-firstday-setup').getAttribute('data-lines'));
         const fit = await kitFit(page);
         const fits = page.viewportSize().width < 1200 || fit.over <= 0;
         const before = await dialog.getByTestId('builder-firstday-private').count();
         await dialog.getByTestId('builder-firstday-shared').click();
         const after = await dialog.getByTestId('builder-firstday-private').count();
-        const ok = open && download && steps === 3 && /document:documents:write/.test(needs) && actor === 'saved' && setup >= 1 && fits && before === 0 && after === 1;
-        return { ok, note: `open / download enabled with the SE's e-mail: ${open}/${download}; steps: ${steps}; the actor's permissions shown: ${/document:documents:write/.test(needs)}; runs as the service user: ${actor}; what the PoC prepared: ${setup} line(s); fits its window: ${fits} (${fit.over} px over); private note off → on: ${before} → ${after}; nothing created` };
+        const ok = open && download && steps === 3 && /document:documents:write/.test(needs) && actor === 'saved' && pulseOk && setup >= 1 && fits && before === 0 && after === 1;
+        return { ok, note: `open / download enabled with the SE's e-mail: ${open}/${download}; steps: ${steps}; the actor's permissions shown: ${/document:documents:write/.test(needs)}; Pulse reading ${pulseState}, included: ${pulseOn} (runs as: ${actorWith}); without it runs as the service user: ${actor}; what the PoC prepared: ${setup} line(s); fits its window: ${fits} (${fit.over} px over); private note off → on: ${before} → ${after}; nothing created` };
       },
     },
     // ---- 3.9.9: SE Report — the tabs' names and order, First day in two steps, the manual tab said to be optional ----
