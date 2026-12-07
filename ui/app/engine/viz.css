@@ -220,6 +220,12 @@
   overflow: visible;
 }
 
+.pvs-bars__fill--print {
+  display: block;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
 .pvs-bars__fill {
   height: 100%;
   border-radius: var(--dt-borders-radius-container-subdued);

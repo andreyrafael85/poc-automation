@@ -186,6 +186,7 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
     coverTitle,
     seLabel: t('twt.roleSe'),
     findingsLabel: t('deck.findings'),
+    underLabel: t('deck.capture.inShort'),
     captureLabel: t('deck.capture.label'),
     pinsLabel: t('deck.capture.pins'),
     valueLabel: t('deck.value.label'),

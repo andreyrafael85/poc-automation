@@ -10,7 +10,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { StudioProvider } from '../config/StudioContext';
 import type { CatalogQueryResult, QueryOutcome } from '../hooks/useCatalogQuery';
 import { pluralKey, translate, type StringKey } from '../i18n/strings';
-import { SE_REPORT_TABS, SeReport } from '../pages/SeReport';
+import { seReportTabIndex, SeReport } from '../pages/SeReport';
 import { CLEAN_QUALITY } from '../queries/grailMetadata';
 import { getQuery, type CatalogId } from '../queries/catalog';
 import { buildShotPlan, NO_OVERRIDES } from '../features/wrapup/prints/plan/planner';
@@ -212,7 +212,7 @@ const mount = (node: React.ReactNode) =>
 
 /** The SE Report opened on the real-prints tab, waiting for the lazy chunk. */
 async function openTab(): Promise<void> {
-  mount(<SeReport initialTab={SE_REPORT_TABS.prints} />);
+  mount(<SeReport initialTab="prints" />);
   await screen.findByRole('heading', { name: anyLang('prt.title') }, { timeout: 5000 });
 }
 
@@ -229,15 +229,20 @@ afterEach(() => {
 // ------------------------------------------------------------------ the tab
 
 describe('the real-prints tab in the SE Report', () => {
-  it('is the 4th tab, index 3, and both addresses route to the right tab', () => {
-    expect(SE_REPORT_TABS.prints).toBe(3);
+  it('is the last tab (3.9.9: Tech Wrapup Manual), and both addresses route to the right tab', () => {
+    // The Auto tab sits before it for who may work; without it the manual tab is one place earlier.
+    expect(seReportTabIndex('prints', true)).toBe(4);
+    expect(seReportTabIndex('prints', false)).toBe(3);
+    expect(seReportTabIndex('deck', true)).toBe(3);
+    expect(seReportTabIndex('deck', false)).toBe(2);
     const app = readFileSync(join(__dirname, '..', 'App.tsx'), 'utf8');
-    expect(app).toContain('path="/wrapup/prints" element={<SeReport initialTab={3} />}');
-    expect(app).toContain('path="/wrapup" element={<SeReport initialTab={2} />}');
+    expect(app).toContain('path="/wrapup/prints" element={<SeReport initialTab="prints" />}');
+    expect(app).toContain('path="/wrapup" element={<SeReport initialTab="deck" />}');
   });
 
   it('mounts through the lazy import with mocked hooks', async () => {
     await openTab();
+    // 2026-12-05: the "Deck Screen Auto" test tab is the SE's only (prices visible); this viewer has the four.
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.getByRole('heading', { name: anyLang('prt.plan.title') })).toBeTruthy();
     expect(screen.getByRole('heading', { name: anyLang('prt.deck.title') })).toBeTruthy();

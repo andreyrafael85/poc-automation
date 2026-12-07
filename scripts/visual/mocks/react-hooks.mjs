@@ -21,6 +21,11 @@
  *   loading         -> promises never resolve (isLoading stays true)
  *   scanlimit       -> rich rows plus a Grail scan-limit notification (metadata.grail.notifications)
  *
+ * Live (2026-12-05, the "Deck Screen Auto" test, `scripts/deck-screen-auto/run-live.mjs`): when the page carries
+ * `window.__PVS_LIVE__` and the run exposed `window.__pvsLive`, a query whose catalog id the run allows is answered by the
+ * real tenant (through the owner's dtctl, with the entry's own guards); every other query keeps its rich fixture. Never set
+ * by the harness itself, so the gates stay offline.
+ *
  * Everything not mocked is re-exported from the real package.
  */
 
@@ -142,8 +147,46 @@ function entryFor(query, frame) {
   return entry;
 }
 
+/** The live bridge, when this page is a live run and the id is one it allows; null otherwise. */
+function liveBridge(id) {
+  const live = globalThis.__PVS_LIVE__;
+  if (live === undefined || live === null || typeof globalThis.__pvsLive !== 'function' || id === null) return null;
+  const allowed = Array.isArray(live.allow) && live.allow.some((rule) => rule === id || (rule.endsWith('*') && id.startsWith(rule.slice(0, -1))));
+  return allowed ? globalThis.__pvsLive : null;
+}
+
+function finish(entry, outcome, label) {
+  const h = harness();
+  const refetch = () => {
+    entry.snapshot = { ...entry.snapshot, isLoading: false, isFetching: true };
+    entry.listeners.forEach((listener) => listener());
+    run(entry);
+    return Promise.resolve(entry.snapshot);
+  };
+  entry.snapshot =
+    outcome.kind === 'error'
+      ? base({ isError: true, error: outcome.error, state: 'FAILED', refetch, forceRefetch: refetch })
+      : base({ isSuccess: true, data: outcome.data, refetch, forceRefetch: refetch });
+  h.queries[label] = outcome.kind === 'error' ? 'error' : outcome.data.records.length === 0 ? 'empty' : 'ok';
+  h.pending -= 1;
+  entry.listeners.forEach((listener) => listener());
+}
+
 function run(entry) {
   const h = harness();
+  const bridge = liveBridge(entry.id);
+  if (bridge !== null) {
+    const label = entry.id;
+    h.pending += 1;
+    h.queries[label] = 'loading';
+    bridge(JSON.stringify({ id: entry.id, ...entry.request }))
+      .then((answer) => {
+        const parsed = JSON.parse(answer);
+        finish(entry, parsed.ok ? { kind: 'data', data: parsed.data } : { kind: 'error', error: platformError() }, label);
+      })
+      .catch(() => finish(entry, { kind: 'error', error: platformError() }, label));
+    return;
+  }
   const outcome = outcomeFor(entry.id, entry.scenario, entry.request);
   const label = entry.id ?? entry.query.slice(0, 40);
   if (outcome.kind === 'hang') {
@@ -176,7 +219,14 @@ export function useDql(queryOrParams, options = {}) {
   const frame =
     typeof queryOrParams === 'string'
       ? { startIso: null, endIso: null }
-      : { startIso: queryOrParams.defaultTimeframeStart ?? null, endIso: queryOrParams.defaultTimeframeEnd ?? null };
+      : {
+          startIso: queryOrParams.defaultTimeframeStart ?? null,
+          endIso: queryOrParams.defaultTimeframeEnd ?? null,
+          // The entry's guards, which only the live bridge reads (it passes them to the tenant as they are).
+          scanLimitGbytes: queryOrParams.defaultScanLimitGbytes ?? null,
+          maxResultRecords: queryOrParams.maxResultRecords ?? null,
+          fetchTimeoutSeconds: queryOrParams.fetchTimeoutSeconds ?? null,
+        };
   const enabled = options.enabled !== false;
   const entry = enabled ? entryFor(query, frame) : null;
   const subscribe = useCallback(

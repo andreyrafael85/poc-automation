@@ -34,10 +34,13 @@ export const ExportProfileBar = ({
   profile,
   onChange,
   seAvailable,
+  screensOnly = false,
 }: {
   profile: DeckProfile;
   onChange: (profile: DeckProfile) => void;
   seAvailable: boolean;
+  /** 3.9.8: a partner — the SE profile reaches only the screen decks (no price there); the report stays the customer's. */
+  screensOnly?: boolean;
 }) => {
   const { t } = useTranslation();
   return (
@@ -62,7 +65,7 @@ export const ExportProfileBar = ({
           )}
         </Cluster>
         <Text id="pvs-profile-help" className="pvs-caption">
-          {profile === 'se' ? t('profile.se.help') : seAvailable ? t('profile.customer.help') : `${t('profile.customer.help')} ${t('profile.se.locked')}`}
+          {profile === 'se' ? t(screensOnly ? 'profile.se.help.screens' : 'profile.se.help') : seAvailable ? t('profile.customer.help') : `${t('profile.customer.help')} ${t('profile.se.locked')}`}
         </Text>
       </Stack>
     </Panel>
@@ -70,12 +73,12 @@ export const ExportProfileBar = ({
 };
 
 /** The line every page of an SE-profile export carries (printed in the general report). */
-export const SeProfileBanner = () => {
+export const SeProfileBanner = ({ screensOnly = false }: { screensOnly?: boolean }) => {
   const { t } = useTranslation();
   return (
     <MessageContainer variant="warning" data-wrap-hide>
-      <MessageContainer.Title>{t('profile.watermark')}</MessageContainer.Title>
-      <MessageContainer.Description>{t('profile.banner')}</MessageContainer.Description>
+      <MessageContainer.Title>{t(screensOnly ? 'profile.watermark.screens' : 'profile.watermark')}</MessageContainer.Title>
+      <MessageContainer.Description>{t(screensOnly ? 'profile.banner.screens' : 'profile.banner')}</MessageContainer.Description>
     </MessageContainer>
   );
 };

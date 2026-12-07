@@ -38,7 +38,7 @@ export function readinessSteps(
     /** 3.8.1: the service user that runs the PoC's anomaly detectors (Settings → PoC plan). */
     serviceUser?: string;
   },
-  who: { canManageAccess: boolean; commercialVisible: boolean },
+  who: { canBuild: boolean; commercialVisible: boolean },
 ): ReadinessStep[] {
   const filled = (value: string | null | undefined) => (value ?? '').trim() !== '';
   const steps: ReadinessStep[] = [
@@ -48,10 +48,11 @@ export function readinessSteps(
     { key: 'dates', done: saved.startDate !== null && saved.endDate !== null, path: fieldPath('/settings?tab=plan', 'plan-start-label') },
     { key: 'criteria', done: saved.criteria > 0, path: fieldPath('/settings?tab=plan', 'plan-criteria-add') },
   ];
-  // The dashboard is the SE's (only they create it); the hourly cost is commercial — listed only where it is visible.
-  if (who.canManageAccess) steps.push({ key: 'dashboard', done: saved.dashboards > 0, path: fieldPath('/builder?kit=dashboards', 'builder-page-dashboards') });
+  // The dashboard is for whoever may build (the SE and, since 3.9.8, the partner); the hourly cost is commercial — listed
+  // only where it is visible.
+  if (who.canBuild) steps.push({ key: 'dashboard', done: saved.dashboards > 0, path: fieldPath('/builder?kit=dashboards', 'builder-page-dashboards') });
   // 3.8.1 (the owner: "incluir a criação do usuário de serviço nos passos de configurações … ser um dos pontos de 8/8").
-  if (who.canManageAccess) steps.push({ key: 'serviceUser', done: filled(saved.serviceUser), path: fieldPath('/settings?tab=automation', 'service-user-field') });
+  if (who.canBuild) steps.push({ key: 'serviceUser', done: filled(saved.serviceUser), path: fieldPath('/settings?tab=automation', 'service-user-field') });
   if (who.commercialVisible) steps.push({ key: 'rate', done: saved.ratePerHour !== null, path: fieldPath('/settings?tab=cost', 'rate-label') });
   return steps;
 }
@@ -81,7 +82,7 @@ export function useReadiness(): Readiness {
       ratePerHour: costModel.ratePerHour,
       serviceUser: pocPlan.detectorActor,
     },
-    { canManageAccess: access.canManageAccess, commercialVisible: access.commercialVisible },
+    { canBuild: access.canBuild, commercialVisible: access.commercialVisible },
   );
   const done = steps.filter((step) => step.done).length;
   const required = requiredSteps(steps.length);

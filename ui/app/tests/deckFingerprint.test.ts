@@ -31,6 +31,18 @@ import { setActiveLocaleTag } from '../utils/activeLocale';
  *
  * ## Re-pin log
  *
+ * - **3.9.8 — the review before the release, 2026-12-07: the agenda lists every section. `slides` / `package` / `preview`
+ *   of `options` only** — the review found the agenda stopping at sixteen items while a deck may have twenty sections since
+ *   3.9.5, so the business part was not announced; told that this change needed his order (rule 12), the owner answered
+ *   "ok, podemos implantar, mas todas as mudanças com suas recomendações precisam entrar agora na 3.9.8". The agenda takes
+ *   up to 24 items; up to sixteen it is drawn as before (18 pt), from seventeen on at 15 pt and tighter (`agendaType`).
+ *   `options` has nineteen items, so it moved; `customer`, `se` and `bare` have sixteen or fewer and did **not** move for it.
+ * - **3.9.8 — the same review and the same words of the owner: one "Key findings" per slide. `slides` / `package` /
+ *   `preview` of `customer` and `se`** — a captured subject's slide showed the heading "Key findings" twice, over the
+ *   findings by the picture and on the first card of the strip along the bottom. When the strip has its card, the findings
+ *   by the picture are now headed "In short" (`CaptureSlide.underLabel`, `deck.capture.inShort`); a slide with no strip
+ *   card keeps "Key findings". Only that heading's text changes. `options` and `bare` have no captured slide with a strip
+ *   card: they did not move for it.
  * - **3.9.5 — owner’s approval of proposal v10 (D6/D7), 2026-12-03: new sections and speaker notes. `kinds` / `slides` /
  *   `package` / `preview` of `customer` and `se`** — the owner approved every new slide of proposal v10 (decision D6,
  *   "recomendado: todos") and ordered the golden re-pinned for it (D7). The deck opens on an executive summary (after the
@@ -117,21 +129,21 @@ const GOLDEN = {
     bare: 'cover,agenda,end',
   },
   slides: {
-    customer: '1e572a6075cd7ed2d0969552a4dfe648c772b3823c383af737c2904400729aa9',
-    se: '4360185df5832612b5c193f15a5304a42321e15764d32c8081c13ea0bd9676db',
-    options: '844ba52311cfa1dac1ed0da1dfe3fcb60432c1ae3cf756f357dbdad5961e76e4',
+    customer: '16cea354c82fcb9bcac1416354094754a2203ad267c7a9f5ffb00032f06d39d1',
+    se: 'b7b621ece9e2a01dd937d5f7ce3e1c47aba700db7ae7a7338a5f1c1cd3c12502',
+    options: '3b39652b88767bbc8bec1c5d7880f216f85eed8b37f60967ae9a0c4e95b326f5',
     bare: 'f5d17042a9ca19201fb6ff235151d6c4b835c63fee4066ce60f9e56077d447fe',
   },
   package: {
-    customer: '417c897c830e112d2ba4ae22be94dd58157f636c95f677ef01facea92ecf3e7f',
-    se: '4b035a871d48e0c7ffb563501c314e1b6a9d9c8f58d7f91a15adfce4b20f6dbf',
-    options: 'd9da403f5a59c5effe7c6cfe24d3faf2849ba6ed92db9d9825b034d456c1c93e',
+    customer: '8597c8a55ea966a247521cf49c0aabe0b5e4df393b53cb23d767f85dd23c88b8',
+    se: '428113f2fb76cb1263f3a0f1b511aeaff1558dcba205de48b66be9af75291a61',
+    options: '7e9786923e6a9ae507ce8cc7cbe76cfe4549ed8070e97a39683326c239db7d36',
     bare: '2f60e5bfbc70ce15c63d949c2af1ea70a63a092f720beca130550ab0baa8c2f4',
   },
   preview: {
-    customer: '2d6bf458e56b52e56a996c176fed0997ed4d9f37efa958238cb6e1ee7e1f44f6',
-    se: 'e63a8c79129c1e6a5c0a67a7aa552c5db8e8f6d24d09ff500242292c63b670dd',
-    options: 'aa941daf1a653734cfea1be49bb033e8ed099e61dc123fb59a8b9feda56be3c7',
+    customer: '4b6d6546c6cf4e56c5594aed6f64d9ec38d45a602a2b227c72bee1dd9e9dfa65',
+    se: 'd23b111516dae575d1823f6cbad7b5c621d53dd223692b569d6c8a07ec3650e8',
+    options: '0b8328142a28ac409327e0a3f07894bc28ed89b389e8c6a42e2532137c74c42f',
     bare: '74202726cc498efd641d9343d5cf3529c9d216fbe84745a41855acdd60c41943',
   },
 } as const;
@@ -564,7 +576,8 @@ describe('the Tech Wrapup deck is byte-identical to the pinned golden', () => {
     expect(cover?.partnerLine).toBeNull();
     expect(cover?.customerLogo).toBeNull();
     expect(at(options, 'agenda')?.title).toBe('Roteiro do dia');
-    expect(at(options, 'agenda')?.items).toHaveLength(16);
+    // 3.9.8: every section is announced (the agenda stopped at 16 until 3.9.7).
+    expect(at(options, 'agenda')?.items).toHaveLength(19);
     expect(at(options, 'agenda')?.items.some((item) => item.endsWith('…'))).toBe(true);
     expect(at(options, 'end')?.partnerLogo).toBeNull();
     expect(options.confidential).toBe(MODEL.strings.confidential);

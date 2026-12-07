@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-i18n-title="lens.title">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PoC Automation · Lens</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="lens.css" />
+    <script src="i18n.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <img src="app-icon.svg" alt="" />
+      <div class="name"><b>PoC Automation 3.0</b><span data-i18n="bar.lens">Lens · real screens for the deck</span></div>
+      <span class="sp"></span>
+      <select id="lang" class="lang" data-i18n-aria="bar.language" aria-label="Language"></select>
+      <span class="chip" id="version"></span>
+    </header>
+    <main>
+      <section class="card hero">
+        <h1 data-i18n="hero.title">Real PoC screens, no hand-made screenshots</h1>
+        <p><span data-i18n="hero.lead1">The simplest way is through the app: </span><b data-i18n="hero.path">SE Report → Tech Wrapup Auto → Capture the screens with the lens</b><span data-i18n="hero.lead2">. The tab sends the plan, the lens takes the pictures and the screens come back on their own. This page is the manual mode and the diagnostic.</span></p>
+        <ol class="steps">
+          <li><b data-i18n="step1.t">1 · Plan</b><span data-i18n="step1.s">the .json file the Tech Wrapup Auto tab downloads</span></li>
+          <li><b data-i18n="step2.t">2 · Capture</b><span data-i18n="step2.s">a lens window goes through the screens with your session</span></li>
+          <li><b data-i18n="step3.t">3 · Package</b><span data-i18n="step3.s">the downloaded .zip goes back to the tab, which builds the deck</span></li>
+        </ol>
+      </section>
+
+      <section class="card" id="stepPlan" aria-labelledby="h-plan">
+        <h2 id="h-plan"><span class="n">1</span><span data-i18n="plan.h">Plan</span></h2>
+        <label class="drop">
+          <span class="t" data-i18n="plan.pick">Choose the plan (.json)</span>
+          <span class="s" data-i18n="plan.pickHint">the file the Tech Wrapup Auto tab downloads under “Manual path”</span>
+          <input type="file" id="plan" accept="application/json,.json" />
+        </label>
+        <p id="planInfo" class="plan-info muted"></p>
+      </section>
+
+      <section class="card" id="stepCapture" aria-labelledby="h-capture">
+        <h2 id="h-capture"><span class="n">2</span><span data-i18n="capture.h">Capture</span></h2>
+        <div class="actions">
+          <button id="all" class="pri" disabled data-i18n="capture.all">Capture all</button>
+          <label class="pick"><span data-i18n="capture.orOnly">or only</span> <select id="pick" disabled data-i18n-aria="capture.pickAria" aria-label="Screen"></select></label>
+          <button id="one" disabled data-i18n="capture.one">Capture this one</button>
+        </div>
+        <label class="pick discreet"><input type="checkbox" id="discreet" checked /> <span data-i18n="capture.discreet">Discreet capture, in the background</span></label>
+        <p class="hint" data-i18n="capture.discreetHint">The lens window stays minimized. A picture that comes out empty, repeated or late is taken again in front, and the first screen is also taken in front once, to compare.</p>
+        <p class="hint" data-i18n="capture.hint">Keep the lens window in front while it works: Chrome does not paint a covered window. At the end, the .zip package is downloaded.</p>
+        <div class="scroll">
+          <table id="results" hidden>
+            <thead>
+              <tr><th>#</th><th data-i18n="col.screen">Screen</th><th data-i18n="col.landing">Landing</th><th data-i18n="col.labels">Labels</th><th data-i18n="col.time">Time</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <details class="console" id="logBox">
+          <summary data-i18n="log.summary">Capture log</summary>
+          <pre id="log" aria-live="polite"></pre>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="h-diag">
+        <h2 id="h-diag"><span class="n">3</span><span data-i18n="diag.h">App diagnostic on the tenant</span></h2>
+        <p class="muted" data-i18n="diag.body">Opens the Settings page of the deployed PoC Automation and measures what the app reaches: the bridge to the lens, what the iframe allows and the tenant. It clicks nothing and downloads a .json report.</p>
+        <button id="diag" disabled data-i18n="diag.run">Run the diagnostic</button>
+      </section>
+
+      <footer>
+        <span data-i18n="footer.privacy">The lens uses the session you already have open. It does not read cookies or passwords, does not click and sends nothing anywhere.</span>
+        <span class="sp"></span>
+        <span class="dt"><img src="dynatrace-logo.svg" alt="" />Dynatrace</span>
+      </footer>
+    </main>
+    <script src="zip.js"></script>
+    <script src="engine.js"></script>
+    <script src="lens.js"></script>
+  </body>
+</html>

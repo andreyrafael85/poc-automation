@@ -44,6 +44,7 @@ import {
 } from './anomalies';
 import { frontendEvent, linkFrom, tenantName } from './crossLinks';
 import { formatClock, formatCount, noEventsOf, readOf, sourceFooter, sourced, windowText, type SourcedUnit } from './sourced';
+import { techSheetFor } from './techSheet';
 
 /**
  * The analytic reading of one shot ("Leitura analítica", 3.2.7, spec §4.8): up to four KPIs, one
@@ -398,7 +399,7 @@ function outageCandidate(sig: ServiceSignals, pack: EvidencePack, ctx: AnalysisC
     basis: 'D1',
     params: {
       from: dql(outage.fromIso, 'instant'),
-      to: dql(outage.toIso, 'instant'),
+      to: dql(outage.endIso, 'instant'),
       name: dql(tenantName(sig.name, ctx)),
       minutes: dql(outage.minutes),
       failed: dql(outage.failed),
@@ -490,7 +491,7 @@ function rootCauseDraft(slot: ShotSlot, pack: EvidencePack, links: readonly Cros
         at: dql(rootSig.collapse.minIso, 'instant'),
         minutes: dql(rootSig.outage.minutes),
         from: dql(rootSig.outage.fromIso, 'instant'),
-        to: dql(rootSig.outage.toIso, 'instant'),
+        to: dql(rootSig.outage.endIso, 'instant'),
       },
     });
   } else if (rootSig?.outage != null) {
@@ -520,7 +521,7 @@ function rootCauseDraft(slot: ShotSlot, pack: EvidencePack, links: readonly Cros
       params: { name: dql(subjectName), worst: dql(p90.worstMs, 'ms'), ratio: dql(p90.ratio, 'ratio'), usual: dql(p90.baselineMs, 'ms') },
       ...(gap === null
         ? {}
-        : { suffix: { key: 'prt.an.f.gap', params: { name: dql(subjectName), minutes: dql(gap.minutes), from: dql(gap.fromIso, 'instant'), to: dql(gap.toIso, 'instant') } } }),
+        : { suffix: { key: 'prt.an.f.gap', params: { name: dql(subjectName), minutes: dql(gap.minutes), from: dql(gap.fromIso, 'instant'), to: dql(gap.endIso, 'instant') } } }),
     });
   }
   const endpoints = [...(pack.endpoints ?? [])].filter((row) => row.serviceId === subjectId).sort((a, b) => b.failures - a.failures);
@@ -853,7 +854,7 @@ function logsDraft(slot: ShotSlot, pack: EvidencePack, links: readonly CrossLink
   const top3 = signatures.slice(0, 3).reduce((sum, row) => sum + row.occurrences, 0);
   const top3Share = logs.totalErrors !== null && logs.totalErrors > 0 && signatures.length >= 3 ? (100 * top3) / logs.totalErrors : null;
   if (top3Share !== null && !partial) kpis.push(kpi(ctx.t('prt.an.kpi.top3'), d(top3Share, 'pct'), ctx, pack));
-  if (top !== undefined) kpis.push(kpi(ctx.t('prt.an.kpi.origins'), d(top.origins), ctx, pack));
+  if (top !== undefined) kpis.push(kpi(ctx.t(top.origins === 1 ? 'prt.an.kpi.originsOne' : 'prt.an.kpi.origins'), d(top.origins), ctx, pack));
 
   const visual: AnalysisVisual | null =
     signatures.length === 0
@@ -904,8 +905,8 @@ function topologyDraft(slot: ShotSlot, pack: EvidencePack, links: readonly Cross
   const x5 = linkFrom(links, 'X5', slot.id);
   const kpis: AnalysisKpi[] = [];
   if (blast !== null) {
-    kpis.push(kpi(ctx.t('prt.an.kpi.upstream'), blastFact(blast.upstream), ctx, pack));
-    kpis.push(kpi(ctx.t('prt.an.kpi.apps'), blastFact(blast.apps), ctx, pack));
+    kpis.push(kpi(ctx.t(blast.upstream === 1 ? 'prt.an.kpi.upstreamOne' : 'prt.an.kpi.upstream'), blastFact(blast.upstream), ctx, pack));
+    kpis.push(kpi(ctx.t(blast.apps === 1 ? 'prt.an.kpi.appsOne' : 'prt.an.kpi.apps'), blastFact(blast.apps), ctx, pack));
   }
   const marked = x5?.facts.count;
   if (marked !== undefined) kpis.push(kpi(ctx.t('prt.an.kpi.onPath'), marked, ctx, pack));
@@ -1075,6 +1076,7 @@ export function analysisFor(
     matters: ctx.t(draft.matters),
     reco: draft.reco.slice(0, PRINT_BUDGET.reco).map((item) => ctx.t(item.key, item.params)),
     anomalies: [...new Set([...own].sort((a, b) => severityRank(a.severity) - severityRank(b.severity)).map((anomaly) => anomaly.rule))],
+    sheet: techSheetFor(slot, pack, ctx),
   };
 }
 

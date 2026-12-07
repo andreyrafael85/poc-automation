@@ -27,7 +27,13 @@ import {
   placePins,
   printLayout,
   printTextRooms,
+  paragraphsHeight,
   scopeTileWidth,
+  SHEET_MIN_ROWS,
+  SHEET_TYPE,
+  sheetLabelShare,
+  sheetLayout,
+  sheetRoom,
   storyLayout,
   textWidth,
   thumbFocus,
@@ -67,6 +73,8 @@ export interface PrintDeckLabels {
   pinsLabel: string;
   zoomLabel: string;
   findingsLabel: string;
+  /** 3.9.8: "Technical sheet"; without it the sheet is left out (labels built before 3.9.8). */
+  sheetLabel?: string;
   mattersLabel: string;
   recoLabel: string;
   dqlLabel: string;
@@ -115,6 +123,8 @@ export interface PrintDeckShot {
     notes?: string[];
     focus: FocusFraction | null;
     lupaOn: boolean;
+    /** 3.9.8: the SE placed or edited the pins (the slide never drops one of those to make room). */
+    edited?: boolean;
     caption: string;
     /** "Real Dynatrace screen: {title}" (`prt.deck.alt`). */
     alt: string;
@@ -162,6 +172,7 @@ export function printDeckLabels(t: Translation['t']): PrintDeckLabels {
     pinsLabel: t('prt.deck.pins'),
     zoomLabel: t('prt.deck.zoom'),
     findingsLabel: t('prt.deck.findings'),
+    sheetLabel: t('prt.deck.sheet'),
     mattersLabel: t('prt.deck.matters'),
     recoLabel: t('prt.deck.reco'),
     dqlLabel: t('prt.deck.dql'),
@@ -228,6 +239,8 @@ export function printDeckNumbers(shots: readonly PrintDeckShot[], profile: DeckP
  * rests on a value read from the screen.
  */
 export function customerSafeAnalysis(content: AnalysisContent): AnalysisContent {
+  // The technical sheet (3.9.8) passes whole: its lines read only the evidence pack (DQL, Dynatrace Intelligence, RUM),
+  // never a value read off the screen, and a service's capture-time lines name their window, not the picture.
   return {
     ...content,
     kpis: content.kpis.filter((kpi) => kpi.value.source !== 'screen'),
@@ -390,7 +403,20 @@ function printSlideFor(entry: PlannedShot, print: ShotPrint, profile: DeckProfil
   const focus = print.focus === null ? null : clampFocus(print.focus);
   const zoomOn = print.lupaOn && focus !== null;
   const lines = print.pins.map((pin, index) => printText(print.legend[index] ?? pin.label, PRINT_BUDGET.pinLabel, profile));
-  const max = zoomOn ? PRINT_BUDGET.pinsWithZoom : PRINT_BUDGET.pins;
+  const sentence = shot.matters === undefined ? '' : printText(shot.matters, PRINT_BUDGET.matters, profile);
+  const mattersFits = (rows: number) => {
+    const room = printLayout({ pins: rows, zoom: zoomOn }).matters;
+    return room !== null && sentence !== '' && !sentence.endsWith('…') && fitToLines(sentence, room.text.w, PRINT_TYPE.matters, room.lines) === sentence;
+  };
+  let max: number = zoomOn ? PRINT_BUDGET.pinsWithZoom : PRINT_BUDGET.pins;
+  // 3.9.8 (the owner: the "Why it matters" text on every screen slide): computed pins give way to it — the most telling
+  // ones stay (they come in the layout's draw order); the SE's own pins are never dropped behind their back.
+  if (print.edited !== true && sentence !== '') {
+    const wanted = Math.min(max, print.pins.length);
+    let rows = wanted;
+    while (rows > 1 && !mattersFits(rows + Math.min((print.notes ?? []).length, Math.max(0, max - rows)))) rows -= 1;
+    if (mattersFits(rows)) max = rows;
+  }
   // The overlap guard runs here, once, so both writers draw the same pins; a dropped pin takes its legend line with it.
   const placed = placePins(print.pins.slice(0, max), PRINT_IMAGE_BOX);
   const legend = placed.kept.map((index) => lines[index] ?? '');
@@ -398,12 +424,7 @@ function printSlideFor(entry: PlannedShot, print: ShotPrint, profile: DeckProfil
   const notes = (print.notes ?? []).slice(0, Math.max(0, max - legend.length)).map((line) => printText(line, PRINT_BUDGET.pinLabel, profile));
   const title = printText(shot.title, PRINT_BUDGET.title, profile);
   // 3.9.5: the business sentence, whole, where the legend leaves room for it; never cut.
-  const room = printLayout({ pins: legend.length + notes.length, zoom: zoomOn }).matters;
-  const sentence = shot.matters === undefined ? '' : printText(shot.matters, PRINT_BUDGET.matters, profile);
-  const matters =
-    room !== null && sentence !== '' && !sentence.endsWith('…') && fitToLines(sentence, room.text.w, PRINT_TYPE.matters, room.lines) === sentence
-      ? { label: labels.mattersLabel, text: sentence }
-      : null;
+  const matters = mattersFits(legend.length + notes.length) ? { label: labels.mattersLabel, text: sentence } : null;
   return {
     kind: 'print',
     id: shot.slot.id,
@@ -421,14 +442,40 @@ function printSlideFor(entry: PlannedShot, print: ShotPrint, profile: DeckProfil
     image: print.image,
     alt: printText(print.alt, PRINT_BUDGET.alt, profile),
     zoom: zoomOn && focus !== null ? { label: labels.zoomLabel, focus } : null,
-    caption: unapprovedCaption(printText(print.caption, PRINT_BUDGET.caption, profile), profile === 'se' && !print.approved ? labels.notApproved : undefined),
+    caption: unapprovedCaption(wholeFacts(printText(print.caption, 4 * PRINT_BUDGET.caption, profile), PRINT_BUDGET.caption), profile === 'se' && !print.approved ? labels.notApproved : undefined),
     ...(matters === null ? {} : { matters }),
+  };
+}
+
+/**
+ * The technical sheet in the room the findings leave (3.9.8): as many of its lines as fit (`sheetRoom`), each one line —
+ * the label in its column, the value cut at a word boundary to its own. Redacted like every other text (`printText`).
+ */
+function sheetFor(content: AnalysisContent, findings: readonly string[], profile: DeckProfile, labels: PrintDeckLabels): Pick<AnalysisSlide, 'sheet' | 'sheetLabel' | 'sheetLabelShare'> {
+  const rows = content.sheet ?? [];
+  if (labels.sheetLabel === undefined || rows.length < SHEET_MIN_ROWS) return {};
+  const room = sheetRoom(ANALYSIS_LAYOUT.findings, paragraphsHeight(findings, ANALYSIS_ROOMS.findings));
+  const shown = rows.slice(0, room);
+  if (shown.length < SHEET_MIN_ROWS) return {};
+  const texts = shown.map((row) => ({ label: printText(row.label, 120, profile), value: printText(row.value, 120, profile) }));
+  const share = sheetLabelShare(ANALYSIS_LAYOUT.findings, texts.map((row) => row.label));
+  const cells = sheetLayout(ANALYSIS_LAYOUT.findings, shown.length, share).rows[0];
+  if (cells === undefined) return {};
+  const line = (text: string, width: number) => fitToLines(text, width, SHEET_TYPE.row, 1);
+  return {
+    sheetLabel: labels.sheetLabel,
+    sheetLabelShare: share,
+    sheet: texts.map((row) => ({ label: line(row.label, cells.label.w), value: line(row.value, cells.value.w) })),
   };
 }
 
 function analysisSlideFor(entry: PlannedShot, content: AnalysisContent, profile: DeckProfile, labels: PrintDeckLabels): AnalysisSlide {
   const { shot, number, mode } = entry;
   const title = printText(shot.title, PRINT_BUDGET.title, profile);
+  const findings = fitParagraphs(
+    content.findings.slice(0, PRINT_BUDGET.findings).map((finding) => printText(finding.text, PRINT_BUDGET.findingMax, profile)),
+    ANALYSIS_ROOMS.findings,
+  );
   return {
     kind: 'analysis',
     id: shot.slot.id,
@@ -447,10 +494,8 @@ function analysisSlideFor(entry: PlannedShot, content: AnalysisContent, profile:
     dql: content.dql === null ? [] : wrapDql(content.dql, PRINT_BUDGET.dqlLineChars).slice(0, PRINT_BUDGET.dqlLines),
     dqlMore: null,
     findingsLabel: labels.findingsLabel,
-    findings: fitParagraphs(
-      content.findings.slice(0, PRINT_BUDGET.findings).map((finding) => printText(finding.text, PRINT_BUDGET.findingMax, profile)),
-      ANALYSIS_ROOMS.findings,
-    ),
+    findings,
+    ...sheetFor(content, findings, profile, labels),
     mattersLabel: labels.mattersLabel,
     matters: inBox(printText(content.matters, PRINT_BUDGET.matters, profile), ANALYSIS_ROOMS.matters),
     recoLabel: labels.recoLabel,
@@ -569,10 +614,22 @@ function appendixFor(sources: readonly AppendixSource[], labels: PrintDeckLabels
   }));
 }
 
-/** A caption led by the SE deck's "not approved" mark, cut back to the caption budget. */
+/**
+ * 3.9.8 (the review before the release): a caption is a row of facts joined by " · " (the app, when it was captured, who
+ * confirmed it, the link's check, the time zone). Over its budget it loses whole facts from its end — it used to be cut in
+ * the middle of one ("… faça a verificação de…"). A single fact longer than the budget is still cut.
+ */
+export function wholeFacts(caption: string, max: number): string {
+  if (caption.length <= max) return caption;
+  const facts = caption.split(' · ');
+  while (facts.length > 1 && facts.join(' · ').length > max) facts.pop();
+  return fit(facts.join(' · '), max);
+}
+
+/** A caption led by the SE deck's "not approved" mark, kept to the caption budget. */
 export function unapprovedCaption(caption: string, mark: string | undefined): string {
   if (mark === undefined || mark.trim() === '') return caption;
-  return fit(caption === '' ? mark : `${mark} · ${caption}`, PRINT_BUDGET.caption);
+  return wholeFacts(caption === '' ? mark : `${mark} · ${caption}`, PRINT_BUDGET.caption);
 }
 
 /** The real-prints deck, slide by slide: cover, agenda, story?, (print → analysis?) × N, methodology, DQL appendix, end. */

@@ -7,6 +7,8 @@
  *
  *   node scripts/master-verifier.mjs set         # new verifier into access.ts — password from PVS_MASTER_PASSWORD, or
  *                                                 # asked twice with hidden input; commit the change to rotate the password
+ *   node scripts/master-verifier.mjs verify      # asks for the password (hidden) and says whether it is the one in access.ts;
+ *                                                 # nothing is written, nothing is printed but the answer (3.9.8)
  *   node scripts/master-verifier.mjs check-src   # fails when the source holds the placeholder (no master password)
  *   node scripts/master-verifier.mjs check-dist  # fails when the built bundle holds the placeholder
  *
@@ -92,6 +94,16 @@ async function set() {
   console.log('master-verifier: new verifier written to ui/app/config/access.ts — commit it to rotate the master password.');
 }
 
+/** 3.9.8: the owner checks, in his own terminal, that the committed verifier is his password's. Exit 0 when it is. */
+async function verify() {
+  const { salt, hash } = sourceVerifier();
+  if (salt === undefined || hash === undefined) die('MASTER_SALT / MASTER_HASH not found in access.ts.');
+  if (salt === PLACEHOLDER_SALT || hash === PLACEHOLDER_HASH) die('access.ts holds the placeholder: there is no master password to compare with.');
+  const secret = await ask('Senha mestra dos parceiros / partners\' master password: ');
+  if (derive(secret, salt) !== hash) die('NÃO confere / does NOT match: this is not the master password the app carries.');
+  console.log('master-verifier: CONFERE / it matches — this is the master password the app carries.');
+}
+
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -118,7 +130,8 @@ function checkDist() {
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const command = process.argv[2];
   if (command === 'set') await set();
+  else if (command === 'verify') await verify();
   else if (command === 'check-src') checkSrc();
   else if (command === 'check-dist') checkDist();
-  else die('usage: node scripts/master-verifier.mjs set | check-src | check-dist');
+  else die('usage: node scripts/master-verifier.mjs set | verify | check-src | check-dist');
 }

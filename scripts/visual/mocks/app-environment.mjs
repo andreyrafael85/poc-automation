@@ -19,7 +19,9 @@ export const getAppId = () => 'my.poc.automation';
 export const getAppName = () => appConfig.app.name;
 export const getAppVersion = () => pkg.version;
 export const getEnvironmentId = () => 'tenant-a';
-export const getEnvironmentUrl = () => 'https://tenant-a.apps.example.invalid/';
+// 2026-12-05: a live "Deck Screen Auto" run (`scripts/deck-screen-auto/run-live.mjs`) names the real tenant, so the plan's
+// addresses and the capture package's tenant check are the real ones. The harness itself never sets it.
+export const getEnvironmentUrl = () => globalThis.__PVS_LIVE__?.environmentUrl ?? 'https://tenant-a.apps.example.invalid/';
 /**
  * Who the platform says is signed in: `?as=se` (default), `partner`, `customer` or `unknown`
  * (the SDK's own placeholder, as outside the platform).

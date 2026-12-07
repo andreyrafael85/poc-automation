@@ -34,6 +34,7 @@ vi.mock('../config/AccessContext', async (importOriginal) => {
         identity: { id: '', name: '', email: '', known: true },
         canWork: level === 'se' || level === 'partner',
         canManageAccess: level === 'se',
+        canBuild: level === 'se' || level === 'partner',
         restrictedView: level === 'customer',
         enterRestrictedView: () => undefined,
         leaveRestrictedView: () => undefined,

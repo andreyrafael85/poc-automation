@@ -601,7 +601,9 @@ describe('legacy styling stays gone', () => {
   it('writes no raw hex colour outside the exceptions', () => {
     const offenders: string[] = [];
     for (const { file, rel } of files) {
-      if (DECK(rel) || rel === 'models/cloud.ts' || rel.endsWith('.css')) continue;
+      // A file the app writes takes its colours as values, as the decks do: since 3.9.8 the problem-impact PDF the workflow
+      // writes itself (no CSS token reaches a PDF page), and since 3.9.9 the first-day report's PDF.
+      if (DECK(rel) || rel === 'models/cloud.ts' || rel === 'features/builder/impactPdf.ts' || rel === 'features/builder/pocFirstDay.ts' || rel.endsWith('.css')) continue;
       if (/#[0-9a-fA-F]{6}\b/.test(code(file))) offenders.push(rel);
     }
     expect(offenders, offenders.join('\n')).toEqual([]);

@@ -101,9 +101,10 @@ describe('a repeated word keeps its pin on the panel’s title', () => {
 describe('the zones hold the owner’s screens as well as the reference ones', () => {
   it('covers the service details with and without the service list, and the cluster details full width', () => {
     const pins = read('ui/app/features/wrapup/prints/plan/pinTemplates.ts');
-    expect(pins).toContain("{ key: 'responseTime', match: ['Response time'], zone: zone(0, 0.21, 0.5, 0.33)");
-    expect(pins).toContain("{ key: 'failureRate', match: ['Failure rate'], zone: zone(0, 0.4, 0.5, 0.57)");
-    expect(pins).toContain("{ key: 'memory', match: ['Memory'], zone: zone(0.2, 0.24, 1, 0.43)");
+    // 3.9.8: from x = 0 still (with and without the list), now below the chips row and the tabs, where these words also read.
+    expect(pins).toContain("{ key: 'responseTime', match: ['Response time'], zone: zone(0, 0.25, 0.6, 0.36)");
+    expect(pins).toContain("{ key: 'failureRate', match: ['Failure rate'], zone: zone(0, 0.45, 0.6, 0.6)");
+    expect(pins).toContain("{ key: 'memory', match: ['Memory'], zone: zone(0.2, 0.3, 1, 0.43)");
     expect(pins).toContain("identity: { match: 'clusterName', zone: zone(0, 0, 1, 0.2) }");
   });
 });

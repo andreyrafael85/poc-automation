@@ -127,6 +127,9 @@ import { v395bStrings } from '../i18n/v395b';
 import { v395cStrings } from '../i18n/v395c';
 import { v395dStrings } from '../i18n/v395d';
 import { v396Strings } from '../i18n/v396';
+import { v399Strings } from '../i18n/v399';
+import { screenAutoStrings } from '../i18n/screenAuto';
+import { impactStrings } from '../i18n/impact';
 
 /**
  * A half-translated screen in front of a customer is worse than an English one,
@@ -151,7 +154,11 @@ describe('dictionary completeness', () => {
     // 3.7.0: two formats of the triage action's e-mail, placeholders and punctuation only.
     const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'builder.ledger.guardian', 'grd.name', 'grd.obj.lcp',
       // 3.8.5: product names (Site Reliability Guardian, Synthetic Browser and HTTP monitors), as the platform writes them.
-      'v7.product.guardians', 'v7.product.browser', 'v7.product.http', 'footer.credit']);
+      'v7.product.guardians', 'v7.product.browser', 'v7.product.http', 'footer.credit',
+      // 3.9.8: two formats of the technical sheet, placeholders and punctuation only (the words come from their own keys).
+      'prt.sheet.requestsValue', 'prt.sheet.worstEndpointValue',
+      // 3.9.8: the problem-impact report's time window, a format only.
+      'imp.mail.window']);
     const suspicious = ALL_KEYS.filter((key) => {
       if (allowedIdentical.has(key)) return false;
       const entry = entryFor(key);
@@ -412,6 +419,9 @@ describe('dictionary fragments', () => {
       v395cStrings,
       v395dStrings,
       v396Strings,
+      v399Strings,
+      screenAutoStrings,
+      impactStrings,
     };
     const owner = new Map<string, string>();
     const collisions: string[] = [];

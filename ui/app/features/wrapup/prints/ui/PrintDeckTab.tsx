@@ -2,7 +2,8 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@dynatrace/strato-components/buttons';
 import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
-import { Heading, Paragraph, Text } from '@dynatrace/strato-components/typography';
+import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typography';
+import { Link as RouterLink } from 'react-router-dom';
 
 import { useStudio } from '../../../../config/StudioContext';
 import { Cluster, Stack } from '../../../../engine';
@@ -47,7 +48,7 @@ import './printsTab.css';
 
 const NO_CHECKS: readonly LinkCheck[] = [];
 
-export const PrintDeckTab = () => {
+export const PrintDeckTab = ({ autoAvailable = false }: { autoAvailable?: boolean }) => {
   const translation = useTranslation();
   const { t, formatTime, formatDay } = translation;
   const { parameters } = useStudio();
@@ -160,6 +161,19 @@ export const PrintDeckTab = () => {
             {t('prt.title')}
           </Heading>
           <Paragraph className="pvs-prose">{t('prt.lead')}</Paragraph>
+          {/* 3.9.9 (the owner): the manual path is optional — the lens of Tech Wrapup Auto is the way; this one is for when it cannot be installed. */}
+          <MessageContainer variant="primary" data-testid="prt-manual-optional">
+            <MessageContainer.Title>{t('prt.manual.title')}</MessageContainer.Title>
+            <MessageContainer.Description>
+              {t('prt.manual.body')}{' '}
+              {autoAvailable && (
+                <Link as={RouterLink} to="/wrapup/screen-auto" data-testid="prt-manual-auto">
+                  {t('prt.manual.open')}
+                </Link>
+              )}
+            </MessageContainer.Description>
+          </MessageContainer>
+          <Text className="pvs-caption">{t('prt.manual.steps')}</Text>
           <Cluster gap="tight" align="center">
             {/* The counts wait for the plan's reads: "0/1 screens" while they are out was a count of a plan not built yet (3.2.7 review UX-M6). */}
             {!inputs.loading && (

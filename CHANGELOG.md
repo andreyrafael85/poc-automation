@@ -1,5 +1,41 @@
 # Changelog
 
+## 3.9.9 — the first day of the PoC as a PDF, the wrap-ups under the names of what they do
+
+- **PoC Builder → Workflows, "First day of the PoC":** a workflow that reads the last 24 whole hours — the entities and
+  technologies Dynatrace discovered, the requests hour by hour, the busiest services, what Dynatrace Intelligence
+  detected, real users, logs, cloud hosts and open vulnerabilities — and writes them as a PDF with charts (one document
+  of type `pdf`, rewritten on each run), with its link by e-mail. Its schedule comes turned off: save it in Workflows and
+  run it with Run at the end of the first day. A read that does not answer leaves its part out; nothing is estimated.
+- **SE Report:** the tabs are General report · First day · **Tech Wrapup Auto** (the lens, was "Deck Screen Auto") ·
+  **Tech Wrapup App** (the deck the app writes) · **Tech Wrapup Manual** (screens added by hand, was "Real proof" — an
+  optional path that points to the Auto one). First day shows two steps: the message to copy, and the workflow to create.
+- **Problem-impact kit:** fits its window — "How it works" and "What the workflow's actor needs" open on a click.
+- **PoC Automation Lens 0.3.1:** the tab's new name in its texts; nothing else changed.
+- The Dynatrace e-mail action and the Email API take no attachment (checked again on a lab tenant: a multipart request
+  is refused, the body is `text/plain` or `text/html` only), so the reports keep their PDF's link.
+
+## 3.9.8 — partners build, the screen decks for partners, the daily problem-impact report, the Lens 0.3.0
+
+- **Partners build:** a partner let in by the master password or by the PoC's password creates on the PoC Builder what
+  the PoC needs (dashboards, SLOs, guardians, the workflows handed to Workflows, the clean-up), with their own
+  permissions on the environment. The partner password, its expiry and "Move this PoC" stay the SE's.
+- **Daily problem-impact report** (PoC Builder → Workflows): every day at 08:00 the problems of the last 24 hours are
+  grouped and ranked, the SRE Agent analyses the top five groups, and the workflow writes a PDF, keeps a dashboard on
+  the PoC Builder's look and e-mails a short summary with both links.
+- **Screen decks:** every screen slide says "Why it matters", carries a technical sheet read from its own evidence and
+  pins by rank; "Print as PDF"; the SE (internal) profile of the two screen decks is open to partners.
+- **PoC Automation Lens 0.3.0:** the capture runs in the background by default, waits for each page to finish loading
+  (loaders and skeletons counted), can be stopped from the app, and tells the tab what it did.
+- **Review before the release:** the capture outlives a change of tab, an older lens never has a screen approved alone,
+  the SE Report's ranked bars print in proportion, the Tech Wrapup's agenda lists every section.
+
+## 3.9.7 — Deck Screen Auto: the environment's own screens, captured by a browser extension
+
+- A new SE Report tab captures the planned Dynatrace screens in your own browser through the **PoC Automation Lens**, a
+  Chrome/Edge extension the tab hands out (permissions `debugger` and `storage` only; a consent window per app and
+  environment), and approves on its own every screen whose checks all answer. Logs open in their Patterns view.
+
 ## 3.9.6 — the SRE Agent runs as the service user, and its e-mail always goes out
 
 - **SRE Agent:** the workflow carries `actor`, the service user saved in Settings → Automation (the Workflows app's

@@ -669,6 +669,63 @@ export function analysisTextRooms(layout: Pick<AnalysisLayout, 'findings' | 'mat
   };
 }
 
+/**
+ * 3.9.8, the technical sheet of the analysis slide (`analysis/techSheet.ts`): a heading and one line per row, "label  value",
+ * at the foot of the findings block, in the room the findings leave (they are never cut for it). Both writers draw it from
+ * `sheetLayout`, so the file and the preview place each line in the same box.
+ */
+export const SHEET_TYPE = { heading: 8, row: 8.5 } as const;
+const SHEET_ROW_H = Math.round((SHEET_TYPE.row * LINE_FACTOR + 2.5) * EMU_PER_PT);
+const SHEET_HEAD_H = Math.round((SHEET_TYPE.heading * LINE_FACTOR + 4) * EMU_PER_PT);
+/** The space kept between the last finding and the sheet's rule, and between the sheet and the block's foot. */
+const SHEET_GAP = 70000;
+const SHEET_FOOT = 30000;
+/** The label column's share of the block: sized to the sheet's longest label, between these bounds. */
+export const SHEET_LABEL_SHARE = { min: 0.3, max: 0.52 } as const;
+/** A sheet of fewer lines than this is left out: one line reads as a stray note, not a sheet. */
+export const SHEET_MIN_ROWS = 2;
+
+/** The height the findings take as drawn: bullet paragraphs at their room's size, inside the block's margins. */
+export function paragraphsHeight(texts: readonly string[], room: TextRoom): number {
+  const lineH = room.size * LINE_FACTOR;
+  let used = 0;
+  texts.forEach((text, index) => {
+    used += wrapToLines(text, room.width, room.size).length * lineH + (index < texts.length - 1 ? room.spaceAfter : 0);
+  });
+  return Math.round(used * EMU_PER_PT);
+}
+
+/** How many sheet lines fit under findings that take `used` EMU of the findings block (0 when fewer than `SHEET_MIN_ROWS`). */
+export function sheetRoom(findings: Rect, used: number): number {
+  const left = findings.h - 360000 - 2 * BOX_INSET_TB - used - SHEET_GAP - SHEET_FOOT - SHEET_HEAD_H;
+  const rows = Math.max(0, Math.floor(left / SHEET_ROW_H));
+  return rows >= SHEET_MIN_ROWS ? rows : 0;
+}
+
+/** The label column's share for these labels: the longest one whole, within `SHEET_LABEL_SHARE`. */
+export function sheetLabelShare(findings: Rect, labels: readonly string[]): number {
+  const w = findings.w - 2 * BOX_INSET_LR;
+  const widest = Math.max(0, ...labels.map((label) => textWidth(label, SHEET_TYPE.row)));
+  return Math.min(SHEET_LABEL_SHARE.max, Math.max(SHEET_LABEL_SHARE.min, (widest + 60000 + 40000) / w));
+}
+
+/** The sheet's boxes for `rows` lines, at the foot of the findings block: its rule, its heading and each line's two cells. */
+export function sheetLayout(findings: Rect, rows: number, labelShare: number = SHEET_LABEL_SHARE.min): { rule: Rect; heading: Rect; rows: { label: Rect; value: Rect }[] } {
+  const height = SHEET_HEAD_H + rows * SHEET_ROW_H;
+  const top = findings.y + findings.h - SHEET_FOOT - height;
+  const x = findings.x + BOX_INSET_LR;
+  const w = findings.w - 2 * BOX_INSET_LR;
+  const labelW = Math.round(w * Math.min(SHEET_LABEL_SHARE.max, Math.max(SHEET_LABEL_SHARE.min, labelShare)));
+  return {
+    rule: { x, y: top, w, h: 9525 },
+    heading: { x, y: top + 25400, w, h: SHEET_HEAD_H - 25400 },
+    rows: Array.from({ length: rows }, (_, index) => {
+      const y = top + SHEET_HEAD_H + index * SHEET_ROW_H;
+      return { label: { x, y, w: labelW - 60000, h: SHEET_ROW_H }, value: { x: x + labelW, y, w: w - labelW, h: SHEET_ROW_H } };
+    }),
+  };
+}
+
 /** "What it is" and "why this screen" on the print slide (no margins, 9 pt): two and four lines. */
 export function printTextRooms(layout: Pick<PrintLayout, 'what' | 'why'>): { what: TextRoom; why: TextRoom } {
   return {

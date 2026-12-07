@@ -1,0 +1,5 @@
+{
+  "extName": { "message": "PoC Automation · Lente", "description": "O nome da extensão na página de extensões do navegador." },
+  "extDescription": { "message": "Captura neste navegador as telas da Dynatrace planejadas para uma PoC, para o Deck Screen Auto do PoC Automation 3.0.", "description": "A descrição da extensão." },
+  "actionTitle": { "message": "PoC Automation · Lente", "description": "A dica do botão na barra de ferramentas." }
+}

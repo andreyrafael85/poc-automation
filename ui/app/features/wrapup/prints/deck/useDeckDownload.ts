@@ -32,10 +32,11 @@ export interface DeckDownload {
  * `TIP-Tech-Wrapup-Prints-{customer}-{Month}-{YYYY}[-SE-interno].pptx`, with the Tech Wrapup's
  * month and year (the month named in the app's language, capitalised).
  */
-export function printDeckFileName(customer: string, profile: DeckProfile, now: Date, locale: string): string {
+/** `kind`: "Prints" for Real proof, "Screens" for Deck Screen Auto (3.9.8, the owner: "trocar prints por screens"). */
+export function printDeckFileName(customer: string, profile: DeckProfile, now: Date, locale: string, kind: 'Prints' | 'Screens' = 'Prints'): string {
   const monthName = now.toLocaleDateString(locale, { month: 'long' });
   const month = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-  return `TIP-Tech-Wrapup-Prints-${fileSlug(customer.trim() || 'poc')}-${month}-${now.getFullYear()}${profile === 'se' ? '-SE-interno' : ''}.pptx`;
+  return `TIP-Tech-Wrapup-${kind}-${fileSlug(customer.trim() || 'poc')}-${month}-${now.getFullYear()}${profile === 'se' ? '-SE-interno' : ''}.pptx`;
 }
 
 export function useDeckDownload(options: { loadTemplate?: () => Promise<ArrayBuffer> } = {}): DeckDownload {

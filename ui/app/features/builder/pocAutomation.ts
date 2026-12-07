@@ -142,6 +142,10 @@ export interface WorkflowBody<T extends EventTrigger | ScheduleTrigger = EventTr
       predecessors: string[];
       // 3.8.2: a custom condition (Jinja) and what happens when it is false — the capacity workflows act only on a risk.
       conditions?: { states: Record<string, 'OK' | 'ANY'>; custom?: string; else?: 'SKIP' };
+      /** 3.9.8: a task run once per item (the problem-impact report's agent, one run per problem group). */
+      withItems?: string;
+      concurrency?: number;
+      retry?: { count: number; delay: number; failedLoopIterationsOnly: boolean };
     }
   >;
 }

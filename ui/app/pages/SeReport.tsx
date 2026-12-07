@@ -35,44 +35,77 @@ import { useTranslation } from '../i18n/useTranslation';
 
 // The real-prints tab is its own chunk: the planner, the evidence engine and the capture code load only when it opens.
 const PrintDeckTab = lazy(async () => ({ default: (await import('../features/wrapup/prints/ui/PrintDeckTab')).PrintDeckTab }));
+// 2026-12-05, a test tab ("Deck Screen Auto"): its own chunk, isolated from Real proof (its prints live in memory only).
+const ScreenAutoTab = lazy(async () => ({ default: (await import('../features/wrapup/screenauto/ScreenAutoTab')).ScreenAutoTab }));
 
-/** The tabs, in order; `/wrapup` opens the deck tab, `/wrapup/prints` the real-prints tab. */
-export const SE_REPORT_TABS = { general: 0, firstDay: 1, deck: 2, prints: 3 } as const;
+/**
+ * The tabs, in order (3.9.9, the owner's names): General report · First day · Tech Wrapup Auto (the lens, first of the three
+ * wrap-ups) · Tech Wrapup App (the deck the app writes) · Tech Wrapup Manual (screens added by hand, optional).
+ * "Tech Wrapup Auto" is shown only to who may work (SEs and partners), so a tab's index depends on the viewer:
+ * `seReportTabIndex` gives it. `/wrapup` opens the App deck, `/wrapup/prints` the Manual tab, `/wrapup/screen-auto` the Auto tab.
+ */
+export const SE_REPORT_TAB_ORDER = ['general', 'firstDay', 'screenAuto', 'deck', 'prints'] as const;
+export type SeReportTab = (typeof SE_REPORT_TAB_ORDER)[number];
 
-export const SeReport = ({ initialTab = SE_REPORT_TABS.general }: { initialTab?: number }) => {
+/** The index of a tab for this viewer; someone sent to the Auto tab without access to it opens the Manual one. */
+export function seReportTabIndex(tab: SeReportTab, canWork: boolean): number {
+  const visible = SE_REPORT_TAB_ORDER.filter((id) => id !== 'screenAuto' || canWork);
+  const wanted = tab === 'screenAuto' && !canWork ? 'prints' : tab;
+  return Math.max(0, visible.indexOf(wanted));
+}
+
+export const SeReport = ({ initialTab = 'general' }: { initialTab?: SeReportTab }) => {
   const { t } = useTranslation();
-  // 3.9.5: the SE profile carries consumption, rates and values — Dynatrace SEs only, never a partner.
-  const { pricesVisible } = useAccess();
+  // 3.9.5: the report's SE profile carries consumption, rates and values — Dynatrace SEs only, never a partner.
+  // 3.9.8 (the owner: the SE profile "deve ser aberto aos parceiros também"): the screen decks' SE profile carries no price
+  // (host names unmasked, screens not approved yet, the tenant in the method), so there a partner may choose it too —
+  // outside executive mode (`commercialVisible`); the report and the Tech Wrapup keep theirs for SEs.
+  const { pricesVisible, commercialVisible, canWork } = useAccess();
   const [choice, setChoice] = useState<DeckProfile>('customer');
   const profile = effectiveProfile(choice, pricesVisible);
+  const screenProfile = effectiveProfile(choice, commercialVisible);
+  const partnerScreensOnly = commercialVisible && !pricesVisible;
 
   return (
     <>
       <div data-print-hide data-wrap-hide>
         <Stack gap="group">
           <SectionIntro titleKey="sereport.eyebrow" questionKey="sereport.subtitle" />
-          <ExportProfileBar profile={profile} onChange={setChoice} seAvailable={pricesVisible} />
+          <ExportProfileBar profile={screenProfile} onChange={setChoice} seAvailable={commercialVisible} screensOnly={partnerScreensOnly} />
         </Stack>
       </div>
 
       <CommercialScope allow={profile === 'se'}>
         <ExportProfileProvider value={profile}>
-          {profile === 'se' && <SeProfileBanner />}
+          {screenProfile === 'se' && <SeProfileBanner screensOnly={partnerScreensOnly} />}
           <div className="pvs-sereport" data-profile={profile}>
-            <Tabs defaultIndex={initialTab}>
+            <Tabs key={initialTab} defaultIndex={seReportTabIndex(initialTab, canWork)}>
               <Tab title={t('sereport.tab.general')}>
                 <ValueReport />
               </Tab>
               <Tab title={t('sereport.tab.firstday')}>
                 <FirstDayContent />
               </Tab>
+              {/* The first of the three wrap-ups. SEs and partners (signed in, or with the master password): it opens tenant
+                  screens through a capture engine. Its SE profile carries no price, so a partner may choose it (3.9.8). */}
+              {canWork && (
+                <Tab title={t('sereport.tab.screenAuto')}>
+                  <ExportProfileProvider value={screenProfile}>
+                    <Suspense fallback={<Text>{t('prt.loading')}</Text>}>
+                      <ScreenAutoTab />
+                    </Suspense>
+                  </ExportProfileProvider>
+                </Tab>
+              )}
               <Tab title={t('sereport.tab.deck')}>
                 <TechWrapup embedded />
               </Tab>
               <Tab title={t('sereport.tab.prints')}>
-                <Suspense fallback={<Text>{t('prt.loading')}</Text>}>
-                  <PrintDeckTab />
-                </Suspense>
+                <ExportProfileProvider value={screenProfile}>
+                  <Suspense fallback={<Text>{t('prt.loading')}</Text>}>
+                    <PrintDeckTab autoAvailable={canWork} />
+                  </Suspense>
+                </ExportProfileProvider>
               </Tab>
             </Tabs>
           </div>

@@ -123,6 +123,9 @@ export const ValueCycleGuide = ({ customerView, target, onTarget }: Props) => {
     [t, lang, formatNumber, customerView], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  // 3.9.8: on paper a step not read yet says so; "Run Pulse" is an instruction for whoever uses the app.
+  const printState = (reading: Row['reading']) => t(reading.state === 'unknown' ? 'cva.state.unknownPrint' : STEP_CHIP[reading.state].key);
+
   const current = guide.stages.find((stage) => stage.state === 'active');
   const nextRows: Row[] = guide.next.map((reading) => ({ id: reading.step.id, reading }));
   const readAt = pulse.state === 'ok' ? pulse.latest.timestamp : null;
@@ -204,7 +207,12 @@ export const ValueCycleGuide = ({ customerView, target, onTarget }: Props) => {
             </Flex>
           )}
         </Flex>
-        {!guide.measured && !customerView && <Text className="pvs-caption">{t('cva.noPulse')}</Text>}
+        {/* 3.9.8: a word to whoever runs the app, not to the reader of the printed document. */}
+        {!guide.measured && !customerView && (
+          <div data-print-hide>
+            <Text className="pvs-caption">{t('cva.noPulse')}</Text>
+          </div>
+        )}
         {readAt !== null && !customerView && <Text className="pvs-caption">{t('cva.readAt', { at: formatDateTime(readAt) })}</Text>}
       </Stack>
     </Panel>
@@ -273,7 +281,21 @@ export const ValueCycleGuide = ({ customerView, target, onTarget }: Props) => {
           <Heading level={3} as="h2">
             {t('cva.guide.next')}
           </Heading>
-          <DataTable data={nextRows} columns={columns} fullWidth defaultLineWrap variant={{ rowSeparation: 'zebraStripes', verticalDividers: false }} />
+          {/* 3.9.8: on paper the steps are a plain list — the platform's table kept its screen height and its last row ran
+              out of the card, across the page's foot. */}
+          <div data-print-hide>
+            <DataTable data={nextRows} columns={columns} fullWidth defaultLineWrap variant={{ rowSeparation: 'zebraStripes', verticalDividers: false }} />
+          </div>
+          <ul className="pvs-print-only pvs-cva-printsteps" data-testid="cva-next-print">
+            {nextRows.map(({ reading }) => (
+              <li key={reading.step.id}>
+                <Text>
+                  {t(reading.step.text)} — {t(`cva.owner.${reading.step.owner}` as StringKey)} · {printState(reading)}
+                  {reading.measured !== null ? ` · ${value(reading)}` : ''}
+                </Text>
+              </li>
+            ))}
+          </ul>
         </Stack>
       </Panel>
 
@@ -329,7 +351,7 @@ export const ValueCycleGuide = ({ customerView, target, onTarget }: Props) => {
                     {stage.steps.map((reading) => (
                       <li key={reading.step.id}>
                         <Text>
-                          {t(reading.step.text)} — {t(`cva.owner.${reading.step.owner}` as StringKey)} · {t(STEP_CHIP[reading.state].key)}
+                          {t(reading.step.text)} — {t(`cva.owner.${reading.step.owner}` as StringKey)} · {printState(reading)}
                           {reading.measured !== null ? ` · ${value(reading)}` : ''}
                         </Text>
                       </li>

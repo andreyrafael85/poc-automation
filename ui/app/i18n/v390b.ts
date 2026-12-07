@@ -105,6 +105,8 @@ export const v390bStrings = {
   'cva.state.pending': { en: 'To do', 'pt-BR': 'A fazer' },
   'cva.state.declared': { en: 'To confirm', 'pt-BR': 'A confirmar' },
   'cva.state.unknown': { en: 'Run Pulse', 'pt-BR': 'Rodar o Pulse' },
+  // 3.9.8: the same state in the printed document, for its reader.
+  'cva.state.unknownPrint': { en: 'Not measured yet', 'pt-BR': 'Ainda a medir' },
   'cva.stage.done': { en: 'Exit criterion met', 'pt-BR': 'Critério de saída atingido' },
   'cva.stage.active': { en: 'In progress', 'pt-BR': 'Em andamento' },
   'cva.stage.ahead': { en: 'Ahead', 'pt-BR': 'À frente' },

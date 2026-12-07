@@ -202,6 +202,7 @@ export const es_branch: Readonly<Record<string, string>> = {
   "cva.state.pending": "Por hacer",
   "cva.state.declared": "Por confirmar",
   "cva.state.unknown": "Ejecutar Pulse",
+  "cva.state.unknownPrint": "Aún por medir",
   "cva.stage.done": "Criterio de salida cumplido",
   "cva.stage.active": "En curso",
   "cva.stage.ahead": "Más adelante",

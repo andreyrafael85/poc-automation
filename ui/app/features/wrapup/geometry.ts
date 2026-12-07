@@ -185,6 +185,15 @@ export function percent(rect: Rect): { left: string; top: string; width: string;
 }
 
 /** Type sizes of the deck, in points. The preview turns a point into 1/960 of the slide width. */
+/**
+ * 3.9.8 (the review before the release; the owner: "todas as mudanças com suas recomendações precisam entrar agora"): the
+ * agenda lists every section. Since 3.9.5 the deck may have twenty sections and the agenda stopped at sixteen, so the last
+ * ones — the business part — were not announced. Up to sixteen items it is drawn as it always was; from seventeen on, in a
+ * smaller size and tighter, so two columns of twelve fit the slide.
+ */
+export const AGENDA_ROOMY = 16;
+export const agendaType = (items: number): { size: number; gap: number } => (items <= AGENDA_ROOMY ? { size: 18, gap: 8 } : { size: 15, gap: 5 });
+
 export const TYPE = {
   coverTitle: 40,
   coverInfo: 22,

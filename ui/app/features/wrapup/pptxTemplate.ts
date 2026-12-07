@@ -12,6 +12,7 @@ import {
   SLIDE_H as CY,
   SLIDE_W as CX,
   TYPE,
+  agendaType,
   executiveLayout,
   kpiValueSize,
   sectionLayout,
@@ -472,11 +473,12 @@ function agendaSlide(slide: AgendaSlide, confidential: string): RenderedSlide {
   const gap = 320000;
   const colW = (CONTENT_W - gap) / 2;
   const colH = CY - CONTENT_TOP - 520000;
+  const type = agendaType(slide.items.length);
   const column = (items: string[], start: number, x: number) =>
     box(
       { x, y: CONTENT_TOP, w: colW, h: colH },
       items
-        .map((line, index) => para(run(`${start + index + 1}.  `, { sz: TYPE.agenda, bold: true, color: DECK.lime }) + run(line, { sz: TYPE.agenda }), { spaceAfter: 8 }))
+        .map((line, index) => para(run(`${start + index + 1}.  `, { sz: type.size, bold: true, color: DECK.lime }) + run(line, { sz: type.size }), { spaceAfter: type.gap }))
         .join(''),
     );
   shapes += column(slide.items.slice(0, half), 0, MARGIN);
@@ -659,15 +661,15 @@ function captureSlide(slide: CaptureSlide, confidential: string): RenderedSlide 
   let shapes = placeholder('title', null, para(run(slide.title, { sz: TYPE.title, bold: true })));
   if (layout.subtitle !== null && slide.subtitle !== null) shapes += box(layout.subtitle, para(run(slide.subtitle, { sz: TYPE.subtitle, color: DECK.subtle })));
   shapes += captureBlock(slide, layout.frame, media);
-  if (layout.beside !== null && slide.under?.kind === 'findings') shapes += storyList(slide.findingsLabel, slide.under.lines, layout.beside, TYPE.small);
+  if (layout.beside !== null && slide.under?.kind === 'findings') shapes += storyList(slide.underLabel, slide.under.lines, layout.beside, TYPE.small);
   else if (layout.under !== null && slide.under !== null) {
-    if (slide.under.kind === 'findings') shapes += storyList(slide.findingsLabel, slide.under.lines, layout.under, TYPE.body);
+    if (slide.under.kind === 'findings') shapes += storyList(slide.underLabel, slide.under.lines, layout.under, TYPE.body);
     else if (slide.under.visual.kind === 'bars') shapes += barChart(slide.under.visual, layout.under);
     else shapes += tableBlock(slide.under.visual, layout.under);
   }
   shapes += kpiCards(slide.kpis, layout.kpis, captureKpiValueSize);
   if (layout.pins !== null) shapes += pinsLegend(slide, layout.pins);
-  if (layout.findings !== null) shapes += storyList(slide.findingsLabel, slide.findings, layout.findings, TYPE.small);
+  if (layout.findings !== null) shapes += storyList(slide.underLabel, slide.findings, layout.findings, TYPE.small);
   storyCards(slide).forEach((card, index) => {
     const rect = layout.cards[index];
     if (rect !== undefined) shapes += storyBand(card.label, card.lines, rect, card.kind === 'value' ? DECK.panel : DECK.slate, card.kind === 'value');

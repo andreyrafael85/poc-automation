@@ -84,8 +84,8 @@ export const v367Strings = {
   'builder.launchpad.openNotebook': { en: 'Open the notebook', 'pt-BR': 'Abrir o notebook' },
   'builder.launchpad.openPage': { en: 'Open the page', 'pt-BR': 'Abrir a página' },
   'builder.footer': {
-    en: 'Created by PoC Automation 3.0, only by the SE’s click; the queries are the app’s own, validated before use.',
-    'pt-BR': 'Criado pelo PoC Automation 3.0, só pelo clique do SE; as consultas são as do próprio app, validadas antes do uso.',
+    en: 'Created by PoC Automation 3.0, only by the click of the SE or the partner; the queries are the app’s own, validated before use.',
+    'pt-BR': 'Criado pelo PoC Automation 3.0, só pelo clique do SE ou do parceiro; as consultas são as do próprio app, validadas antes do uso.',
   },
   'builder.doc.name': { en: 'Name on the environment', 'pt-BR': 'Nome no ambiente' },
   'builder.doc.shared': {

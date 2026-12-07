@@ -55,6 +55,14 @@ export type LayoutKey =
   | 'smartscape.services'
   | 'vulns.list'
   | 'infraops.host'
+  // Deck Screen Auto (2026-12-05): the two screens the platform changed since the layouts above were measured, read with
+  // layouts of their own by that test tab only — Real proof's planner never picks them.
+  | 'logs.query'
+  | 'logs.patterns'
+  | 'tracing.transactions'
+  | 'built.dashboard'
+  | 'built.slos'
+  | 'built.workflows'
   | 'free';
 
 /**
@@ -84,6 +92,8 @@ export interface AnchorSpec {
   key: string;
   /** Visible texts, English platform UI; the first one found wins. */
   match: readonly string[];
+  /** Deck Screen Auto (lens 0.2.2): where the layout expects the label, fractions of the crop; the lens keeps hits there first. */
+  zone?: { x0: number; y0: number; x1: number; y1: number };
 }
 
 /** Snapshot of the incident a print belongs to; copied into the PrintRecord so evidence survives rca.top's 15 d. */
@@ -785,6 +795,14 @@ export interface AnalysisContent {
   reco: string[];
   /** Rules this analysis cites, strongest first. */
   anomalies: AnomalyRuleId[];
+  /** 3.9.8: the technical sheet (`analysis/techSheet.ts`), ≤ 5 "label: value" lines read from the evidence pack; absent before 3.9.8. */
+  sheet?: SheetRow[];
+}
+
+/** One line of an analysis slide's technical sheet: a translated label and a value read from the evidence pack (never estimated). */
+export interface SheetRow {
+  label: string;
+  value: string;
 }
 
 /** The five stages of the incident story (`prt.story.stage.*`). "onset" is the anomaly's `event.start`, never a detection time (D8). */

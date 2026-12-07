@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -6,6 +6,9 @@ import { MASTER_PASSWORD_ITERATIONS, MASTER_VERIFIER, derive, verifyPassword } f
 
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
+/** Every file under a repository folder, as repository paths. */
+const listFiles = (dir: string): string[] =>
+  readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]));
 
 describe('3.9.5 — the partners\u2019 master password, encapsulated in the app (the owner, 2026-12-04)', () => {
   it('commits a real verifier — never the placeholder — so a standard deploy from GitHub carries the master password', async () => {
@@ -56,7 +59,20 @@ describe('3.9.5 — money for SEs only (the owner, 2026-12-04)', () => {
 
   it('offers the SE export profile (consumption, rates and values) to an SE only', () => {
     const report = read('ui/app/pages/SeReport.tsx');
-    expect(report).toContain('effectiveProfile(choice, pricesVisible)');
-    expect(report).toContain('seAvailable={pricesVisible}');
+    // The report's profile — the one that opens commercial data below it — still resolves only for an SE.
+    expect(report).toContain('const profile = effectiveProfile(choice, pricesVisible)');
+    expect(report).toContain('<CommercialScope allow={profile === \'se\'}>');
+    // 3.9.8: a partner may choose SE only for the two screen decks, whose SE profile carries no price.
+    expect(report).toContain('const screenProfile = effectiveProfile(choice, commercialVisible)');
+    expect(report.match(/<ExportProfileProvider value=\{screenProfile\}>/g)).toHaveLength(2);
+  });
+
+  it('keeps every price out of the screen decks, whose SE profile partners may choose (3.9.8)', () => {
+    for (const dir of ['ui/app/features/wrapup/prints', 'ui/app/features/wrapup/screenauto']) {
+      for (const file of listFiles(dir)) {
+        if (!/\.(ts|tsx)$/.test(file) || file.includes('.generated.')) continue;
+        expect(read(file), file).not.toMatch(/formatMoney|localValue|PUBLIC_QUERY_USD|rateCard/);
+      }
+    }
   });
 });

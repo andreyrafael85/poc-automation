@@ -1,0 +1,406 @@
+/* PoC Automation Lens 0.2.3 — the look of the PoC Automation app (Strato dark surfaces, the turquoise edge, the primary
+   button), so the lens reads as part of the app. Local only: no web font, no remote file (the system font stack). */
+:root {
+  color-scheme: dark;
+  --s0: #101017;
+  --s1: #191922;
+  --s2: #22222d;
+  --ln: #33333f;
+  --tx: #e9e9f0;
+  --tm: #a3a3b4;
+  --edge: #00a1b2;
+  --pri: #1c6fe8;
+  --pri-hover: #3a83ee;
+  --ok-bg: #12382a;
+  --ok-tx: #6ee0a8;
+  --warn-bg: #3d2e10;
+  --warn-tx: #f4c561;
+  --err-bg: #3d1720;
+  --err-tx: #ff8a9b;
+  --focus: #7fb3ff;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --s0: #f4f5f8;
+    --s1: #ffffff;
+    --s2: #eef0f5;
+    --ln: #d7dae3;
+    --tx: #15151c;
+    --tm: #5b5f6e;
+    --edge: #008593;
+    --pri: #1863d3;
+    --pri-hover: #1456b8;
+    --ok-bg: #e2f5ec;
+    --ok-tx: #16673f;
+    --warn-bg: #fdf1d8;
+    --warn-tx: #7a5200;
+    --err-bg: #fde6ea;
+    --err-tx: #a0122c;
+    --focus: #1863d3;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--s0);
+  color: var(--tx);
+  font: 15px/1.55 'DT Flow', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif;
+}
+/* The app's header: its mark, its name, what this page is. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: var(--s1);
+  border-bottom: 1px solid var(--ln);
+}
+.bar img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.bar .name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.bar .name b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.bar .name span {
+  font-size: 13px;
+  color: var(--tm);
+}
+.bar .sp {
+  flex: 1;
+}
+/* The language menu (0.2.3), on the bar beside the version: the app's three languages, each in its own name. */
+select.lang {
+  min-height: 28px;
+  max-width: none;
+  padding: 2px 28px 2px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ln);
+  background: var(--s2);
+  font-size: 13px;
+  cursor: pointer;
+}
+select.lang:hover {
+  border-color: var(--edge);
+}
+/* Hidden for an instant while the page takes its language (i18n.js adds the class and always removes it). */
+html.i18n-pending body {
+  visibility: hidden;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: var(--s2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.chip.ok {
+  background: var(--ok-bg);
+  border-color: transparent;
+  color: var(--ok-tx);
+}
+.chip.warn {
+  background: var(--warn-bg);
+  border-color: transparent;
+  color: var(--warn-tx);
+}
+.chip.err {
+  background: var(--err-bg);
+  border-color: transparent;
+  color: var(--err-tx);
+}
+main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px 20px 32px;
+  display: grid;
+  gap: 16px;
+}
+.card {
+  background: var(--s1);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.hero {
+  box-shadow: inset 3px 0 0 var(--edge);
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+h2 .n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  color: var(--edge);
+  font-size: 13px;
+}
+.card.done h2 .n {
+  background: var(--edge);
+  color: var(--s1);
+}
+p {
+  margin: 0 0 10px;
+  max-width: 78ch;
+}
+.muted,
+.hint {
+  color: var(--tm);
+}
+.hint {
+  font-size: 13px;
+  margin-top: 10px;
+}
+/* How it goes, in three steps (the didactic part). */
+.steps {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.steps li {
+  background: var(--s2);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.steps b {
+  display: block;
+  font-weight: 600;
+}
+.steps span {
+  font-size: 13px;
+  color: var(--tm);
+}
+/* The plan file: a drop zone that is a label around the input. */
+.drop {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px dashed var(--ln);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: var(--s2);
+  cursor: pointer;
+}
+.drop:hover {
+  border-color: var(--edge);
+}
+.drop input {
+  font: inherit;
+  color: var(--tm);
+}
+.drop .t {
+  font-weight: 600;
+}
+.drop .s {
+  font-size: 13px;
+  color: var(--tm);
+}
+.plan-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+button {
+  font: inherit;
+  font-weight: 500;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--ln);
+  background: var(--s2);
+  color: var(--tx);
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--edge);
+}
+button.pri {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: #fff;
+}
+button.pri:hover:not(:disabled) {
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
+}
+button.danger {
+  color: var(--err-tx);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible,
+select:focus-visible,
+.drop:focus-within,
+summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tm);
+}
+select {
+  font: inherit;
+  min-height: 34px;
+  max-width: min(420px, 70vw);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ln);
+  background: var(--s0);
+  color: var(--tx);
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ln);
+  vertical-align: middle;
+}
+th {
+  font-weight: 600;
+  color: var(--tm);
+  font-size: 13px;
+}
+td.num {
+  color: var(--tm);
+  width: 36px;
+}
+/* The capture's log, as a console the SE opens only when something needs a look. */
+details.console {
+  margin-top: 14px;
+}
+details.console summary {
+  cursor: pointer;
+  color: var(--tm);
+  font-size: 13px;
+}
+pre {
+  margin: 8px 0 0;
+  background: var(--s0);
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  padding: 12px;
+  white-space: pre-wrap;
+  font: 12.5px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  max-height: 320px;
+  overflow: auto;
+}
+/* The consent window: what is asked, by whom, and the three answers. */
+.ask dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 12px 0 16px;
+}
+.ask dt {
+  color: var(--tm);
+}
+.ask dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  font-size: 13px;
+  color: var(--tm);
+  padding: 4px 2px 0;
+}
+footer .sp {
+  flex: 1;
+}
+footer .dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+footer .dt img {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 640px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .bar {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+  main {
+    padding: 14px;
+  }
+}
+.drop input::file-selector-button {
+  font: inherit;
+  font-weight: 500;
+  margin-right: 10px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--ln);
+  background: var(--s1);
+  color: var(--tx);
+  cursor: pointer;
+}
+.drop input::file-selector-button:hover {
+  border-color: var(--edge);
+}

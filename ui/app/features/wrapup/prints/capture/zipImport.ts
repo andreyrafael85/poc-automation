@@ -267,7 +267,9 @@ function companionRecord(manifest: CaptureManifest, shot: ManifestShot, master: 
     masks: [],
     maskSuggestions: suggestionsInPrint(shot.maskSuggestions ?? [], master.placement),
     focus,
-    lupaOn: focus !== null,
+    // 3.9.8 (the owner: "onde tem 'Detalhe ampliado' podemos trocar o mini screenshot por 'Why it matters'… a maioria saiu
+    // com recorte errado"): the zoom starts off; its region stays for the SE, who may turn it on in the editor.
+    lupaOn: false,
     approval: null,
     warnings,
     matchedBy,

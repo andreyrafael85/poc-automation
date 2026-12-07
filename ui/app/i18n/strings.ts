@@ -131,6 +131,9 @@ import { v395bStrings } from './v395b';
 import { v395cStrings } from './v395c';
 import { v395dStrings } from './v395d';
 import { v396Strings } from './v396';
+import { v399Strings } from './v399';
+import { screenAutoStrings } from './screenAuto';
+import { impactStrings } from './impact';
 
 export { LOCALES, LOCALE_LABELS, LOCALE_TAG, type Locale, type Entry } from './locales';
 
@@ -955,6 +958,9 @@ const dictionary = {
   ...v395cStrings,
   ...v395dStrings,
   ...v396Strings,
+  ...v399Strings,
+  ...screenAutoStrings,
+  ...impactStrings,
 } as const satisfies Record<string, Entry>;
 
 export type StringKey = keyof typeof dictionary;
@@ -999,7 +1005,8 @@ export function translate(
       return String(value).trim() === '1' ? one : other;
     });
     for (const [name, value] of Object.entries(params)) {
-      text = text.replaceAll(`{${name}}`, String(value));
+      // A function, so a value holding `$&` or `$$` (a customer's name can) is written as it is.
+      text = text.replaceAll(`{${name}}`, () => String(value));
     }
   }
   return text;

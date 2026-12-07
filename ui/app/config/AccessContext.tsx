@@ -57,6 +57,14 @@ export interface AccessValue {
   canWork: boolean;
   /** Only a Dynatrace SE manages the partner password and the roster. */
   canManageAccess: boolean;
+  /**
+   * 3.9.8 (the owner, 2026-12-06: "isso precisa estar acessível ao SE @dynatrace.com e ao parceiro com a senha mestra ou via
+   * convite com a senha cadastrada pelo SE"): may create, update and remove what the PoC builds on the environment — the PoC
+   * Builder's kits, the workflows it hands to Workflows, the service user of the detectors, the clean-up. The SE and the
+   * partner let in; until 3.9.7 only the SE, which left a partner alone on their own tenant with nothing to create. What the
+   * person can really write is still decided by their own permissions on the environment.
+   */
+  canBuild: boolean;
   /** A customer who chose "continue in read-only mode". */
   restrictedView: boolean;
   enterRestrictedView: () => void;
@@ -111,6 +119,7 @@ const CLOSED: AccessValue = {
   identity: { id: '', name: '', email: '', known: false },
   canWork: false,
   canManageAccess: false,
+  canBuild: false,
   restrictedView: false,
   enterRestrictedView: () => undefined,
   leaveRestrictedView: () => undefined,
@@ -373,8 +382,10 @@ export const AccessProvider = ({
       // `createVerifier` raises the version itself, so this is the one in force (0 when a PoC has
       // none yet, which makes the SE's first password version 1).
       const verifier = await createVerifier(password.trim(), currentVerifier(current, builtInVerifier)?.version ?? 0, identity.email || null);
-      // The new version leaves every partner already let in under the old password outside.
-      const next = await save((c) => ({ ...c, password: verifier, partners: {} }));
+      // The new version leaves every partner already let in under the old password outside. A partner let in by the master
+      // password stays (3.7.7: "is not dropped when the SE changes the PoC's own password" — until 3.9.7 the list was emptied
+      // whole, so they had to type the master password again in a new tab); the SE can still remove them one by one.
+      const next = await save((c) => ({ ...c, password: verifier, partners: Object.fromEntries(Object.entries(c.partners).filter(([, entry]) => entry.passwordVersion === MASTER_PASSWORD_VERSION)) }));
       return next === null ? 'unavailable' : 'ok';
     },
     [store, load, save, identity.email, builtInVerifier],
@@ -403,6 +414,7 @@ export const AccessProvider = ({
       identity,
       canWork,
       canManageAccess: level === 'se',
+      canBuild: canWork,
       restrictedView,
       enterRestrictedView: () => setRestrictedView(true),
       leaveRestrictedView: () => setRestrictedView(false),
@@ -457,7 +469,7 @@ export function useAccess(): AccessValue {
  * It grants exactly what an SE has, and nothing a provider could not grant.
  */
 export const OpenAccess = ({ children }: { children: React.ReactNode }) => {
-  const value = useMemo<AccessValue>(() => ({ ...CLOSED, level: 'se', canWork: true, canManageAccess: true, commercialVisible: true, pricesVisible: true }), []);
+  const value = useMemo<AccessValue>(() => ({ ...CLOSED, level: 'se', canWork: true, canManageAccess: true, canBuild: true, commercialVisible: true, pricesVisible: true }), []);
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 };
 

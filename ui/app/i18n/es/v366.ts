@@ -34,6 +34,6 @@ export const es_v366: Readonly<Record<string, string>> = {
   "builder.ledger.dashboard": "Dashboard \"{name}\"",
   "builder.ledger.shared": "Todos los usuarios pueden abrirlo",
   "builder.ledger.private": "Privado de quien lo creó",
-  "builder.ledger.next": "Todo lo de aquí se creó con el clic del SE; al final de la PoC, la limpieza de abajo elimina lo que debe salir del entorno.",
+  "builder.ledger.next": "Todo lo de aquí se creó con el clic del SE o del socio; al final de la PoC, la limpieza de abajo elimina lo que debe salir del entorno.",
   "help.whatsNew.i108": "3.6.6 — El PoC Builder. Configuración pasó al final del menú, en una etapa propia, \"Configuración y construcción\", junto a una página nueva: el PoC Builder, donde el SE crea en el entorno lo que la PoC necesita. Los cuatro dashboards salieron de la larga pestaña de Configuración a tarjetas compactas allí, cada una abre sus detalles solo cuando se pide, y ahora llevan el logo del cliente en la esquina superior izquierda. Un registro lista todo lo que la PoC creó, con su enlace.",
 };

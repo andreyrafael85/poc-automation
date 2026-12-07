@@ -111,12 +111,12 @@ describe('the register and the clean-up (3.8.3)', () => {
     expect(read('features/builder/PocAutomationKits.tsx')).toContain("item.type === 'guardian') return deleteSettingsObject(item.ref.id)");
   });
 
-  it('is a tab of the PoC Builder, for the SE', () => {
+  it('is a tab of the PoC Builder, for whoever may build (the SE and, since 3.9.8, the partner)', () => {
     const page = read('pages/PocBuilder.tsx');
     // 3.8.5 (v7): the Guardian kit is a card of "Measure and assure".
     expect(page).toContain("feature: 'guardian', title: t('v7.kit.guardians.title')");
     expect(page).toContain('<GuardianKit />');
-    expect(read('features/builder/GuardianKit.tsx')).toContain('access.canManageAccess');
+    expect(read('features/builder/GuardianKit.tsx')).toContain('access.canBuild');
   });
 });
 
@@ -311,9 +311,9 @@ describe('from the owner’s validation of 3.8.3 (3.8.4)', () => {
 
 describe('What’s new (3.8.3)', () => {
   it('keeps 3.8.3 second, under 3.8.4, and ten in all', () => {
-    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i126', published: '2026-11-28' }); // 3.8.5 opens it now
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i126')).toBe(false); // 3.9.8: left the ten
     expect(entryFor('help.whatsNew.i126').en.startsWith('3.8.4 — ')).toBe(true);
-    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i125', published: '2026-11-27' });
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i125')).toBe(false); // 3.9.7: left the ten
     expect(WHATS_NEW).toHaveLength(10);
     expect(entryFor('help.whatsNew.i125').en.startsWith('3.8.3 — ')).toBe(true);
     expect(entryFor('help.whatsNew.i125')['pt-BR'].startsWith('3.8.3 — ')).toBe(true);

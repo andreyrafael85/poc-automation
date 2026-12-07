@@ -142,7 +142,7 @@ describe('Settings (v9)', () => {
 
 describe('What’s new', () => {
   it('keeps 3.8.7 second, under 3.8.8, and ten in all', () => {
-    expect(WHATS_NEW[5]).toEqual({ key: 'help.whatsNew.i129', published: '2026-11-29' }); // 3.8.8 opens it now
+    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i129', published: '2026-11-29' }); // 3.8.8 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     expect(translate('help.whatsNew.i129', 'pt-BR')).toMatch(/^3\.8\.7 — /);
     expect(textFor('help.whatsNew.i129', 'es')).toMatch(/^3\.8\.7 — /);

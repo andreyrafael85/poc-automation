@@ -68,7 +68,13 @@ export interface SeriesRun {
   to: number;
   minutes: number;
   fromIso: string;
+  /** The start of the run's last minute (the chart's bin). */
   toIso: string;
+  /**
+   * 3.9.8: when the run's last minute ends — what a sentence says ("from 23:10 to 23:11, for 1 min"). With the last
+   * minute's start a one-minute run read "from 23:10 to 23:10".
+   */
+  endIso: string;
 }
 
 /** Consecutive bins where `flag` holds; the longest (the first on a tie). */
@@ -84,7 +90,7 @@ export function longestRun(series: MinuteSeries, flag: (index: number) => boolea
     }
   }
   if (best === null) return null;
-  return { ...best, minutes: best.to - best.from + 1, fromIso: isoAt(series, best.from), toIso: isoAt(series, best.to) };
+  return { ...best, minutes: best.to - best.from + 1, fromIso: isoAt(series, best.from), toIso: isoAt(series, best.to), endIso: isoAt(series, best.to + 1) };
 }
 
 /** `MIN_REQ`: a per-minute ratio counts a minute only with at least this many requests. */

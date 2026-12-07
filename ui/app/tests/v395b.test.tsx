@@ -169,10 +169,11 @@ describe('a kit in a window over its feature’s page (3.9.5)', () => {
 describe('the SRE Agent kit (3.9.5)', () => {
   it('sits on Workflows, beside the triage, and is counted there', () => {
     mount();
-    expect(screen.getByTestId('builder-feature-workflows').textContent).toContain('5');
+    // 3.9.8: six kits on Workflows (the daily problem-impact report joined them); 3.9.9: seven, with the first day.
+    expect(screen.getByTestId('builder-feature-workflows').textContent).toContain('7');
     fireEvent.click(screen.getByTestId('builder-feature-workflows'));
     const kits = [...screen.getByTestId('builder-page-workflows').querySelectorAll('[data-testid^="builder-kit-"]')].map((kit) => kit.getAttribute('data-testid'));
-    expect(kits).toEqual(['builder-kit-triage', 'builder-kit-sre', 'builder-kit-weekly', 'builder-kit-capacity', 'builder-kit-tokens']);
+    expect(kits).toEqual(['builder-kit-triage', 'builder-kit-sre', 'builder-kit-impact', 'builder-kit-firstday', 'builder-kit-weekly', 'builder-kit-capacity', 'builder-kit-tokens']);
     expect(screen.getByTestId('builder-kit-sre').textContent).toContain('SRE Agent');
   });
 

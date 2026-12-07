@@ -268,8 +268,9 @@ describe('the executive page', () => {
   it('has no one-pager tab any more: the executive page is the slide after the agenda in the deck (3.2.6)', () => {
     mount(<SeReport />);
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent ?? '');
-    expect(tabs).toHaveLength(4);
-    expect(tabs[3]).toBe('Real proof');
+    // 3.9.9 (the owner's names): the three wrap-ups after the report and the first day — Auto (the lens) first.
+    expect(tabs).toHaveLength(5);
+    expect(tabs.slice(2)).toEqual(['Tech Wrapup Auto', 'Tech Wrapup App', 'Tech Wrapup Manual']);
     expect(tabs.some((tab) => /one-pager|1 página/i.test(tab))).toBe(false);
   });
 });
@@ -302,6 +303,7 @@ describe('the deck preview', () => {
       assist: [],
       subtitle: null,
       findingsLabel: 'Key findings',
+      underLabel: 'Key findings',
       findings: [],
       under: null,
       stripFindings: [],

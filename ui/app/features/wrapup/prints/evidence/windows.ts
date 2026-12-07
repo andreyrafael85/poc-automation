@@ -35,6 +35,9 @@ export const LOGS_REQUEST_MAX_MS = 2 * HOUR_MS;
  * the request list, Logs and Smartscape on 2 hours. Logs, vulnerabilities and Smartscape carry
  * their window in the address (`url`); the others keep the user's persisted timeframe.
  */
+/** The Logs screens, whose window is capped (the filter link of Real proof, and the query the Logs intent opens). */
+export const LOGS_LAYOUTS: ReadonlySet<LayoutKey> = new Set<LayoutKey>(['logs.filter', 'logs.query', 'logs.patterns']);
+
 export const SCREEN_FALLBACK: Readonly<Record<LayoutKey, { minutes: number; source: 'layout-default' | 'url' }>> = {
   'problems.detail': { minutes: 120, source: 'layout-default' },
   'services.details': { minutes: 30, source: 'layout-default' },
@@ -45,6 +48,12 @@ export const SCREEN_FALLBACK: Readonly<Record<LayoutKey, { minutes: number; sour
   'smartscape.services': { minutes: 120, source: 'url' },
   'vulns.list': { minutes: 30, source: 'url' },
   'infraops.host': { minutes: 120, source: 'layout-default' },
+  'logs.query': { minutes: 120, source: 'url' },
+  'logs.patterns': { minutes: 120, source: 'url' },
+  'tracing.transactions': { minutes: 30, source: 'layout-default' },
+  'built.dashboard': { minutes: 120, source: 'layout-default' },
+  'built.slos': { minutes: 120, source: 'layout-default' },
+  'built.workflows': { minutes: 120, source: 'layout-default' },
   free: { minutes: 120, source: 'layout-default' },
 };
 
@@ -124,7 +133,7 @@ export function screenWindow(
   const fallback = SCREEN_FALLBACK[record?.layout ?? layout];
   const read = parseScreenTimeframe(record?.screenTimeframeLabel);
   let minutes = read ?? fallback.minutes;
-  if ((record?.layout ?? layout) === 'logs.filter') minutes = Math.min(minutes, LOGS_WINDOW_MAX_MS / MINUTE_MS);
+  if (LOGS_LAYOUTS.has(record?.layout ?? layout)) minutes = Math.min(minutes, LOGS_WINDOW_MAX_MS / MINUTE_MS);
   const captured = instantMs(record?.capturedAtIso);
   const end = Number.isFinite(captured) ? Math.min(captured, now) : now;
   return windowOf('screen', end - minutes * MINUTE_MS, end, read === null ? fallback.source : 'screen-label');

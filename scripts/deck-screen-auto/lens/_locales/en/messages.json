@@ -1,0 +1,5 @@
+{
+  "extName": { "message": "PoC Automation · Lens", "description": "The extension's name in the browser's extensions page." },
+  "extDescription": { "message": "Captures in this browser the Dynatrace screens planned for a PoC, for the Deck Screen Auto of PoC Automation 3.0.", "description": "The extension's description." },
+  "actionTitle": { "message": "PoC Automation · Lens", "description": "The toolbar button's tooltip." }
+}

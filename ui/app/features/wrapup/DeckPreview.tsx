@@ -11,6 +11,7 @@ import {
   SLIDE_W,
   TEMPLATE_CHROME,
   TYPE,
+  agendaType,
   captureImageRect,
   executiveLayout,
   kpiValueSize,
@@ -288,12 +289,12 @@ const CaptureView = ({ slide }: { slide: CaptureSlide }) => {
           {pin.n}
         </At>
       ))}
-      {layout.beside !== null && slide.under?.kind === 'findings' && <StoryList rect={layout.beside} title={slide.findingsLabel} lines={slide.under.lines} size={TYPE.small} />}
+      {layout.beside !== null && slide.under?.kind === 'findings' && <StoryList rect={layout.beside} title={slide.underLabel} lines={slide.under.lines} size={TYPE.small} />}
       {layout.beside === null &&
         layout.under !== null &&
         slide.under !== null &&
         (slide.under.kind === 'findings' ? (
-          <StoryList rect={layout.under} title={slide.findingsLabel} lines={slide.under.lines} size={TYPE.body} />
+          <StoryList rect={layout.under} title={slide.underLabel} lines={slide.under.lines} size={TYPE.body} />
         ) : slide.under.visual.kind === 'bars' ? (
           <BarChart visual={slide.under.visual} rect={layout.under} />
         ) : (
@@ -318,7 +319,7 @@ const CaptureView = ({ slide }: { slide: CaptureSlide }) => {
           </At>
         </>
       )}
-      {layout.findings !== null && slide.findings.length > 0 && <StoryList rect={layout.findings} title={slide.findingsLabel} lines={slide.findings} size={TYPE.small} />}
+      {layout.findings !== null && slide.findings.length > 0 && <StoryList rect={layout.findings} title={slide.underLabel} lines={slide.findings} size={TYPE.small} />}
       {storyCards(slide).map((card, index) => {
         const rect = layout.cards[index];
         return rect === undefined ? null : <Band key={card.kind} rect={rect} label={card.label} lines={card.lines} fill={card.kind === 'value' ? DECK.panel : DECK.slate} accent={card.kind === 'value'} />;
@@ -492,9 +493,10 @@ const Agenda = ({ slide }: { slide: AgendaSlide }) => {
   const gap = 320000;
   const colW = (CONTENT_W - gap) / 2;
   const colH = SLIDE_H - CONTENT_TOP - 520000;
+  const type = agendaType(slide.items.length);
   const column = (items: string[], start: number, x: number) => (
-    <At rect={{ x, y: CONTENT_TOP, w: colW, h: colH }} style={text(TYPE.agenda)}>
-      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: pt(8) }}>
+    <At rect={{ x, y: CONTENT_TOP, w: colW, h: colH }} style={text(type.size)}>
+      <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: pt(type.gap) }}>
         {items.map((item, index) => (
           <li key={index}>
             <strong style={{ color: hex(DECK.lime) }}>{start + index + 1}.</strong> {item}

@@ -65,7 +65,8 @@ export function usePrintDeckIdentity(): PrintDeckIdentity {
       customerGeneratedAtLabel,
       coverTitle: printDeckCoverTitle(t, customer),
       seLabel: t('twt.roleSe'),
-      watermark: t('profile.watermark'),
+      // 3.9.8: the screen decks' SE profile is for the SE and partners (no price in it), and says so on every page.
+      watermark: t('profile.watermark.screens'),
       dtLogo: DYNATRACE_LOGO_WHITE,
       customer,
       seName,

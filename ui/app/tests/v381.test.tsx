@@ -40,11 +40,11 @@ describe('the service user (3.8.1)', () => {
 
   it('is a step of the preparation for the SE (8 steps, 6 asked), set in Settings → PoC plan', () => {
     const saved = { customerName: 'Acme', customerLogoDataUrl: null, pocDescription: '', scopeDescription: '', startDate: null, endDate: null, criteria: 0, dashboards: 0, ratePerHour: null };
-    const se = readinessSteps({ ...saved, serviceUser: ACTOR }, { canManageAccess: true, commercialVisible: true });
+    const se = readinessSteps({ ...saved, serviceUser: ACTOR }, { canBuild: true, commercialVisible: true });
     expect(se).toHaveLength(8);
     expect(se.find((step) => step.key === 'serviceUser')).toEqual({ key: 'serviceUser', done: true, path: '/settings?tab=automation&field=service-user-field' }); // 3.8.5: the rail's Automation step
     expect(requiredSteps(8)).toBe(6);
-    expect(readinessSteps(saved, { canManageAccess: false, commercialVisible: false }).some((step) => step.key === 'serviceUser')).toBe(false);
+    expect(readinessSteps(saved, { canBuild: false, commercialVisible: false }).some((step) => step.key === 'serviceUser')).toBe(false);
     const settings = read('pages/Settings.tsx');
     expect(settings).toContain('<ServiceUserPicker');
     // Apply never overwrites what the service-user panel saved.

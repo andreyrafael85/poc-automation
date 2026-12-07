@@ -34,7 +34,7 @@ export const es_v32: Readonly<Record<string, string>> = {
   "gate.checking": "Verificando…",
   "gate.wrong": "Contraseña incorrecta. Quedan {n} {n|intento|intentos}.",
   "gate.locked": "Demasiados intentos. Vuelva a intentarlo en {s} s.",
-  "gate.unavailable": "No fue posible verificar la contraseña en este momento (el entorno no respondió). Vuelva a intentarlo en unos instantes.",
+  "gate.unavailable": "No fue posible verificar la contraseña en este momento (el entorno no respondió). Vuelva a intentarlo en unos instantes. Si continúa, a su usuario puede faltarle el permiso de leer el estado guardado de la app en este entorno (state:app-states:read): pídalo al administrador del entorno.",
   "gate.success": "Acceso concedido",
   "gate.vault.aria": "Progreso de la contraseña: {n} de 8 segmentos encendidos",
   "gate.restricted.btn": "Ver la vista ejecutiva (solo lectura)",

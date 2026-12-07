@@ -37,16 +37,18 @@ export interface PrintDeckPanelProps {
   onIncludeAppendix?: (on: boolean) => void;
   /** 3.5.7: how many screens are still being read; the download waits for them. */
   readingScreens?: number;
+  /** 3.9.8: the word in the file name — "Prints" (Real proof, the default) or "Screens" (Deck Screen Auto). */
+  fileKind?: 'Prints' | 'Screens';
 }
 
-export const PrintDeckPanel = ({ model, identity, profile, includeAppendix = false, onIncludeAppendix, readingScreens = 0 }: PrintDeckPanelProps) => {
+export const PrintDeckPanel = ({ model, identity, profile, includeAppendix = false, onIncludeAppendix, readingScreens = 0, fileKind = 'Prints' }: PrintDeckPanelProps) => {
   const { t, locale } = useTranslation();
   const art = useTemplateArt();
   const { state, download } = useDeckDownload();
   const busy = state.phase === 'busy';
 
   const onDownload = () => {
-    void download(model.spec, { dtLogo: identity.dtLogo, seName: identity.seName }, printDeckFileName(identity.customer, profile, new Date(), locale));
+    void download(model.spec, { dtLogo: identity.dtLogo, seName: identity.seName }, printDeckFileName(identity.customer, profile, new Date(), locale, fileKind));
   };
 
   return (

@@ -47,7 +47,7 @@ export const GuardianKit = () => {
   const { t, formatNumber } = useTranslation();
   const { parameters, pocPlan, setPocPlan } = useStudio();
   const access = useAccess();
-  const canCreate = access.canManageAccess;
+  const canCreate = access.canBuild;
   const customer = parameters.customerName.trim() === '' ? 'PoC' : parameters.customerName.trim();
   const ranking = useCatalogQuery('svc.ranking', useQueryScope());
   const services = (ranking.outcome === 'ok' ? ranking.records : [])

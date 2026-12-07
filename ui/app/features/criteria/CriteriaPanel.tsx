@@ -64,7 +64,10 @@ const StatusIcon = ({ status }: { status: CriterionStatus }) => {
 export function useCriterionFormat(): (value: number, unit: CriterionUnit) => string {
   const { formatNumber, formatDecimal } = useTranslation();
   return (value, unit) =>
-    unit === 'percent' ? `${formatDecimal(value, value >= 10 ? 0 : 1)}%` : unit === 'hours' ? `${formatDecimal(value, value >= 10 ? 0 : 1)} h` : formatNumber(Math.round(value));
+    // 3.9.8: a percentage is cut at its first decimal, never rounded up (3.9.1's rule) — the same share read "88%" here and
+    // "87%" on its dial. A whole number shows no decimal; a target such as 99.5 % keeps its half, so a measured 99.7 % never
+    // reads below the target it met.
+    unit === 'percent' ? `${formatDecimal(truncPct(value * 10) / 10, Number.isInteger(truncPct(value * 10) / 10) ? 0 : 1)}%` : unit === 'hours' ? `${formatDecimal(value, value >= 10 ? 0 : 1)} h` : formatNumber(Math.round(value));
 }
 
 /**

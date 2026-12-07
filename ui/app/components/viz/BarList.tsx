@@ -5,7 +5,7 @@ import { Text } from '@dynatrace/strato-components/typography';
 import { useTranslation } from '../../i18n/useTranslation';
 import { localizeSentinel } from '../../utils/sentinels';
 import { accentFor, type ChartRole } from '../../design/palette';
-import { StratoMeter } from '../../engine/strato';
+import { StratoMeter, useStratoMode } from '../../engine/strato';
 import type { SpectrumFamily } from '../spectrum/family';
 
 export interface BarListItem {
@@ -58,6 +58,9 @@ export const BarList = ({ items, ariaLabel, role = 'magnitude', ranked = true }:
   const { t } = useTranslation();
   const max = items.reduce((highest, item) => Math.max(highest, item.value), 0) || 1;
   const fill = accentFor(role);
+  // 3.9.8 (the review before the release): in a printed document the platform's meter drew every bar at full length and past
+  // its row (the SE Report, since the bars moved to it); there the bar is the app's own, sized by the same share.
+  const printed = useStratoMode() === 'print';
 
   return (
     <ul className="pvs-bars" aria-label={ariaLabel} data-spectrum={ROLE_FAMILY[role]}>
@@ -88,9 +91,15 @@ export const BarList = ({ items, ariaLabel, role = 'magnitude', ranked = true }:
               {/* 3.5.1 (Strato native, wave 3): the bar is the platform's MeterBarChart on the list's own scale; the
                   name, the value and the rank stay the app's text (read by assistive technology, the prints and the
                   Tech Wrapup's pins). */}
-              <div className="pvs-bars__track pvs-bars__track--strato" aria-hidden="true" data-pct={pct.toFixed(1)}>
-                <StratoMeter value={Math.max(item.value, 0)} max={max} name={label} color={fill} />
-              </div>
+              {printed ? (
+                <div className="pvs-bars__track" aria-hidden="true" data-pct={pct.toFixed(1)}>
+                  <span className="pvs-bars__fill pvs-bars__fill--print" style={{ width: `${pct.toFixed(1)}%`, background: fill }} />
+                </div>
+              ) : (
+                <div className="pvs-bars__track pvs-bars__track--strato" aria-hidden="true" data-pct={pct.toFixed(1)}>
+                  <StratoMeter value={Math.max(item.value, 0)} max={max} name={label} color={fill} />
+                </div>
+              )}
             </div>
           </li>
         );

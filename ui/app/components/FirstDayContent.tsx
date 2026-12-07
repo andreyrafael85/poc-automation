@@ -5,8 +5,11 @@ import { Button } from '@dynatrace/strato-components/buttons';
 import { Heading, Paragraph, Text } from '@dynatrace/strato-components/typography';
 import { CopyIcon } from '@dynatrace/strato-icons';
 
+import { Link as RouterLink } from 'react-router-dom';
+
+import { useAccess } from '../config/AccessContext';
 import { useQueryScope, useStudio } from '../config/StudioContext';
-import { Panel, Stack } from '../engine';
+import { Cluster, Panel, Stack } from '../engine';
 import '../engine/page-d.css';
 import { useCatalogQuery } from '../hooks/useCatalogQuery';
 import { summariseCompetitors } from '../models/competitor';
@@ -44,6 +47,7 @@ export const FirstDayContent = () => {
   const { t, formatNumber } = useTranslation();
   const { resolvedTimeframe, parameters } = useStudio();
   const [copied, setCopied] = useState(false);
+  const { canBuild } = useAccess();
 
   const dayCount = Math.max(1, Math.round(windowDays(resolvedTimeframe)));
   const emailDays = dayCount === 1 ? t('fd.dayOne') : t('fd.dayMany', { n: formatNumber(dayCount) });
@@ -203,27 +207,53 @@ export const FirstDayContent = () => {
   };
 
   return (
-    <Panel pad="roomy">
-      <Stack gap="group">
-        <div className="pvs-d-head">
-          <Stack gap="tight" className="pvs-d-head__text">
-            <Heading level={4} as="h2">
-              {t('fd.title')}
-            </Heading>
-            <Paragraph className="pvs-prose">{t('fd.subtitle')}</Paragraph>
+    <div className="pvs-fdsteps">
+      <Panel pad="roomy" data-testid="fd-step-1">
+        <Stack gap="group">
+          <div className="pvs-d-head">
+            <Stack gap="tight" className="pvs-d-head__text">
+              <Heading level={4} as="h2">
+                {t('fd.step1.title')}
+              </Heading>
+              <Paragraph className="pvs-prose">{t('fd.subtitle')}</Paragraph>
+            </Stack>
+            <Button variant="accent" color="primary" onClick={copyMessage} aria-label={t('fd.copy')} data-print-hide>
+              <Button.Prefix>
+                <CopyIcon />
+              </Button.Prefix>
+              {copied ? t('fd.copied') : t('fd.copy')}
+            </Button>
+          </div>
+
+          <div className="pvs-d-message">{fdMessage}</div>
+
+          {!engagement && <Text className="pvs-caption">{t('fd.na')}</Text>}
+        </Stack>
+      </Panel>
+
+      {/* 3.9.9 (the owner): the second step — the first-day report as a PDF, a workflow the PoC Builder builds. For who may
+          build (the SE and the partner); never in the printed report. */}
+      {canBuild && (
+        <Panel pad="roomy" data-testid="fd-step-2" data-print-hide>
+          <Stack gap="group">
+            <Stack gap="tight">
+              <Heading level={4} as="h2">
+                {t('fd.step2.title')}
+              </Heading>
+              <Paragraph className="pvs-prose">{t('fd.step2.body')}</Paragraph>
+              <Text className="pvs-caption">{t('fd.step2.items')}</Text>
+            </Stack>
+            <Cluster>
+              <Button as={RouterLink} to="/builder?kit=workflows&item=firstday" variant="accent" color="primary" data-testid="fd-step-2-open">
+                {t('fd.step2.open')}
+              </Button>
+              <Button as={RouterLink} to="/builder" data-testid="fd-step-2-builder">
+                {t('fd.step2.builder')}
+              </Button>
+            </Cluster>
           </Stack>
-          <Button variant="accent" color="primary" onClick={copyMessage} aria-label={t('fd.copy')} data-print-hide>
-            <Button.Prefix>
-              <CopyIcon />
-            </Button.Prefix>
-            {copied ? t('fd.copied') : t('fd.copy')}
-          </Button>
-        </div>
-
-        <div className="pvs-d-message">{fdMessage}</div>
-
-        {!engagement && <Text className="pvs-caption">{t('fd.na')}</Text>}
-      </Stack>
-    </Panel>
+        </Panel>
+      )}
+    </div>
   );
 };

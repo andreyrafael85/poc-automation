@@ -135,6 +135,7 @@ export function assembleDeck(input: DeckAssemblyInput): DeckAssembly {
         notes: pinned.notes,
         focus: record.focus === null ? null : fraction(record.focus),
         lupaOn: record.lupaOn,
+        edited: record.pins.length > 0,
         caption: captionOf(record, slot.chosen?.evidence ?? record.linkEvidence, t, locale, timeZone),
         alt: t('prt.deck.alt', { title }),
         approved: approvals.isApproved(record),

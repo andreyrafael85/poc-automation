@@ -273,9 +273,11 @@ const Shell = () => {
                   <Route path="/competitor" element={<CompetitorIntelligence />} />
                   <Route path="/value" element={<ValueRoiEngine />} />
                   {/* 3.2.4: the deck lives in the SE Report, under its export profile; the old address opens that tab. */}
-                  <Route path="/wrapup" element={<SeReport initialTab={2} />} />
-                  {/* 3.2.7: 3 = SE_REPORT_TABS.prints; literal so App does not pull the SeReport chunk. */}
-                  <Route path="/wrapup/prints" element={<SeReport initialTab={3} />} />
+                  <Route path="/wrapup" element={<SeReport initialTab="deck" />} />
+                  {/* A tab's name (a literal, so App does not pull the SeReport chunk); its index depends on the viewer. */}
+                  <Route path="/wrapup/prints" element={<SeReport initialTab="prints" />} />
+                  {/* 3.9.9: "Tech Wrapup Auto", the lens tab. */}
+                  <Route path="/wrapup/screen-auto" element={<SeReport initialTab="screenAuto" />} />
                   <Route path="/topology" element={<Topology />} />
                   <Route path="/services" element={<ServicesAndTracing />} />
                   <Route path="/infrastructure" element={<InfrastructureAndCloud />} />

@@ -496,7 +496,8 @@ describe('readCompanionZip', () => {
     // An 8×8 minimum for a suggestion; the reason kept, never the text.
     expect(record.maskSuggestions).toEqual([{ x: 900, y: 500, w: 8, h: 8, reason: 'email' }]);
     expect(record.focus).not.toBeNull();
-    expect(record.lupaOn).toBe(true);
+    // 3.9.8: the zoom starts off (the owner: "Why it matters" in its place); its region stays for the SE to turn on.
+    expect(record.lupaOn).toBe(false);
     const stored = JSON.stringify(record);
     expect(stored).not.toContain('contoso');
     expect(stored).not.toContain('30 Users');

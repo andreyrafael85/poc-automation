@@ -27,14 +27,21 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview — stage 1 of 7 (fictitious company, synthetic data).</em></p>
 
-> **What's new in 3.9.6** — the SRE Agent's workflow runs as the service user saved in Settings → Automation, and the
-> kit says who it runs as. The policy Settings shows for that service user now also covers the PoC triage (problems and
-> logs), the incident agent and the e-mail. The e-mail goes out whether the agent answered or not: it waits for both
-> annotations and carries the agent's analysis — or a note that there was none — and the PoC triage.
+> **What's new in 3.9.9** — a first-day report for your customer: the PoC Builder gains "First day of the PoC", a
+> workflow that reads the first 24 hours (what Dynatrace discovered on its own, the traffic hour by hour, the busiest
+> services, what Dynatrace Intelligence detected, real users, logs, cloud, runtime security) and writes them as a PDF with
+> charts. The SE Report's tabs take the names of what they do — **Tech Wrapup Auto** (the lens), **Tech Wrapup App** (the
+> deck the app writes) and **Tech Wrapup Manual** (screens added by hand, optional) — and First day shows both steps.
 >
-> **In 3.9.5** the PoC Builder opened each kit in a window over its cards and gained the SRE Agent kit; the Smart
-> Dashboards took the platform's new tiles; the Tech Wrapup gained an executive summary and speaker notes; the
-> partners' master password ships inside the app (only its hash is in the code).
+> **In 3.9.8** partners build on the PoC Builder with their own permissions, the daily problem-impact report joined the
+> workflows (the SRE Agent on the top problem groups, a PDF and a dashboard), and the PoC Automation Lens captures in the
+> background, waits for each page and can be stopped from the app. **In 3.9.7** the SE Report gained the capture of the
+> environment's own screens through the PoC Automation Lens, a Chrome/Edge extension the app hands out.
+>
+> **In 3.9.6** the SRE Agent's workflow runs as the service user saved in Settings → Automation and its e-mail goes out
+> whether the agent answered or not. **In 3.9.5** the PoC Builder opened each kit in a window over its cards and gained
+> the SRE Agent kit; the Smart Dashboards took the platform's new tiles; the Tech Wrapup gained an executive summary and
+> speaker notes; the partners' master password ships inside the app (only its hash is in the code).
 >
 > **In 3.9.4** Pulse Assessment was re-exported for accessibility. **In 3.9.0–3.9.3** Pulse Assessment became the
 > analysis and discovery engine, and the menu follows the Autonomous Value Cycle.
@@ -147,8 +154,10 @@ Both run with the workflow actor's own permissions and read only entries of the 
 | **SE Report** | PDF (browser print) | The value report with provenance, plus the first-day message |
 | **Coverage** | PDF · JSON · CSV | Every Coverage tab with both logos and "Method and sources"; a machine-readable reading; the action plan |
 | **Prerequisites** | PDF | A guide for the customer's teams: connectivity, addresses to allow, six checklists with documentation links |
-| **Tech Wrapup** | PPTX + PDF | The closing deck, with pictures of the app's panels and numbered pins explained in a "How to read" legend |
-| **Real proofs** | PPTX + PDF | Screenshots of the platform's own screens, read by the app, pinned where the labels were found, masked on export |
+| **Tech Wrapup App** | PPTX + PDF | The closing deck, with pictures of the app's panels and numbered pins explained in a "How to read" legend |
+| **Tech Wrapup Auto** | PPTX + PDF | The environment's own screens, captured in your browser by the PoC Automation Lens (a Chrome/Edge extension the app hands out), checked and explained by the app |
+| **Tech Wrapup Manual** | PPTX + PDF | The same deck from screenshots added by hand (optional): read by the app, pinned where the labels were found, masked on export |
+| **First day of the PoC** | PDF | A workflow built on the PoC Builder: the first 24 hours — what Dynatrace discovered, analysed and detected — with charts, linked from its e-mail |
 
 Every export has a **profile**: *Customer* (no licensing nor consumption figures) or *SE* (keeps the SE's working
 data and marks each page as internal; offered to Dynatrace SEs only).
@@ -352,7 +361,7 @@ Recomendações — com o **Plano de ação 30-60-90**, Consumo e eventos e o Li
 notebook de investigação e o launchpad, SLOs, os workflows de triagem e de resumo semanal (com as ações próprias do
 app e a leitura do Dynatrace Assist), os quatro workflows de capacidade preditiva (previsões diárias da Dynatrace Intelligence de disco, memória, CPU e memória do Kubernetes), o agente de segurança de tokens (uma auditoria diária dos tokens de acesso e do cofre de credenciais), cinco Site Reliability Guardians com o workflow diário de validação, monitores Browser e HTTP, o pipeline e a rota do OpenPipeline e os detectores
 de anomalia (rodados pelo usuário de serviço definido em Configurações → Plano da PoC, um passo da preparação); tudo fica no Registro e sai na limpeza do fim da PoC. O app exporta o
-Relatório do SE, o PDF de Cobertura, o guia de pré-requisitos, o deck Tech Wrapup e as Provas reais. Cada número
+Relatório do SE, o PDF de Cobertura, o guia de pré-requisitos, os decks Tech Wrapup (Auto, App e Manual) e o relatório do Primeiro dia. Cada número
 vem de uma consulta DQL catalogada, com a classe de evidência, a consulta e o momento da leitura; o sizing do Licenciamento
 fica com o SE e o parceiro, e as estimativas e o perfil SE das exportações só com SEs da Dynatrace. Configurações usa o mesmo menu lateral do PoC Builder (cinco passos e três ferramentas; o passo num painel de tamanho
 fixo, com a prévia do que o cliente vê e "Salvar e ir para o próximo passo"). A linha do tempo da PoC é a **estrada da

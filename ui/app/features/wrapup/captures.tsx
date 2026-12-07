@@ -855,7 +855,9 @@ const barPin = (t: T, index: number, key: StringKey, detail: StringKey, capabili
     const value = text(element);
     return name === '' || value === '' ? null : t(key, { name, value });
   },
-  at: 'right',
+  // 3.9.8 (the review before the release): before the value, on its line. The value ends at the row's right edge, so a pin
+  // "beside it" had no room there and was pushed back over the figure ("88" read "8", the "h" of "18.9 h" covered).
+  at: 'left',
   ...reading(t, detail, capability),
 });
 

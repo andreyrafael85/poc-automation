@@ -1,0 +1,94 @@
+/* Deck Screen Auto (a test tab, 2026-12-05). Tokens only; weights ≤ 600; no text under 12 px. */
+.pvs-sa__step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 8px;
+  background: var(--dt-colors-background-surface-default);
+}
+.pvs-sa__plan {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+}
+.pvs-sa__plan li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pvs-sa__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pvs-sa__scroll {
+  overflow-x: auto;
+}
+.pvs-sa__table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.pvs-sa__table th,
+.pvs-sa__table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--dt-colors-border-neutral-default);
+}
+.pvs-sa__table thead th {
+  font-weight: 600;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+.pvs-sa__table tbody th {
+  font-weight: 500;
+}
+.pvs-sa__table tr[data-in-deck='false'] td:last-child {
+  color: var(--dt-colors-text-neutral-subdued);
+}
+
+.pvs-sa__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.pvs-sa__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pvs-sa__pick select {
+  max-width: min(360px, 70vw);
+  min-height: 32px;
+  font: inherit;
+}
+.pvs-sa__manual summary {
+  cursor: pointer;
+  font-weight: 500;
+  min-height: 24px;
+}
+.pvs-sa__steps li {
+  display: list-item;
+}
+.pvs-sa__steps li > * + * {
+  margin-left: 8px;
+}
+
+/* 0.2.6: the capture's mode (in front, or discreet — a test). */
+.pvs-sa__mode {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.pvs-sa__mode legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}

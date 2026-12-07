@@ -31,7 +31,7 @@ export const v324Strings = {
   },
 
   // ------------------------------------------------------------------ SE Report tabs
-  'sereport.tab.deck': { en: 'Tech Wrapup deck', 'pt-BR': 'Deck Tech Wrapup' },
+  'sereport.tab.deck': { en: 'Tech Wrapup App', 'pt-BR': 'Tech Wrapup App' },
   'sereport.tab.onepager': { en: 'Executive one-pager', 'pt-BR': 'Executivo (1 página)' },
 
   // ------------------------------------------------------------------ the deck page
@@ -76,6 +76,8 @@ export const v324Strings = {
   // 3.5.6: the legend reads each pin (label, figure, technical reading, capability), as the v5 proposal drew it.
   'deck.capture.pins': { en: 'How to read', 'pt-BR': 'Como ler' },
   'deck.findings': { en: 'Key findings', 'pt-BR': 'Principais achados' },
+  // 3.9.8: the findings by the picture, when the slide's strip has its own "Key findings".
+  'deck.capture.inShort': { en: 'In short', 'pt-BR': 'Em resumo' },
 
   // ------------------------------------------------------------------ captures
   'deck.captures.title': { en: 'Captures of the app', 'pt-BR': 'Capturas do app' },

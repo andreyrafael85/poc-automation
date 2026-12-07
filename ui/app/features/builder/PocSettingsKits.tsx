@@ -71,7 +71,7 @@ export const AnomalyKit = () => {
   // 3.8.1: the service user is set in Settings → PoC plan; here the kit only reads it and can ask the platform again.
   const [check, setCheck] = useState<{ state: 'checking' | 'ok' | 'refused'; reason?: string } | null>(null);
   const saved = pocPlan.detectorActor ?? '';
-  const canCreate = access.canManageAccess;
+  const canCreate = access.canBuild;
 
   const toggle = <T,>(set: Set<T>, value: T) => {
     const next = new Set(set);

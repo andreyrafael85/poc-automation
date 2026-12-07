@@ -55,7 +55,7 @@ export const es_v367: Readonly<Record<string, string>> = {
   "builder.launchpad.openDashboard": "Abrir el dashboard",
   "builder.launchpad.openNotebook": "Abrir el notebook",
   "builder.launchpad.openPage": "Abrir la página",
-  "builder.footer": "Creado por PoC Automation 3.0, solo con el clic del SE; las consultas son las de la propia app, validadas antes del uso.",
+  "builder.footer": "Creado por PoC Automation 3.0, solo con el clic del SE o del socio; las consultas son las de la propia app, validadas antes del uso.",
   "builder.doc.name": "Nombre en el entorno",
   "builder.doc.shared": "Permitir que todos los usuarios de este entorno lo abran (solo lectura). Sin marcar, solo usted.",
   "builder.doc.create": "Crear en el entorno",

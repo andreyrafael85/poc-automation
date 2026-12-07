@@ -125,6 +125,8 @@ const KIT_FEATURE = {
   guardians: 'guardian',
   detectors: 'anomaly',
   triage: 'workflows',
+  impact: 'workflows',
+  firstday: 'workflows',
   sre: 'workflows',
   weekly: 'workflows',
   capacity: 'workflows',
@@ -187,6 +189,21 @@ if (args.help || args.h) {
 const OUT = typeof args.out === 'string' ? path.resolve(args.out) : path.join(repo, '.visual-qa');
 
 /** A PoC Builder tab: its title carries the stage number since the next release ("4 · OpenPipeline"). */
+/** 3.9.9: how far the open kit's window is from needing a scroll bar — its scrolling part's overflow in px (≤ 0: it fits). */
+const kitFit = (page) =>
+  page.evaluate(() => {
+    const kit = document.querySelector('[data-testid="builder-kit-page"]');
+    let over = 0;
+    let height = 0;
+    for (let el = kit; el !== null && el !== document.body; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight - el.clientHeight > over) {
+        over = el.scrollHeight - el.clientHeight;
+        height = el.scrollHeight;
+      }
+    }
+    return { over, height: height || (kit?.scrollHeight ?? 0) };
+  });
 const builderTab = (page, name) => page.getByRole('tab', { name: new RegExp(`(^|· )${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\(\\d+\\))?$`) });
 
 // ----------------------------------------------------------------- playwright
@@ -1379,8 +1396,87 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         const about = await dialog.getByTestId('builder-kit-about').count();
         // 3.9.6: the seeded PoC has a (made-up) service user saved, so the workflow runs as it.
         const actor = await dialog.getByTestId('builder-sre-actor').getAttribute('data-state');
-        const ok = feature === 1 && open && download && prev === 1 && /Weekly/.test(next) && about === 1 && /PoC Builder \/ Workflows/.test(head) && actor === 'saved';
+        // 3.9.8: the daily problem-impact report comes next.
+        const ok = feature === 1 && open && download && prev === 1 && /problem impact/i.test(next) && about === 1 && /PoC Builder \/ Workflows/.test(head) && actor === 'saved';
         return { ok, note: `window over the Workflows page: ${feature === 1}; open / download enabled: ${open}/${download}; previous kit: ${prev}; ${next.trim()}; about: ${about}; runs as the service user: ${actor === 'saved'}; nothing created` };
+      },
+    },
+    // ---- 3.9.8: the daily problem-impact report (the owner's workflow, validated on the lab) — nothing created ----
+    {
+      name: 'builder-impact',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await openKit(page, 'detect', 'impact');
+        const dialog = page.getByRole('dialog');
+        const kit = dialog.getByTestId('builder-impact-kit');
+        await kit.waitFor({ timeout: 8000 });
+        const open = await dialog.getByTestId('builder-impact-open').isEnabled();
+        const download = await dialog.getByTestId('builder-impact-download').isEnabled();
+        const steps = await dialog.getByTestId('builder-impact-steps').locator('li').count();
+        const needs = (await dialog.getByTestId('builder-impact-needs').textContent()) ?? '';
+        const actor = await dialog.getByTestId('builder-impact-actor').getAttribute('data-state');
+        const dashboard = await dialog.getByTestId('builder-impact-dashboard').count();
+        const pdf = await dialog.getByTestId('builder-impact-pdf').count();
+        // 3.9.8: the dashboard's look said — the customer's logo and brand colour (Settings), and the PDF's Dynatrace logo.
+        const lookEl = dialog.getByTestId('builder-impact-look');
+        const look = (await lookEl.count()) === 1 ? { logo: await lookEl.getAttribute('data-logo'), banner: await lookEl.getAttribute('data-banner'), text: (await lookEl.textContent()) ?? '' } : null;
+        // Shared by default; unshared, the kit says the PDF's and the dashboard's links open only for the actor.
+        const before = await dialog.getByTestId('builder-impact-private').count();
+        await dialog.getByTestId('builder-impact-shared').click();
+        const after = await dialog.getByTestId('builder-impact-private').count();
+        const lookOk = look !== null && ['yes', 'none', 'too-large'].includes(look.logo ?? '') && ['customer', 'default'].includes(look.banner ?? '') && /Dynatrace/.test(look.text);
+        // 3.9.9 (the owner: the kit "precisa de barra de rolagem"): on a desktop the kit's window needs no scrolling.
+        const fit = await kitFit(page);
+        const fits = page.viewportSize().width < 1200 || fit.over <= 0;
+        const ok = open && download && steps === 4 && /document:documents:write/.test(needs) && actor === 'saved' && dashboard === 1 && pdf === 1 && before === 0 && after === 1 && lookOk && fits;
+        return { ok, note: `fits its window: ${fits} (${fit.over} px over, ${fit.height} px tall); open / download enabled with the SE's e-mail: ${open}/${download}; steps: ${steps}; the actor's extra permissions shown: ${/document:documents:write/.test(needs)}; runs as the service user: ${actor === 'saved'}; PDF and dashboard choices: ${pdf === 1}/${dashboard === 1}; unshared note: ${before === 0 && after === 1}; the look: logo ${look?.logo ?? '—'}, colour ${look?.banner ?? '—'}; nothing created` };
+      },
+    },
+    // ---- 3.9.9: the PoC Builder's first-day report (the Workflows page) — its form, what the PoC prepared, nothing created ----
+    {
+      name: 'builder-firstday',
+      route: '/builder',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await openKit(page, 'detect', 'firstday');
+        const dialog = page.getByRole('dialog');
+        await dialog.getByTestId('builder-firstday-kit').waitFor({ timeout: 8000 });
+        const open = await dialog.getByTestId('builder-firstday-open').isEnabled();
+        const download = await dialog.getByTestId('builder-firstday-download').isEnabled();
+        const steps = await dialog.getByTestId('builder-firstday-steps').locator('li').count();
+        const needs = (await dialog.getByTestId('builder-firstday-needs').textContent()) ?? '';
+        const actor = await dialog.getByTestId('builder-firstday-actor').getAttribute('data-state');
+        const setup = Number(await dialog.getByTestId('builder-firstday-setup').getAttribute('data-lines'));
+        const fit = await kitFit(page);
+        const fits = page.viewportSize().width < 1200 || fit.over <= 0;
+        const before = await dialog.getByTestId('builder-firstday-private').count();
+        await dialog.getByTestId('builder-firstday-shared').click();
+        const after = await dialog.getByTestId('builder-firstday-private').count();
+        const ok = open && download && steps === 3 && /document:documents:write/.test(needs) && actor === 'saved' && setup >= 1 && fits && before === 0 && after === 1;
+        return { ok, note: `open / download enabled with the SE's e-mail: ${open}/${download}; steps: ${steps}; the actor's permissions shown: ${/document:documents:write/.test(needs)}; runs as the service user: ${actor}; what the PoC prepared: ${setup} line(s); fits its window: ${fits} (${fit.over} px over); private note off → on: ${before} → ${after}; nothing created` };
+      },
+    },
+    // ---- 3.9.9: SE Report — the tabs' names and order, First day in two steps, the manual tab said to be optional ----
+    {
+      name: 'sereport-tabs',
+      route: '/report',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByRole('tab', { name: 'First day', exact: true }).waitFor({ timeout: 20000 });
+        const tabs = (await page.getByRole('tab').allTextContents()).map((text) => text.trim());
+        await page.getByRole('tab', { name: 'First day', exact: true }).click();
+        await page.getByTestId('fd-step-1').waitFor({ timeout: 8000 });
+        const step2 = await page.getByTestId('fd-step-2').count();
+        const link = step2 === 1 ? await page.getByTestId('fd-step-2-open').getAttribute('href') : '';
+        await page.getByRole('tab', { name: 'Tech Wrapup Manual', exact: true }).click();
+        await page.getByTestId('prt-manual-optional').waitFor({ timeout: 30000 });
+        const toAuto = await page.getByTestId('prt-manual-auto').count();
+        await page.getByTestId('prt-manual-auto').click();
+        await page.getByRole('tab', { name: 'Tech Wrapup Auto', exact: true, selected: true }).waitFor({ timeout: 20000 });
+        const names = tabs.join(' | ');
+        const ok = names === 'General report | First day | Tech Wrapup Auto | Tech Wrapup App | Tech Wrapup Manual' && step2 === 1 && /kit=workflows&item=firstday/.test(link ?? '') && toAuto === 1;
+        return { ok, note: `tabs: ${names}; First day step 2: ${step2}, its link: ${link}; the manual tab points to the Auto one and opens it: ${toAuto}` };
       },
     },
     // ---- 3.8.2: the PoC Builder's predictive-capacity kit (the Workflows tab) — four forecasts, nothing created ----
@@ -1622,6 +1718,66 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
           ok: inApp && (folded || commercial.length > 0) && signOut && chip === 0 && tabsOk,
           note: `timeline ${timeline.join(' ')}; nav links: ${links.length}; licence/consumption links shown: ${commercial.length}; sign-out in Help: ${signOut}; access chip: ${chip}; Licensing tabs: ${tabs.join(' | ') || '(phone, not opened)'}`,
         };
+      },
+    },
+    {
+      // 3.9.8 (the owner): the Deck Screen Auto tab opens to partners too (signed in, or with the master password), and a
+      // partner's deck is always the customer's — no "SE (internal)" profile, so no value of any kind.
+      name: 'screen-auto-partner',
+      url: { as: 'partner' },
+      seed: HARNESS_ACCESS_SEED,
+      run: async (page) => {
+        await page.locator('.pvs-gate input').first().fill(HARNESS_PARTNER_PASSWORD);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('.pvs-gate') === null, null, { timeout: 15000 }).catch(() => undefined);
+        await page.evaluate(() => {
+          window.history.pushState({}, '', '/ui/wrapup/screen-auto' + window.location.search);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        });
+        const tab = await page
+          .waitForSelector('[data-testid="sa-tab"]', { timeout: 30000 })
+          .then(() => true)
+          .catch(() => false);
+        // 3.9.8 (the owner): a partner may choose the SE profile of the screen decks (no price in it), marked for SE and partners.
+        const seChoice = page.getByText(/^SE \(internal\)$|^SE \(interno\)$/).first();
+        const seProfile = await page.getByText(/^SE \(internal\)$|^SE \(interno\)$/).count();
+        if (seProfile > 0) await seChoice.click({ timeout: 8000 }).catch(() => undefined);
+        const banner = await page
+          .getByText(/SE AND PARTNER INTERNAL|USO INTERNO SE E PARCEIROS/)
+          .first()
+          .waitFor({ timeout: 8000 })
+          .then(() => true)
+          .catch(() => false);
+        const lens = await page.getAttribute('[data-testid="sa-lens"]', 'data-lens').catch(() => null);
+        return { ok: tab && seProfile > 0 && banner, note: `tab shown: ${tab}; SE profile offered: ${seProfile}; SE and partner banner: ${banner}; lens: ${lens}` };
+      },
+    },
+    // 3.9.8 (the owner, 2026-12-06): a partner let in builds on the PoC Builder, as the SE does — a kit opens its own form
+    // (here the daily problem-impact report, with its two buttons), never the "the SE creates…" note. Nothing is created.
+    {
+      name: 'builder-partner',
+      url: { as: 'partner' },
+      seed: HARNESS_ACCESS_SEED,
+      run: async (page) => {
+        await page.locator('.pvs-gate input').first().fill(HARNESS_PARTNER_PASSWORD);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.querySelector('.pvs-gate') === null, null, { timeout: 15000 }).catch(() => undefined);
+        await page.evaluate(() => {
+          window.history.pushState({}, '', '/ui/builder' + window.location.search);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        });
+        const opened = await openKit(page, 'detect', 'impact')
+          .then(() => true)
+          .catch(() => false);
+        const dialog = page.getByRole('dialog');
+        const kit = await dialog
+          .getByTestId('builder-impact-kit')
+          .waitFor({ timeout: 8000 })
+          .then(() => true)
+          .catch(() => false);
+        const buttons = (await dialog.getByTestId('builder-impact-open').count()) + (await dialog.getByTestId('builder-impact-download').count());
+        const seOnly = await page.getByText(/The SE creates, updates and removes|O SE cria, atualiza e remove|El SE crea, actualiza y elimina/).count();
+        return { ok: opened && kit && buttons === 2 && seOnly === 0, note: `kit opened: ${opened}; the kit's own form: ${kit}; its buttons: ${buttons}; "SE only" notes: ${seOnly}` };
       },
     },
     {
@@ -2581,8 +2737,11 @@ async function runPrintsDeck({ browser, base, loader, outDir, JSZip }) {
     await page.evaluate(waitForQuiet, { quietMs: 500, maxMs: 6000 });
     const tabs = (await page.getByRole('tab').allTextContents()).map((text) => text.trim());
     entry.tabs = tabs;
-    check(tabs.length === 4, `${tabs.length} tabs, expected 4: ${tabs.join(' | ')}`);
-    check(tabs[3] === 'Real proof', `the 4th tab is "${tabs[3]}"`);
+    // 3.9.9 (the owner's names): the three wrap-ups — Auto (the lens) first, then App, then Manual.
+    check(tabs.length === 5, `${tabs.length} tabs, expected 5: ${tabs.join(' | ')}`);
+    check(tabs[2] === 'Tech Wrapup Auto', `the 3rd tab is "${tabs[2]}"`);
+    check(tabs[3] === 'Tech Wrapup App', `the 4th tab is "${tabs[3]}"`);
+    check(tabs[4] === 'Tech Wrapup Manual', `the 5th tab is "${tabs[4]}"`);
     check(!tabs.some((tab) => /one-pager|1 página/i.test(tab)), 'a one-pager tab is back');
     check((await page.locator('[data-testid="prt-import-zip"], [data-testid="prt-download-plan"]').count()) === 0, 'the retired capture companion is still offered');
     entry.planRows = await page.evaluate(

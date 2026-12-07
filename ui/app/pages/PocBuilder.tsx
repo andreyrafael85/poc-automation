@@ -35,6 +35,8 @@ import { GuardianKit } from '../features/builder/GuardianKit';
 import { TokenKit } from '../features/builder/TokenKit';
 import { CleanupPanel, createdItems, MonitorKit, SloKit, WeeklyKit, WorkflowKit, type CreatedItem } from '../features/builder/PocAutomationKits';
 import { SreAgentKit } from '../features/builder/SreAgentKit';
+import { FirstDayKit } from '../features/builder/FirstDayKit';
+import { ImpactKit } from '../features/builder/ImpactKit';
 import { AnomalyKit, OpenPipelineKit } from '../features/builder/PocSettingsKits';
 import { listSlos, wholeSloIds } from '../features/builder/pocAutomation';
 import { PocDocumentKit } from '../features/builder/PocDocumentKit';
@@ -150,7 +152,7 @@ export const PocBuilder = () => {
   // 3.7.2: the SLO ids 3.6.9–3.7.1 kept cut are made whole once, from the platform's SLO list. Only the SE writes the plan.
   const cutSlos = (pocPlan.slos ?? []).some((slo) => slo.id.length === CUT_SLO_ID);
   useEffect(() => {
-    if (!cutSlos || !access.canManageAccess) return;
+    if (!cutSlos || !access.canBuild) return;
     let live = true;
     void listSlos()
       .then((onEnvironment) => {
@@ -161,7 +163,7 @@ export const PocBuilder = () => {
     return () => {
       live = false;
     };
-  }, [cutSlos, access.canManageAccess, pocPlan, setPocPlan]);
+  }, [cutSlos, access.canBuild, pocPlan, setPocPlan]);
 
   // A new page starts at its top (the pages are long; the kit's form used to open in a side panel) — not on the first
   // render, so the page opens where the platform puts it and the keyboard starts at "Skip to content".
@@ -177,7 +179,8 @@ export const PocBuilder = () => {
 
   const customer = parameters.customerName.trim();
   const logo = includeLogo && logoSrc !== null ? { src: logoSrc, alt: customer === '' ? t('builder.logo.alt') : customer } : undefined;
-  const canCreate = access.canManageAccess;
+  // 3.9.8: the SE and the partner let in create (until 3.9.7 the SE alone).
+  const canCreate = access.canBuild;
   const created = (n: number) => t('v7.kit.created', { n: formatNumber(n) });
 
   const cards: KitCard[] = useMemo(() => {
@@ -212,6 +215,10 @@ export const PocBuilder = () => {
       { key: 'triage', feature: 'workflows', title: t('v7.kit.triage.title'), product: t('v7.product.triage'), why: t('v7.kit.triage.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.triage'), render: () => <WorkflowKit /> },
       // 3.9.5 (proposal v10, item 5): the SRE Agent — Dynatrace Intelligence's incident agent on every analysed problem.
       { key: 'sre', feature: 'workflows', title: t('sre.kit.title'), product: t('sre.kit.product'), why: t('sre.kit.why'), done: false, doneLabel: '', prereqs: [{ tone: 'info', label: t('sre.pre.agentic') }], cost: t('sre.kit.cost'), render: () => <SreAgentKit /> },
+      // 3.9.8: the owner's daily problem-impact report — the SRE Agent on the groups that reached the most users and entities.
+      { key: 'impact', feature: 'workflows', title: t('imp.kit.title'), product: t('imp.kit.product'), why: t('imp.kit.why'), done: false, doneLabel: '', prereqs: [emailChip, { tone: 'info', label: t('sre.pre.agentic') }], cost: t('imp.kit.cost'), render: () => <ImpactKit /> },
+      // 3.9.9: the first day of the PoC as a PDF for the customer — what Dynatrace discovered and analysed in 24 hours.
+      { key: 'firstday', feature: 'workflows', title: t('fdk.title'), product: t('fdk.product'), why: t('fdk.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('fdk.cost'), render: () => <FirstDayKit /> },
       { key: 'weekly', feature: 'workflows', title: t('v7.kit.weekly.title'), product: t('v7.product.weekly'), why: t('v7.kit.weekly.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.weekly'), render: () => <WeeklyKit /> },
       { key: 'capacity', feature: 'workflows', title: t('v7.kit.capacity.title'), product: t('v7.product.capacity'), why: t('v7.kit.capacity.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.metrics'), render: () => <CapacityKit /> },
       { key: 'tokens', feature: 'workflows', title: t('v7.kit.tokens.title'), product: t('v7.product.tokens'), why: t('v7.kit.tokens.why'), done: false, doneLabel: '', prereqs: [emailChip], cost: t('v7.cost.none'), render: () => <TokenKit /> },

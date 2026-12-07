@@ -27,7 +27,8 @@ describe('the master password (3.7.7, the owner’s order)', () => {
     expect(await verifyPassword('not the master password', MASTER_VERIFIER)).toBe(false);
     // The owner's password itself is never in the repository; a run that has it checks it from the environment only.
     const fromEnv = process.env['PVS_MASTER_PASSWORD'];
-    // 3.9.5: the source keeps a placeholder (the deploy injects the real verifier), so the check runs only on an injected build.
+    // 3.9.5: the source carries the real verifier (a copy with the placeholder skips this); run it yourself with the password
+    // typed into the environment, never written anywhere: `read -rs PVS_MASTER_PASSWORD; export PVS_MASTER_PASSWORD`.
     if (fromEnv !== undefined && fromEnv !== '' && MASTER_VERIFIER.hash !== '0'.repeat(64)) expect(await verifyPassword(fromEnv, MASTER_VERIFIER)).toBe(true);
   });
 
@@ -47,10 +48,10 @@ describe('the first-run wizard', () => {
     expect(requiredSteps(6)).toBe(5);
     expect(requiredSteps(5)).toBe(4);
     const saved = { customerName: 'Acme', customerLogoDataUrl: null, pocDescription: '', scopeDescription: 'x', startDate: '2026-11-01', endDate: '2026-12-01', criteria: 0, dashboards: 0, ratePerHour: null };
-    const se = readinessSteps(saved, { canManageAccess: true, commercialVisible: true });
+    const se = readinessSteps(saved, { canBuild: true, commercialVisible: true });
     expect(se.map((step) => step.key)).toEqual(['customer', 'logo', 'description', 'dates', 'criteria', 'dashboard', 'serviceUser', 'rate']);
     expect(se.filter((step) => step.done)).toHaveLength(3);
-    expect(readinessSteps(saved, { canManageAccess: false, commercialVisible: false })).toHaveLength(5);
+    expect(readinessSteps(saved, { canBuild: false, commercialVisible: false })).toHaveLength(5);
   });
 
   it('shows the wizard instead of the pages while the PoC is prepared, Settings and the Builder open', () => {

@@ -466,7 +466,16 @@ describe('the real-proofs deck', () => {
     expect(printOf(deck([shot(3, sentence)], false))?.matters).toEqual({ label: pt('prt.deck.matters'), text: sentence });
     // Six rows of legend leave no room: the sentence is not cut, it stays out.
     expect(printLayout({ pins: 6, zoom: false }).matters).toBeNull();
-    expect(printOf(deck([shot(6, sentence)], false))?.matters).toBeUndefined();
+    // 3.9.8 (the owner: "Por que importa" on every screen slide): pins the app placed give way to it, the first ones kept…
+    const computed = printOf(deck([shot(6, sentence)], false));
+    expect(computed?.matters).toEqual({ label: pt('prt.deck.matters'), text: sentence });
+    expect(computed?.legend.length).toBeLessThan(6);
+    expect(computed?.legend[0]).toBe('Pin 1: reading');
+    // …while pins the SE placed or edited are never dropped behind their back: then the sentence stays out, never cut.
+    const own = shot(6, sentence);
+    const edited = printOf(deck([{ ...own, print: own.print === null ? null : { ...own.print, edited: true } }], false));
+    expect(edited?.matters).toBeUndefined();
+    expect(edited?.legend).toHaveLength(6);
   });
 
   it('opens on a cover with the customer’s and the partner’s logos when they are set', () => {

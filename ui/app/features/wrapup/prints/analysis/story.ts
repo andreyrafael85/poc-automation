@@ -126,7 +126,7 @@ export function storyFor(bundle: EvidenceBundle, plan: ShotPlan, keptShotIds: re
         {
           minutes: fact(servicesPack, signals.outage.minutes, 'dql', 'ev.service.minutes'),
           from,
-          to: fact(servicesPack, signals.outage.toIso, 'dql', 'ev.service.minutes', 'instant'),
+          to: fact(servicesPack, signals.outage.endIso, 'dql', 'ev.service.minutes', 'instant'),
           base: fact(servicesPack, signals.baseline.value, 'dql', 'ev.service.minutes'),
           min: fact(servicesPack, signals.collapse.min, 'dql', 'ev.service.minutes'),
         },

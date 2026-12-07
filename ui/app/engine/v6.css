@@ -2116,3 +2116,47 @@
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ 3.9.9 — a kit that fits its window */
+/* The owner (2026-12-07): the problem-impact kit needed a scroll bar. The parts read once — how it works, what the actor
+   needs — fold away (KitFold); the choices stay in sight, two to a row. */
+.pvs-kitfold {
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: 8px;
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+.pvs-kitfold__title {
+  cursor: pointer;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dt-colors-text-neutral-default);
+}
+.pvs-kitfold__title:focus-visible {
+  outline: 2px solid var(--dt-colors-border-primary-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.pvs-kitfold__body {
+  display: grid;
+  gap: 8px;
+  padding: 2px 12px 12px;
+}
+.pvs-kitfolds {
+  display: grid;
+  gap: 8px;
+}
+.pvs-kitopts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 20px;
+}
+@media (max-width: 640px) {
+  .pvs-kitopts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pvs-fdsteps {
+  display: grid;
+  gap: 16px;
+}

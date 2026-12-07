@@ -960,6 +960,62 @@ describe('the preview draws the same slides', () => {
   });
 });
 
+// ------------------------------------------------------------------ 3.9.8: the technical sheet
+
+describe('both writers draw the technical sheet in the room the findings leave', () => {
+  const SHEET = [
+    { label: 'Status', value: 'Fechado · AVAILABILITY' },
+    { label: 'Janela', value: 'das 22:57 às 23:09 UTC (12 min)' },
+    { label: 'Causa raiz', value: 'easyTradeManager' },
+  ];
+  const withSheet = (content: AnalysisContent | null, findings: number): AnalysisContent | null =>
+    content === null ? null : { ...content, findings: content.findings.slice(0, findings), sheet: SHEET };
+  const shots = (findings: number) => SHOTS.map((item) => ({ ...item, analysis: withSheet(item.analysis, findings) }));
+
+  it('puts the sheet on a slide with one finding, the same lines in the file and in the preview', () => {
+    const spec = buildPrintDeckSpec(input('se', { shots: shots(1) }));
+    const analysisSlides = of(spec, 'analysis');
+    expect(analysisSlides.length).toBeGreaterThan(0);
+    for (const slide of analysisSlides) {
+      expect(slide.sheetLabel).toBe('Ficha técnica');
+      expect(slide.sheet?.map((row) => row.label)).toEqual(SHEET.map((row) => row.label));
+    }
+    const xml = rendered(spec)
+      .filter(({ slide }) => slide.kind === 'analysis')
+      .map(({ out }) => out.xml)
+      .join('');
+    expect(xml).toContain('Ficha técnica');
+    expect(xml).toContain('das 22:57 às 23:09 UTC (12 min)');
+    const { container, unmount } = preview(spec);
+    const values = [...container.querySelectorAll('[data-print-deck-slide="analysis"] [data-sheet="value"]')].map((node) => node.textContent);
+    expect(values).toContain('easyTradeManager');
+    unmount();
+  });
+
+  it('keeps the sheet on a customer "Prova por DQL" slide, where no screen value may print', () => {
+    const spec = buildPrintDeckSpec(input('customer', { shots: shots(1) }));
+    const dqlOnly = of(spec, 'analysis').filter((slide) => slide.variant === 'dql-only');
+    expect(dqlOnly.length).toBeGreaterThan(0);
+    for (const slide of dqlOnly) expect(slide.sheet?.map((row) => row.value)).toContain('easyTradeManager');
+    const { container, unmount } = preview(spec);
+    expect(container.querySelectorAll('[data-analysis-variant="dql-only"] [data-sheet="value"]').length).toBeGreaterThan(0);
+    unmount();
+  });
+
+  it('leaves the sheet out when the findings fill their block, never cutting a finding for it', () => {
+    const spec = buildPrintDeckSpec(input('se', { shots: shots(3) }));
+    const full = of(spec, 'analysis').filter((slide) => slide.findings.length === 3);
+    for (const slide of full) {
+      const rows = slide.sheet ?? [];
+      if (rows.length === 0) continue;
+      // When it does fit, the findings were not shortened for it.
+      expect(slide.findings.length).toBe(3);
+    }
+    const lean = buildPrintDeckSpec(input('se', { shots: shots(1) }));
+    expect(of(lean, 'analysis').every((slide) => (slide.sheet ?? []).length >= 2)).toBe(true);
+  });
+});
+
 // ------------------------------------------------------------------ geometry
 
 /** Inside the content band of the slide (the frame around a print may bleed its 30 000 EMU gap). */

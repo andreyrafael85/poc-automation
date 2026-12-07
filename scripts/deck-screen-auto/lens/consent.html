@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-i18n-title="consent.title">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PoC Automation · allow the capture?</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="lens.css" />
+    <script src="i18n.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <img src="app-icon.svg" alt="" />
+      <div class="name"><b>PoC Automation 3.0</b><span data-i18n="bar.consent">Lens · capture request</span></div>
+      <span class="sp"></span>
+      <select id="lang" class="lang" data-i18n-aria="bar.language" aria-label="Language"></select>
+    </header>
+    <main>
+      <section class="card hero ask">
+        <h1 data-i18n="consent.h">Allow the capture?</h1>
+        <p data-i18n="consent.body">A Dynatrace app asks to take pictures of the tenant’s screens in this browser, with your session. The pictures go back only to it; nothing is sent anywhere else.</p>
+        <dl>
+          <dt data-i18n="consent.app">App</dt>
+          <dd id="origin"></dd>
+          <dt data-i18n="consent.tenant">Tenant</dt>
+          <dd id="tenant"></dd>
+          <dt data-i18n="consent.screens">Screens</dt>
+          <dd id="screens"></dd>
+        </dl>
+        <div class="actions">
+          <button id="once" class="pri" data-i18n="consent.once">Allow this time</button>
+          <button id="always" data-i18n="consent.always">Always allow for this app</button>
+          <button id="refuse" class="danger" data-i18n="consent.refuse">Refuse</button>
+        </div>
+        <p class="hint" data-i18n="consent.hint">“Always” holds only for this app on this tenant. A lens window will open and go through the screens on its own; keep it in front until it finishes.</p>
+      </section>
+    </main>
+    <script src="consent.js"></script>
+  </body>
+</html>

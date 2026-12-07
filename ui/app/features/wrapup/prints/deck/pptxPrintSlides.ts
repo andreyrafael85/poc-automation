@@ -10,6 +10,8 @@ import {
   SOURCE_ACCENT,
   VERDICT_HEX,
   analysisLayout,
+  SHEET_TYPE,
+  sheetLayout,
   capacityLayout,
   clampFocus,
   columnsLayout,
@@ -236,6 +238,18 @@ function analysisSlide(slide: AnalysisSlide, confidential: string, kit: PptxKit)
   }
 
   if (slide.findings.length > 0) shapes += kit.bulletList(slide.findingsLabel, slide.findings, layout.findings);
+  const sheet = slide.sheet ?? [];
+  if (sheet.length > 0 && slide.sheetLabel !== undefined) {
+    const boxes = sheetLayout(layout.findings, sheet.length, slide.sheetLabelShare);
+    shapes += kit.preset('rect', boxes.rule, { fill: DECK.border });
+    shapes += kit.box(boxes.heading, kit.para(kit.run(slide.sheetLabel, { sz: SHEET_TYPE.heading, bold: true, color: DECK.lightBlue })), { inset: 0 });
+    sheet.forEach((row, index) => {
+      const cells = boxes.rows[index];
+      if (cells === undefined) return;
+      shapes += kit.box(cells.label, kit.para(kit.run(row.label, { sz: SHEET_TYPE.row, color: SUBTLE })), { inset: 0 });
+      shapes += kit.box(cells.value, kit.para(kit.run(row.value, { sz: SHEET_TYPE.row })), { inset: 0 });
+    });
+  }
   if (slide.matters !== '') {
     shapes += kit.preset('rect', { x: layout.matters.x, y: layout.matters.y, w: layout.matters.w, h: 30000 }, { fill: DECK.green });
     shapes += kit.box({ x: layout.matters.x, y: layout.matters.y + 60000, w: layout.matters.w, h: 300000 }, kit.para(kit.run(slide.mattersLabel, { sz: TYPE.blockHead, bold: true, color: DECK.lime })), { inset: 0 });

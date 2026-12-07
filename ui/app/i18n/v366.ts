@@ -76,8 +76,8 @@ export const v366Strings = {
   'builder.ledger.shared': { en: 'Every user can open it', 'pt-BR': 'Todos os usuários podem abrir' },
   'builder.ledger.private': { en: 'Private to its creator', 'pt-BR': 'Privado de quem criou' },
   'builder.ledger.next': {
-    en: 'Everything here was created by the SE’s click; at the end of the PoC, the clean-up below removes what should leave the environment.',
-    'pt-BR': 'Tudo aqui foi criado pelo clique do SE; no fim da PoC, a limpeza abaixo remove o que deve sair do ambiente.',
+    en: 'Everything here was created by the click of the SE or the partner; at the end of the PoC, the clean-up below removes what should leave the environment.',
+    'pt-BR': 'Tudo aqui foi criado pelo clique do SE ou do parceiro; no fim da PoC, a limpeza abaixo remove o que deve sair do ambiente.',
   },
   'help.whatsNew.i108': {
     en: '3.6.6 — The PoC Builder. Settings moved to the end of the menu, in a stage of its own, "Settings & Build", beside a new page: the PoC Builder, where the SE creates on the environment what the PoC needs. The four dashboards left the long Settings tab for compact cards there, each opening its details only when asked, and they now carry the customer logo in their top-left corner. A register lists everything the PoC created, with its link.',

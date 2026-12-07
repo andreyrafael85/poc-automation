@@ -32,6 +32,8 @@ export interface PinTemplateLike {
   anchor: { key: string; zone: { x0: number; y0: number; x1: number; y1: number }; place: 'left' | 'right' | 'above' | 'below'; offsetPx: number } | null;
   stability: 'chrome' | 'stable' | 'variable' | 'estimated';
   legendKey: StringKey;
+  /** 3.9.8: the slide's draw order (lower first; the number when absent). */
+  rank?: number;
 }
 
 export interface PinLayoutLike {
@@ -61,9 +63,23 @@ export function placeBeside(rect: Rect, place: NonNullable<PinTemplateLike['anch
   }
 }
 
-/** The first of a key's hits (by hit order) whose centre lies inside the zone. */
+/** True when `inner` is a piece of the longer text at `outer`, on the same line (a word inside another label). */
+function partOf(inner: Rect, outer: Rect): boolean {
+  const SLACK_PX = 3;
+  const sameLine = Math.abs(inner.y + inner.h / 2 - (outer.y + outer.h / 2)) <= Math.max(inner.h, outer.h) / 2;
+  return sameLine && outer.w > inner.w + SLACK_PX && inner.x >= outer.x - SLACK_PX && inner.x + inner.w <= outer.x + outer.w + SLACK_PX;
+}
+
+/**
+ * The first of a key's hits (by hit order) whose centre lies inside the zone.
+ *
+ * 3.9.8 (the review before the release; the owner's Smartscape screen): a hit that is only a word inside another label of the
+ * same screen is not this label — "Nodes" was first found at the end of "Hide unconnected nodes", so the two pins sat on each
+ * other's line. Such a hit is passed over; with no other hit the pin is not anchored (its reading stays, unnumbered).
+ */
 export function anchorHit(record: Pick<PrintRecord, 'anchors'>, anchor: NonNullable<PinTemplateLike['anchor']>): Rect | null {
-  const hits = record.anchors.filter((item) => item.key === anchor.key).sort((a, b) => a.hit - b.hit);
+  const others = record.anchors.filter((item) => item.key !== anchor.key);
+  const hits = record.anchors.filter((item) => item.key === anchor.key && !others.some((other) => partOf(item.rect, other.rect))).sort((a, b) => a.hit - b.hit);
   for (const { rect } of hits) {
     const cx = (rect.x + rect.w / 2) / PRINT_SPACE.width;
     const cy = (rect.y + rect.h / 2) / PRINT_SPACE.height;
@@ -141,6 +157,17 @@ export const PIN_LEGEND_KEYS = [
   'prt.pin.failed.series',
   'prt.pin.failed.list',
   'prt.pin.failed.top',
+  'prt.pin.logsq.query',
+  'prt.pin.logsp.patterns',
+  'prt.pin.logsp.occurrences',
+  'prt.pin.logsp.content',
+  'prt.pin.tx.duration',
+  'prt.pin.tx.http',
+  'prt.pin.vulns.open',
+  'prt.pin.built.dashboard',
+  'prt.pin.built.slos',
+  'prt.pin.built.workflows',
+  'prt.pin.tx.filter',
   'prt.pin.topo.view',
   'prt.pin.topo.nodes',
   'prt.pin.topo.hide',
@@ -238,7 +265,7 @@ function legendBuilders(record: PrintRecord, slot: ShotSlot, pack: EvidencePack 
     'prt.pin.service.rt': () => all({ avg: ms(screen?.avgMs), median: ms(screen?.p50Ms), ratio: ratioText(screen?.avgMs != null && screen.p50Ms != null && screen.p50Ms > 0 ? screen.avgMs / screen.p50Ms : null) }),
     'prt.pin.service.rtPlain': () => all({ avg: ms(screen?.avgMs), median: ms(screen?.p50Ms) }),
     'prt.pin.service.throughput': () => all({ perMin: n(screen === undefined || screen.timeframeMinutes <= 0 ? null : Math.round(screen.requests / screen.timeframeMinutes)) }),
-    'prt.pin.service.outage': () => all({ minutes: n(subjectSig?.outage?.minutes), from: at(subjectSig?.outage?.fromIso), to: at(subjectSig?.outage?.toIso) }),
+    'prt.pin.service.outage': () => all({ minutes: n(subjectSig?.outage?.minutes), from: at(subjectSig?.outage?.fromIso), to: at(subjectSig?.outage?.endIso) }),
     'prt.pin.service.failVsEnv': () => all({ rate: pct(failingRow?.failurePct), envRate: pct(pack?.failing?.envRate == null ? null : 100 * pack.failing.envRate) }),
     'prt.pin.service.endpoints': () => {
       const slowest = screen === undefined ? undefined : [...screen.endpoints].sort((a, b) => (b.p50Ms ?? -1) - (a.p50Ms ?? -1))[0];
@@ -286,6 +313,17 @@ function legendBuilders(record: PrintRecord, slot: ShotSlot, pack: EvidencePack 
     'prt.pin.failed.series': () => all({ rate: pct(share(failed?.totalFailures, failed?.totalRequests)) }),
     'prt.pin.failed.list': () => all({ count: listed(failed?.rows.length, failed?.rows.length, FAILED_ENDPOINTS_ROWS) }),
     'prt.pin.failed.top': () => all({ endpoint: name(topFailed?.endpoint), service: name(topFailed?.name), count: n(topFailed?.failures), share: pct(share(topFailed?.failures, failed?.totalFailures)) }),
+    'prt.pin.logsq.query': () => all({ count: n(logs?.totalErrors), minutes: n(pack?.windows.screen?.minutes) }),
+    'prt.pin.logsp.patterns': () => ({}),
+    'prt.pin.logsp.occurrences': () => ({}),
+    'prt.pin.logsp.content': () => ({}),
+    'prt.pin.tx.duration': () => ({}),
+    'prt.pin.tx.http': () => ({}),
+    'prt.pin.vulns.open': () => ({}),
+    'prt.pin.built.dashboard': () => ({}),
+    'prt.pin.built.slos': () => ({}),
+    'prt.pin.built.workflows': () => ({}),
+    'prt.pin.tx.filter': () => all({ count: n(failed?.totalFailures), minutes: n(pack?.windows.screen?.minutes) }),
     'prt.pin.topo.view': () => all({ services: n(topology?.services) }),
     'prt.pin.topo.nodes': () => all({ isolated: n(topology?.isolated) }),
     'prt.pin.topo.hide': () => ({}),
@@ -391,11 +429,20 @@ function placed(record: PrintRecord, slot: ShotSlot, pack: EvidencePack | null, 
 export function pinsFor(record: PrintRecord, slot: ShotSlot, pack: EvidencePack | null, ctx: AnalysisCtx, layout: PinLayoutLike): { pins: CapturePin[]; legend: string[]; notes: string[]; crossChecks: CrossCheck[] } {
   const computed = placed(record, slot, pack, ctx, layout);
   const byNumber = new Map(computed.map((pin) => [pin.n, pin]));
+  // 3.9.8: the computed pins in the layout's draw order (`rank`); the SE's own pins keep the order the SE gave them.
+  const rankOf = new Map(layout.pins.map((template) => [template.n, template.rank ?? template.n]));
+  // Two pins never say the same thing: a layout may offer one legend on two labels (the better one ranked first).
+  const ranked = [...computed]
+    .sort((a, b) => (rankOf.get(a.n) ?? a.n) - (rankOf.get(b.n) ?? b.n) || a.n - b.n)
+    .filter((pin, index, all) => {
+      const drawnFirst = all.findIndex((other) => other.legend === pin.legend && other.origin !== 'template');
+      return pin.origin === 'template' ? drawnFirst === -1 : drawnFirst === index;
+    });
   // The SE's pins are taken where the SE left them: they were separated when seeded (`placePins`),
   // and a pin the SE moved is never nudged or dropped behind their back.
   const source: Placed[] =
     record.pins.length === 0
-      ? computed
+      ? ranked
       : record.pins
           .filter((pin) => pin.hidden !== true)
           .sort((a, b) => a.n - b.n)

@@ -105,6 +105,11 @@ export interface AnalysisSlide {
   matters: string;
   recoLabel: string;
   reco: string[];
+  /** 3.9.8: the technical sheet, already cut to the lines its room holds (`sheetRoom`); absent or empty, nothing is drawn. */
+  sheetLabel?: string;
+  sheet?: { label: string; value: string }[];
+  /** The label column's share of the sheet (`sheetLabelShare`), so both writers cut at the same place. */
+  sheetLabelShare?: number;
 }
 
 /** The incident, screen by screen: 3..5 steps with thumbnails cropped from the kept prints. */

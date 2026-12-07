@@ -13,6 +13,8 @@ import {
   SOURCE_ACCENT,
   VERDICT_HEX,
   analysisLayout,
+  SHEET_TYPE,
+  sheetLayout,
   capacityLayout,
   clampFocus,
   columnsLayout,
@@ -360,6 +362,32 @@ const AnalysisView = ({ slide, kit }: ViewProps<AnalysisSlide>) => {
           </At>
         </>
       )}
+      {slide.sheetLabel !== undefined && (slide.sheet ?? []).length > 0 && (() => {
+        const sheet = slide.sheet ?? [];
+        const boxes = sheetLayout(layout.findings, sheet.length, slide.sheetLabelShare);
+        return (
+          <>
+            <At rect={boxes.rule} style={{ background: hex(DECK.border) }} />
+            <At rect={boxes.heading} style={text(SHEET_TYPE.heading, { padding: 0, fontWeight: 700, color: hex(DECK.lightBlue) })} data-sheet="heading">
+              {slide.sheetLabel}
+            </At>
+            {sheet.map((row, index) => {
+              const cells = boxes.rows[index];
+              if (cells === undefined) return null;
+              return (
+                <React.Fragment key={index}>
+                  <At rect={cells.label} style={text(SHEET_TYPE.row, { padding: 0, color: hex(SUBTLE), whiteSpace: 'nowrap', overflow: 'hidden' })} data-sheet="label">
+                    {row.label}
+                  </At>
+                  <At rect={cells.value} style={text(SHEET_TYPE.row, { padding: 0, whiteSpace: 'nowrap', overflow: 'hidden' })} data-sheet="value">
+                    {row.value}
+                  </At>
+                </React.Fragment>
+              );
+            })}
+          </>
+        );
+      })()}
       {slide.matters !== '' && block(layout.matters, DECK.green, slide.mattersLabel, slide.matters)}
       {slide.reco.length > 0 && block(layout.reco, DECK.amber, slide.recoLabel, <Bullets lines={slide.reco} size={PRINT_TYPE.reco} />)}
     </>

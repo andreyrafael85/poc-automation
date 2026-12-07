@@ -12,9 +12,9 @@ import { type Entry } from './locales';
  * and positive: a finding is a comparison, never a verdict on the customer.
  */
 
-export const v327PrintsStrings = {
+const raw = {
   // ------------------------------------------------------------------ Tab, header, store, stale
-  'sereport.tab.prints': { en: 'Real proof', 'pt-BR': 'Provas reais' },
+  'sereport.tab.prints': { en: 'Tech Wrapup Manual', 'pt-BR': 'Tech Wrapup Manual' },
   'prt.loading': { en: 'Loading the real-prints deck…', 'pt-BR': 'Carregando o deck de prints reais…' },
   'prt.title': { en: 'Deck of real screens', 'pt-BR': 'Deck de prints reais' },
   'prt.lead': {
@@ -228,7 +228,7 @@ export const v327PrintsStrings = {
   'prt.anom.D9': { en: '{oom} OOM kills in 24 h', 'pt-BR': '{oom} OOM kills em 24 h' },
   'prt.anom.D11': { en: 'One failure, {k} repeated log lines', 'pt-BR': 'Uma falha, {k} linhas de log repetidas' },
   'prt.anom.D13': { en: 'Root cause of {count} problems in 15 days', 'pt-BR': 'Causa raiz de {count} problemas em 15 dias' },
-  'prt.anom.D14': { en: '{count} services upstream of the cause', 'pt-BR': '{count} serviços a montante da causa' },
+  'prt.anom.D14': { en: '{count} {count|service|services} upstream of the cause', 'pt-BR': '{count} {count|serviço|serviços} a montante da causa' },
   'prt.anom.D15': { en: '{count} vulnerabilities to act on now', 'pt-BR': '{count} vulnerabilidades para agir agora' },
   'prt.anom.D16': { en: 'CPU {ratio} the fleet median', 'pt-BR': 'CPU {ratio} a mediana da frota' },
   'prt.anom.D17': { en: 'Incident with no logs: coverage to complete', 'pt-BR': 'Incidente sem logs: cobertura a completar' },
@@ -537,6 +537,10 @@ export const v327PrintsStrings = {
   'prt.an.kpi.topSignature': { en: 'occurrences of the top signature', 'pt-BR': 'ocorrências da assinatura líder' },
   'prt.an.kpi.top3': { en: 'share of the top 3 signatures', 'pt-BR': 'fatia das 3 maiores assinaturas' },
   'prt.an.kpi.origins': { en: 'origins of the top signature', 'pt-BR': 'origens da assinatura líder' },
+  // 3.9.8: the same three labels under a tile that reads 1.
+  'prt.an.kpi.originsOne': { en: 'origin of the top signature', 'pt-BR': 'origem da assinatura líder' },
+  'prt.an.kpi.upstreamOne': { en: 'service upstream of the cause (2 hops)', 'pt-BR': 'serviço a montante da causa (2 saltos)' },
+  'prt.an.kpi.appsOne': { en: 'frontend at the top of the path', 'pt-BR': 'frontend no topo do caminho' },
   'prt.an.kpi.upstream': { en: 'services upstream of the cause (2 hops)', 'pt-BR': 'serviços a montante da causa (2 saltos)' },
   'prt.an.kpi.apps': { en: 'frontends at the top of the path', 'pt-BR': 'frontends no topo do caminho' },
   'prt.an.kpi.onPath': { en: 'path nodes marked by Dynatrace Intelligence', 'pt-BR': 'nós marcados pela Dynatrace Intelligence' },
@@ -937,8 +941,8 @@ export const v327PrintsStrings = {
   'prt.pin.k8s.role.incident': { en: 'cluster of {id}', 'pt-BR': 'cluster do {id}' },
   'prt.pin.k8s.role.pressure': { en: 'highest resource pressure', 'pt-BR': 'maior pressão de recursos' },
   'prt.pin.k8s.health': {
-    en: 'Health chips: CPU requested {cpu} and memory requested {mem} of allocatable',
-    'pt-BR': 'Chips de saúde: CPU reservada {cpu} e memória reservada {mem} do alocável',
+    en: 'Health at a glance: the API server, CPU, memory, workloads and monitoring chips; {cpu} of the CPU and {mem} of the memory requested',
+    'pt-BR': 'Saúde num relance: os chips de API server, CPU, memória, workloads e monitoramento; {cpu} da CPU e {mem} da memória reservadas',
   },
   'prt.pin.k8s.cpu': {
     en: 'CPU: {used} used of {req} requested cores ({pct}) — allocatable {alloc}',
@@ -1029,3 +1033,9 @@ export const v327PrintsStrings = {
   'prt.pin.host.processes': { en: 'Processes: the heaviest ones show in this list', 'pt-BR': 'Processos: os mais pesados aparecem nesta lista' },
   'prt.pin.host.problems': { en: 'Problems: root cause of {count} problems in 15 days', 'pt-BR': 'Problemas: causa raiz de {count} problemas em 15 dias' },
 } as const satisfies Record<string, Entry>;
+
+/**
+ * Typed as `Entry` per key, not as the literal texts (2026-12-05): the merged dictionary's inferred type had reached the length
+ * the compiler serializes (TS7056). Type-only — every text is the same at run time.
+ */
+export const v327PrintsStrings: { readonly [K in keyof typeof raw]: Entry } = raw;

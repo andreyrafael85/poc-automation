@@ -148,6 +148,11 @@ export interface CaptureSlide {
   assistLabel: string;
   assist: string[];
   findingsLabel: string;
+  /**
+   * 3.9.8: the heading of the findings beside or under the picture. "Key findings" when they are the slide's only findings;
+   * "In short" when the strip along the bottom has its own "Key findings" card — the slide showed the same heading twice.
+   */
+  underLabel: string;
   /** The findings in the right column. */
   findings: string[];
   /** Under the picture: the section's drawn chart or table, or (without one) its findings. */
@@ -212,7 +217,8 @@ export const BUDGET = {
   tableRows: 6,
   tableCols: 4,
   tableCell: 48,
-  agenda: 16,
+  // 3.9.8: every section is announced (it was 16, and a deck may have 20); see `agendaType` for the size.
+  agenda: 24,
   agendaItem: 64,
   /** 3.5.6 (owner's validation of 3.5.5: "4 a 5 pins por captura com informações ricas"). */
   pins: 5,
@@ -273,6 +279,8 @@ export interface DeckSpecOptions {
   coverTitle?: string;
   seLabel?: string;
   findingsLabel?: string;
+  /** The heading of the findings by the picture when the strip has its own "Key findings" (3.9.8). */
+  underLabel?: string;
   captureLabel?: string;
   pinsLabel?: string;
   agendaTitle?: string;
@@ -699,6 +707,7 @@ function storySlide(section: WrapupSection, model: WrapupModel, options: DeckSpe
     assistLabel: model.strings.assistLabel,
     assist,
     findingsLabel: options.findingsLabel ?? 'Key findings',
+    underLabel: stripFindings.length > 0 ? (options.underLabel ?? 'In short') : (options.findingsLabel ?? 'Key findings'),
     findings: side,
     under,
     stripFindings,

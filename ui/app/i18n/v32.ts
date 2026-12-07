@@ -80,8 +80,8 @@ export const v32Strings = {
     'pt-BR': 'Tentativas demais. Tente de novo em {s} s.',
   },
   'gate.unavailable': {
-    en: 'The password could not be checked right now (the tenant did not answer). Try again in a moment.',
-    'pt-BR': 'Não foi possível verificar a senha agora (a tenant não respondeu). Tente de novo em instantes.',
+    en: 'The password could not be checked right now (the tenant did not answer). Try again in a moment. If it keeps happening, your user may be missing the permission to read the app’s saved state on this environment (state:app-states:read): ask the environment’s administrator.',
+    'pt-BR': 'Não foi possível verificar a senha agora (a tenant não respondeu). Tente de novo em instantes. Se continuar, pode faltar ao seu usuário a permissão de ler o estado salvo do app neste ambiente (state:app-states:read): peça ao administrador do ambiente.',
   },
   'gate.success': { en: 'Access granted', 'pt-BR': 'Acesso liberado' },
   'gate.vault.aria': {
