@@ -21,7 +21,7 @@
       },
       {
         "name": "storage:system:read",
-        "comment": "dt.system.events: billing usage, workflow and query execution events, platform adoption and the billing of the app's own queries."
+        "comment": "dt.system.events: usage, workflow and query execution events, and the usage of the app's own queries."
       },
       {
         "name": "storage:buckets:read",
@@ -61,7 +61,7 @@
       },
       {
         "name": "state:user-app-states:read",
-        "comment": "Reads the user's own working figures (rates, price-table setting, baseline, language). Readable only by that user."
+        "comment": "Reads the user's own working figures (working figures, baseline, language). Readable only by that user."
       },
       {
         "name": "state:user-app-states:write",

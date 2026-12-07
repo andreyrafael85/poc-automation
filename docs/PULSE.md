@@ -15,7 +15,7 @@ and nobody should build the same analysis twice.
 | --- | --- | --- |
 | Role | Measures and judges the platform's use | Runs the PoC: story, evidence, builder, timeline, reports |
 | Owns | Criteria, thresholds, scores, verdicts, tiers, adoption, governance, discoveries (needs attention, where to act first, opportunities, next steps), remediation actions, the Pulse screens | Evidence pages (raw facts with provenance), PoC plan, PoC Builder, value and ROI, exports, the stage navigation |
-| Code | Pulse repository: [github.com/mbdccoletta/Pulse-Assessment-App](https://github.com/mbdccoletta/Pulse-Assessment-App) | This repository |
+| Code | The Pulse Assessment repository, kept by its maintainer | This repository |
 | In this app | `ui/app/pulse-assessment/` — a **generated copy**, mounted under `/pulse` | Everything else |
 
 PoC Automation reads Pulse in two ways only:

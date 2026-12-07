@@ -75,7 +75,7 @@ where to act first, opportunities, next steps, remediation) comes from Pulse. Po
 
 - `ui/app/pulse-assessment/` is a generated copy of Pulse: never edit it, re-export it.
 - A new or changed analysis is **not** implemented here: open an issue or pull request in the
-  [Pulse Assessment repository](https://github.com/mbdccoletta/Pulse-Assessment-App) for the maintainer's review.
+  Pulse Assessment repository for its maintainer's review.
 
 Rules, the request checklist and the overlaps still being retired: [docs/PULSE.md](docs/PULSE.md).
 
@@ -398,7 +398,7 @@ outra pessoa deve removê-los antes de qualquer uso (`npm run brand:strip` volta
 da plataforma e toda descoberta que leva a uma decisão (o que precisa de atenção, onde agir primeiro, oportunidades,
 próximos passos) vêm do Pulse; o PoC Automation não julga a plataforma nem deriva descobertas próprias. A pasta
 `ui/app/pulse-assessment/` é uma cópia gerada: não edite. Uma análise nova ou alterada não é feita aqui: abra uma issue
-ou um pull request no [repositório do Pulse Assessment](https://github.com/mbdccoletta/Pulse-Assessment-App) para a
+ou um pull request no repositório do Pulse Assessment para a
 revisão do mantenedor. Regras e checklist do pedido: [docs/PULSE.md](docs/PULSE.md).
 
 Para começar: `npm ci`, depois `npx dt-app dev --environment-url https://<id-do-ambiente>.apps.dynatrace.com/`.

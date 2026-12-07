@@ -134,7 +134,7 @@
 - Percentages on screen are cut, never rounded up — gauges, rings, donuts, ratios, the Overview, Executive summary,
   Value, SE Report and the PoC road (`utils/truncPct.ts`); a share above 0 and under 1 keeps a decimal, so 5 open of
   1,165 reads 0.4 %, never 0 %. The log service context reads one figure on the whole Logs page.
-- the 3.8.5 panels found a page again: OneAgent versions, coverage gaps and single points of failure under
+- The 3.8.5 panels found a page again: OneAgent versions, coverage gaps and single points of failure under
   Infrastructure → Host inventory; SLOs, alerting profiles and notifications on Automation.
 - Settings: the help box no longer counts "four steps" above the five; the setup guide no longer says "five of the
   seven"; the Partner step no longer promises the prerequisites (they are in Bring your data).
