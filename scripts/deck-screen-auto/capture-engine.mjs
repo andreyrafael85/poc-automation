@@ -187,7 +187,8 @@ const tenantIdOf = (host) => host.split(/[.:]/)[0];
  * the VM's account instead, so the same guards hold without the wrapper.
  */
 export const VM = Object.freeze({
-  account: 'vm-account',
+  // The VM's account, from the environment (never written in the code): PVS_VM_ACCOUNT.
+  account: process.env.PVS_VM_ACCOUNT ?? '',
   /** Customer tenants are refused by their SHA-256 (BLOCKED_TENANT_SHA256), never named here. */
   denyHosts: Object.freeze([]),
 });
@@ -200,7 +201,7 @@ export function machineFacts() {
   } catch {
     account = '';
   }
-  return { vmAccount: process.platform === 'linux' && account === VM.account };
+  return { vmAccount: process.platform === 'linux' && VM.account !== '' && account === VM.account };
 }
 
 /**

@@ -53,7 +53,7 @@ const escape = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCode
 /** Screens served in another state: Logs whose query did not run, Transactions whose list came back empty (no rows). */
 const fakeState = { logsNotRun: false, txEmpty: false, noPatterns: false, noChart: false, loader: null };
 /**
- * Words the real screens show besides the labels, before them in the page (lab-tenant, 2026-12-05): on Transactions the app's
+ * Words the real screens show besides the labels, before them in the page (the lab tenant, 2026-12-05): on Transactions the app's
  * own tab, the migration banner and the facets repeat "Transactions", "Requests", "Endpoint", "Failure" — the lens keeps
  * the first 3 hits of a label, so a layout must not ask for words these hold.
  */
@@ -64,11 +64,11 @@ const DISTRACTORS = {
     { text: 'Transactions', x: 0.06, y: 0.27 },
     { text: 'Transaction name', x: 0.05, y: 0.463 },
     { text: 'Failure', x: 0.04, y: 0.658 },
-    // The filter's own "Failure" and its echo (lab-tenant, 16:02Z): with the facet, 3 hits before the rows' "Failure".
+    // The filter's own "Failure" and its echo (the lab tenant, 16:02Z): with the facet, 3 hits before the rows' "Failure".
     { text: 'Failure', x: 0.33, y: 0.075 },
     { text: 'Failure', x: 0.24, y: 0.105 },
   ],
-  // Logs in Patterns (the owner's screenshot, lab-tenant, 2026-12-05): the toolbar's "Patterns" button, the facets' "status" and
+  // Logs in Patterns (the owner's screenshot, the lab tenant, 2026-12-05): the toolbar's "Patterns" button, the facets' "status" and
   // "ERROR", the chart legend's "ERROR" — before the table — and, in the rows' content, words to mask and words to keep.
   'logs.patterns': [
     { text: 'Patterns Preview', x: 0.83, y: 0.07 },

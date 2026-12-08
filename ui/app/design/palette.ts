@@ -261,7 +261,7 @@ export const ROLE_TONE: Record<ChartRole, Tone> = {
  * Brand accent for the customer's own name.
  *
  * The engagement chip was always Dynatrace blue. For a customer whose brand is
- * orange — ACME was the example given — a blue chip beside their orange logo
+ * orange — a bank with an orange brand was the example given — a blue chip beside their orange logo
  * reads as someone else's app with their name pasted on it.
  *
  * These twelve are read from the Strato categorical and sequential token

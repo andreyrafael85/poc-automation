@@ -279,7 +279,7 @@ describe('the lens (scripts/deck-screen-auto/lens), the capture in the SE’s ow
     const lensEngine = loadEngine();
     const clip = { width: 1720, height: 1080 };
     const at = (x: number, y: number, tag: string) => ({ x, y, width: 50, height: 17, tag });
-    // Page order on lab-tenant (2026-12-05 16:02Z, lens 0.2.1): the "Failure" facet, the filter's "Failure", its echo, then the rows.
+    // Page order on the lab tenant (2026-12-05 16:02Z, lens 0.2.1): the "Failure" facet, the filter's "Failure", its echo, then the rows.
     const hits = [at(64, 705, 'facet'), at(553, 74, 'filter'), at(384, 108, 'echo'), at(1122, 674, 'row 1'), at(1122, 699, 'row 2')];
     const zone = LAYOUTS['tracing.transactions'].identity?.zone ?? null;
     expect(lensEngine.pickHits(hits, null, clip, 3).map((hit) => hit.tag)).toEqual(['facet', 'filter', 'echo']);
@@ -290,7 +290,7 @@ describe('the lens (scripts/deck-screen-auto/lens), the capture in the SE’s ow
   });
 
   it('masks words in log messages — IPs, hosts with their port, ids, tokens — and leaves times, source lines and counts', () => {
-    // As the page reader compiles them ('gi'), on lines of the real Logs and Patterns captures (lab-tenant, 2026-12-05).
+    // As the page reader compiles them ('gi'), on lines of the real Logs and Patterns captures (the lab tenant, 2026-12-05).
     const patterns = loadEngine().MASK_PATTERNS.map((pattern) => ({ reason: pattern.reason, re: new RegExp(pattern.source, 'gi') }));
     const masked = (line: string) => patterns.flatMap(({ reason, re }) => [...line.matchAll(re)].map((match) => `${reason}:${match[0]}`));
     // Every reason is one the app's import knows (an unknown one would be dropped, leaving the word unmasked).
@@ -707,7 +707,7 @@ describe('the screens the platform changed, on layouts of their own (this tab on
     expect([...fallbackFromCapture(raw, new Set(), { [logs.id]: 'https://abc12345.apps.dynatrace.com/ui/intent/dynatrace.logs/view_query#%7B%7D' })]).toEqual([logs.id]);
   });
 
-  // The rects below are the real ones (print space, 1720 × 1080): the owner's Logs capture by intent (lens 0.2.1, lab-tenant,
+  // The rects below are the real ones (print space, 1720 × 1080): the owner's Logs capture by intent (lens 0.2.1, the lab tenant,
   // 2026-12-05 14:20Z), the 0.1.2 Logs capture that stopped at "Run query", and the 0.1.2 Transactions capture.
   const hit = (x: number, y: number, w: number, h: number) => ({ key: 'identity', rect: { x, y, w, h } });
   const editorError = hit(243, 140, 58, 16);
@@ -727,7 +727,7 @@ describe('the screens the platform changed, on layouts of their own (this tab on
     expect(queryZones.query).toEqual({ x0: 0, y0: 0.1, x1: 0.6, y1: 0.27 });
   });
 
-  // The owner's Patterns screenshot (lab-tenant, 2026-12-05, 1677 × 1048 — the facets open and the chart shown), in print space.
+  // The owner's Patterns screenshot (the lab tenant, 2026-12-05, 1677 × 1048 — the facets open and the chart shown), in print space.
   const at = (fx: number, fy: number, w = 45) => ({ key: 'identity', rect: { x: Math.round(fx * 1720), y: Math.round(fy * 1080), w, h: 16 } });
 
   it('confirms the Patterns screen by ERROR in its rows’ status column, never by the facet, the chart legend or the filter', () => {

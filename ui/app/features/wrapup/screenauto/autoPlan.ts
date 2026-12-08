@@ -36,7 +36,7 @@ export function logsIntentUrl(tenantHost: string, from = 'now()-2h', to = 'now()
 
 /**
  * 0.2.4 (the owner, 2026-12-05: "Poderia ter a visão do patterns como primária e se não tiver disponível a anterior"): Logs in
- * its Patterns view, through the Logs app's intent `view_log_patterns` (declared in its manifest, read on lab-tenant: Logs
+ * its Patterns view, through the Logs app's intent `view_log_patterns` (declared in its manifest, read on the lab tenant: Logs
  * 1.31.1; `filterFieldQuery` required, `dt.timeframe` optional), filtered to the errors with the filter field's own syntax.
  * The window stays the two hours of the query screen, so the slide's numbers are read over the same window as before.
  */

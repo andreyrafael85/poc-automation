@@ -273,7 +273,7 @@ export const LAYOUTS: Readonly<Record<LayoutKey, LayoutTemplate>> = {
   // (right edge). The labels hold only in the Patterns view: the filter field's "status" (top, not the facet heading), the
   // "N patterns" chip and the "occurrences" and "content" headers — a records view never has them, so a Logs app without
   // Patterns reads as incomplete and the tab falls back to `logs.query`. Zones wide enough for the facets panel open or
-  // closed and the chart shown or hidden. Positions from the owner's screenshot, then the real 0.2.4 capture (lab-tenant,
+  // closed and the chart shown or hidden. Positions from the owner's screenshot, then the real 0.2.4 capture (the lab tenant,
   // 2026-12-05 21:37Z: 5 of 5 labels in their zones). Pin 4 says no number: the screen's counts are Patterns' own, which
   // never match the DQL signatures of the analytical slide; pin 2 sits above its chip (the gap under the chart), out of pin 4's way.
   'logs.patterns': {
@@ -299,7 +299,7 @@ export const LAYOUTS: Readonly<Record<LayoutKey, LayoutTemplate>> = {
   // `tracing.failedList`'s labels now land (the 0.1.2 capture: every hit on the banner). The lens keeps the first 3 hits of a
   // label, so these labels are words the banners do not hold: the table's own headers. The identity is the result, as for
   // Logs: "Failure" in the rows' status column, so a list that came back empty never counts (the filter shows either way).
-  // Positions from one capture (lab-tenant, 2026-12-05): estimated.
+  // Positions from one capture (the lab tenant, 2026-12-05): estimated.
   'tracing.transactions': {
     key: 'tracing.transactions',
     appLabelKey: 'prt.app.tracing',
