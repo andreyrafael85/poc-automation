@@ -105,7 +105,7 @@ describe('the lens 0.3.1', () => {
 
 describe('What’s new', () => {
   it('opens on 3.9.9, in three languages, and keeps ten', () => {
-    expect(WHATS_NEW[0]?.key).toBe('help.whatsNew.i137');
+    expect(WHATS_NEW[3]?.key).toBe('help.whatsNew.i137'); // 3.9.10 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i137', locale)).toMatch(/^3\.9\.9 — /);
   });

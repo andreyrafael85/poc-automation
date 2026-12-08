@@ -130,6 +130,7 @@ export const AccessGate = ({ opened = false }: { opened?: boolean }) => {
               value={password}
               onChange={setPassword}
               autoComplete="off"
+              placeholder={t('gate.password.placeholder')}
               aria-labelledby={labelId}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') void submit();

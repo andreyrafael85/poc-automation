@@ -1,6 +1,6 @@
 # Permissions
 
-The app's manifest (`app.config.json`) declares **29 scopes** (release 3.9.9), each with a comment. The platform shows
+The app's manifest (`app.config.json`) declares **29 scopes** (release 3.9.12), each with a comment. The platform shows
 them at
 install time and the installing administrator accepts them. Scopes limit what the **app** may call; what a person
 can actually read or change is still decided by their own IAM permissions on the environment. A query whose scope
@@ -27,7 +27,7 @@ the environment; the app's scopes give nobody a permission they do not hold.
 | `storage:bizevents:read` | Business observability. |
 | `storage:security.events:read` | Vulnerabilities and runtime risk. Without it the Security page shows an explicit no-permission state. |
 | `storage:user.sessions:read` | Real user sessions. Without access the app shows an explicit gap. |
-| `storage:spans:read` | Since 3.9.0, for the embedded Pulse Assessment: its tracing and AI Observability criteria read spans. No catalog query of the app reads spans. |
+| `storage:spans:read` | Since 3.9.0, for the embedded Pulse Assessment: its tracing and AI Observability criteria read spans. Since 3.9.10 one catalog query reads them too: `ai.spans`, AI Observability's agents, tools and models (a 1:10 sample of the last 24 hours). |
 
 ## App State — the PoC's configuration
 
@@ -98,9 +98,9 @@ catalog holds 132 queries, all on the scopes above.
 - **No scope for the first day of the PoC** (since 3.9.9). Its one JavaScript task reads and writes its PDF as the
   workflow's actor, who needs, besides the reads of the policy in Settings → Automation, `document:documents:read`,
   `document:documents:write`, `storage:system:read`, `storage:security.events:read` and `storage:smartscape:read`; a
-  part whose read is not permitted is left out of the report. With "Include the latest Pulse Assessment reading" the
-  workflow carries no actor and runs as whoever saves it, because Pulse keeps its readings private to the person who
-  ran them.
+  part whose read is not permitted is left out of the report. Its security part also needs Runtime Vulnerability
+  Analytics turned on in the environment (Settings → Analyze and alert → Application Security → Vulnerability
+  analytics); until it reports, that part is left out.
 - **No e-mail attachment.** The platform's e-mail action sends text only, so the reports' e-mails carry the links of
   their PDF and dashboard; whoever opens them needs access to those documents.
 - **No scope for the token security agent.** Its workflow reads the access tokens and the credential vault (metadata

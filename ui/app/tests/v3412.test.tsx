@@ -48,8 +48,8 @@ describe('one Coverage page', () => {
     // Next release: the Value cycle page's link panel names Pulse Assessment in its caption.
     // Next release: the value cycle guide names Pulse Assessment where a step is measured by it.
     // 3.9.0: its What's new names Pulse Assessment, the engine it embeds.
-    // 3.9.9: the First-day kit and its report name Pulse Assessment, whose latest reading they show.
-    const FIRSTDAY = ['help.whatsNew.i137', 'fdk.step1', 'fdw.mailClosing', 'fdk.pulse.label', 'fdk.pulse.none', 'fdk.pulse.open', 'fdw.factPulse', 'fdw.pulseLead', 'fdw.pulseMethod'];
+    // 3.9.9: its What's new names Pulse Assessment (the First-day kit showed its reading until 3.9.10).
+    const FIRSTDAY = ['help.whatsNew.i137'];
     const PULSE = new Set([...FIRSTDAY, 'help.whatsNew.i131', 'help.whatsNew.i132', 'stage.assessment', 'stage.assessment.blurb', 'nav.pulseGuide', 'cycle.pulse.caption', 'pulse.summary.title', 'cva.source.pulse', 'cva.noPulse']);
     const said = ALL_KEYS.filter((key) => key !== 'help.whatsNew.i85' && !PULSE.has(key)).filter((key) => {
       const entry = entryFor(key);

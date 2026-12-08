@@ -1,6 +1,6 @@
 # Architecture
 
-> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.9.9
+> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.9.12
 >
 > The code is the source of truth. This document describes how the app is built and the rules it keeps.
 
@@ -533,10 +533,9 @@ text plus a few reads of its own for the hourly shape, and writes them as a PDF 
 document of type `pdf`, rewritten on each run); a second task e-mails the figures with the PDF's link. The report also
 says **where the problems concentrate** (the five entities named by the most problems) and which had the **widest
 reach among users**, and counts the relations Smartscape mapped and the events evaluated. A read that does not answer
-leaves its part out; nothing is estimated; a share is cut, never rounded up. With **"Include the latest Pulse
-Assessment reading"** the report adds pages with Pulse's overall score, what it found in use and each capability;
-Pulse keeps its readings private to whoever ran it, so that workflow carries **no actor** and runs as the person who
-saves it — without a reading at run time those pages are left out. "What this PoC prepared" (dates, criteria, what
+leaves its part out; nothing is estimated; a share is cut, never rounded up. Since 3.9.10 the report reads only the
+environment's own figures (the optional Pulse pages of 3.9.9 left) and the workflow runs as the service user saved in
+Settings; the kit says where its security part comes from (Runtime Vulnerability Analytics). "What this PoC prepared" (dates, criteria, what
 the Register holds) is fixed when the workflow is saved. Past the first days the report titles itself by its 24 hours
 rather than as the first day.
 

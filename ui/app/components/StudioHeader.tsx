@@ -5,14 +5,16 @@ import { Menu } from '@dynatrace/strato-components/navigation';
 
 import { Chip, InformationOverlay } from '@dynatrace/strato-components/content';
 import { Select, Switch } from '@dynatrace/strato-components/forms';
-import { AppHeader, Flex, HelpMenu } from '@dynatrace/strato-components/layouts';
+import { AppHeader, Flex, HelpMenu, InputGroup } from '@dynatrace/strato-components/layouts';
 import { Paragraph, Text } from '@dynatrace/strato-components/typography';
 import {
+  ClockIcon,
   LockIcon,
   LogoutIcon,
   PlayIcon,
   RefreshIcon,
   WarningIcon,
+  WorldmapIcon,
 } from '@dynatrace/strato-icons';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -26,6 +28,7 @@ import {
 } from '../config/appInfo';
 import { BRAND_COLOR } from '../design/palette';
 import { isSafeImageDataUrl } from '../utils/logo';
+import { localToday, pocDay } from '../models/pocDay';
 import { LOCALES, LOCALE_LABELS, type StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { TIMEFRAME_PRESETS, hasCostWarning } from '../utils/time';
@@ -136,8 +139,22 @@ export const StudioHeader = () => {
     executiveMode,
     setExecutiveMode,
     persistence,
+    pocPlan,
   } = useStudio();
-  const { t, formatTime } = useTranslation();
+  const { t, formatTime, formatDay, formatNumber } = useTranslation();
+  // 3.9.10 (proposal v13, option A): the PoC's day under the customer's name, from the plan's dates; nothing without them.
+  const day = pocDay(pocPlan.startDate, pocPlan.endDate, localToday());
+  const dayLine =
+    day === null
+      ? null
+      : day.kind === 'before'
+        ? t('hdr.poc.before', { day: formatDay(day.start) })
+        : day.kind === 'after'
+          ? t('hdr.poc.after', { day: formatDay(day.end) })
+          : day.total === null
+            ? t('hdr.poc.day', { n: formatNumber(day.day) })
+            : t('hdr.poc.dayOf', { n: formatNumber(day.day), total: formatNumber(day.total) });
+  const logo = parameters.customerLogoDataUrl !== null && isSafeImageDataUrl(parameters.customerLogoDataUrl) ? parameters.customerLogoDataUrl : null;
   const access = useAccess();
   const [panel, setPanel] = useState<HelpPanelId | null>(null);
 
@@ -177,31 +194,41 @@ export const StudioHeader = () => {
         */}
         <AppHeader.ActionItems>
           {/*
-            3.9.5 (proposal v10, item 2): the customer chip carries the customer's logo, never a coloured dot (a dot
-            read as an event or error indicator). The brand colour, when one is chosen, is only a thin line along the
-            chip's bottom; "No colour" ('default') draws none. Both are decorative: the chip's name says who it is.
+            3.9.10 (proposal v13, option A — the owner's choice of 2026-12-08: "hoje com a logo do cliente parece solta com
+            o nome"): the customer is a card — the logo on a light tile of its own (dark, light and transparent logos all
+            read), the name, and the PoC's day under it. The brand colour, when one is chosen, is a 2 px line along the
+            card's bottom; "No colour" ('default') draws none. Below 640 px the card hides, as the chip did (the strip is full there).
           */}
           {parameters.customerName !== '' && (
-            <Chip
-              className={parameters.brandTone === 'default' ? 'pvs-hdr__customer' : 'pvs-hdr__customer pvs-hdr__customer--brand'}
-              style={
-                parameters.brandTone === 'default'
-                  ? undefined
-                  : { ['--pvs-hdr-brand' as string]: BRAND_COLOR[parameters.brandTone] }
-              }
-              color="neutral"
-              variant="accent"
-              size="condensed"
-              aria-label={`${t('shell.customer')}: ${parameters.customerName}`}
+            <div
+              role="group"
+              className={[
+                'pvs-hdr__customer',
+                'pvs-hdr__card',
+                parameters.brandTone === 'default' ? '' : 'pvs-hdr__customer--brand',
+                logo === null ? 'pvs-hdr__card--nologo' : '',
+              ]
+                .filter((name) => name !== '')
+                .join(' ')}
+              style={parameters.brandTone === 'default' ? undefined : { ['--pvs-hdr-brand' as string]: BRAND_COLOR[parameters.brandTone] }}
+              aria-label={`${t('shell.customer')}: ${parameters.customerName}${dayLine === null ? '' : ` · ${dayLine}`}`}
               data-testid="header-customer"
+              data-day={day === null ? 'none' : day.kind}
             >
-              {parameters.customerLogoDataUrl !== null && isSafeImageDataUrl(parameters.customerLogoDataUrl) && (
-                <Chip.Prefix>
-                  <img className="pvs-hdr__logo" src={parameters.customerLogoDataUrl} alt="" aria-hidden="true" />
-                </Chip.Prefix>
+              {logo !== null && (
+                <span className="pvs-hdr__tile" aria-hidden="true">
+                  <img className="pvs-hdr__logo" src={logo} alt="" />
+                </span>
               )}
-              {parameters.customerName}
-            </Chip>
+              <span className="pvs-hdr__who" aria-hidden="true">
+                <span className="pvs-hdr__name">{parameters.customerName}</span>
+                {dayLine !== null && (
+                  <span className="pvs-hdr__day" data-testid="header-poc-day">
+                    {dayLine}
+                  </span>
+                )}
+              </span>
+            </div>
           )}
 
           {(persistence.status === 'forbidden' || persistence.status === 'error' || persistence.status === 'conflict') && (
@@ -242,9 +269,8 @@ export const StudioHeader = () => {
           <ExecutiveToggle where="strip" executiveMode={executiveMode} setExecutiveMode={setExecutiveMode} />
 
           <InformationOverlay>
-            <InformationOverlay.Trigger className="pvs-hdr__asof">
-              <Text>{t('shell.asOf', { time: formatTime(resolvedTimeframe.endIso) })}</Text>
-            </InformationOverlay.Trigger>
+            {/* 3.9.10 (proposal v13, option A): the read time moved into Refresh, which is what moves it; the detail stays here. */}
+            <InformationOverlay.Trigger className="pvs-hdr__asof" aria-label={t('shell.asOf', { time: formatTime(resolvedTimeframe.endIso) })} />
             <InformationOverlay.Content>
               <Flex flexDirection="column" gap={4}>
                 <Paragraph>{t('shell.windowExplain')}</Paragraph>
@@ -263,14 +289,26 @@ export const StudioHeader = () => {
               a half-translated screen while navigating. */}
           {/* Next release (Strato): named by `aria-label`, as Strato's header controls are; a visible
               label beside it broke mid-word ("Langu age") when the strip was tight. */}
-          <Flex className="pvs-hdr__group pvs-hdr__group--locale" alignItems="center">
+          <InputGroup className="pvs-hdr__group pvs-hdr__view" data-testid="header-view">
+            {/* 3.9.10 (proposal v13, option A): language and window are one group — how this screen is read. */}
             <Select
+              className="pvs-hdr__select pvs-hdr__select--locale"
               value={locale}
               onChange={(value) => {
                 if (typeof value === 'string') setLocale(value);
               }}
               aria-label={t('shell.language')}
             >
+              {/* 3.9.10 (the owner, after the deploy: "no idioma não tem o globo mundial como na proposta"): a world icon
+                  before the language — Strato has no globe; its world map is the closest. */}
+              <Select.Trigger>
+                <Select.DisplayValue>
+                  <Select.Prefix>
+                    <WorldmapIcon aria-hidden="true" />
+                  </Select.Prefix>
+                  {LOCALE_LABELS[locale]}
+                </Select.DisplayValue>
+              </Select.Trigger>
               {/* Options are only valid inside Select.Content. Without the
                   wrapper the Select renders its empty state instead. */}
               <Select.Content>
@@ -281,17 +319,23 @@ export const StudioHeader = () => {
                 ))}
               </Select.Content>
             </Select>
-          </Flex>
-
-          {/* Next release (Strato): named by `aria-label` too ("Windo w" no more). */}
-          <Flex className="pvs-hdr__group pvs-hdr__group--window" alignItems="center">
+            {/* Next release (Strato): named by `aria-label` too ("Windo w" no more). */}
             <Select
+              className="pvs-hdr__select pvs-hdr__select--window"
               value={timeframe}
               onChange={(value) => {
                 if (typeof value === 'string') setTimeframe(value);
               }}
               aria-label={t('shell.window')}
             >
+              <Select.Trigger>
+                <Select.DisplayValue>
+                  <Select.Prefix>
+                    <ClockIcon aria-hidden="true" />
+                  </Select.Prefix>
+                  {t(`timeframe.${timeframe}` as StringKey)}
+                </Select.DisplayValue>
+              </Select.Trigger>
               <Select.Content>
                 {TIMEFRAME_PRESETS.map((preset) => (
                   <Select.Option key={preset.expression} value={preset.expression}>
@@ -301,10 +345,10 @@ export const StudioHeader = () => {
                 ))}
               </Select.Content>
             </Select>
-          </Flex>
+          </InputGroup>
 
-          <AppHeader.ActionButton prefixIcon={<RefreshIcon />} onClick={refresh}>
-            {t('shell.refresh')}
+          <AppHeader.ActionButton prefixIcon={<RefreshIcon />} onClick={refresh} data-testid="header-refresh">
+            {t('hdr.refreshAt', { time: formatTime(resolvedTimeframe.endIso) })}
           </AppHeader.ActionButton>
         </AppHeader.ActionItems>
 

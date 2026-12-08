@@ -157,16 +157,30 @@ export function serviceSignals(service: NonNullable<EvidencePack['services']>[nu
   }
 
   let p90: ServiceSignals['p90'] = null;
-  const p90Base = baselineOf(p90Us, anchorMs).value;
+  // 3.9.10: the usual p90 (the baseline) is read only from minutes with MIN_REQ requests, and the worst minute needs
+  // at least `p90MinRequests`. On a quiet minute one slow request is the p90 by itself — on the lab (2026-12-08, 6 h,
+  // metrics at 0 B) every per-minute p90 above 5 s but two came from a minute with fewer than 20 requests, while the
+  // services' usual p90 was 40–80 ms; a deck read "62.9 min, normal 86.1 s". An incident's worst minute keeps its
+  // spike (its throughput falls by design), but never on one or two requests.
+  const p90Guard = minRequestsGuard(base);
+  const p90Usual: MinuteSeries = {
+    ...p90Us,
+    values: p90Us.values.map((value, index) => ((requests.values[index] ?? 0) >= p90Guard ? value : null)),
+  };
+  const p90Counted: MinuteSeries = {
+    ...p90Us,
+    values: p90Us.values.map((value, index) => ((requests.values[index] ?? 0) >= THRESHOLDS.p90MinRequests ? value : null)),
+  };
+  const p90Base = baselineOf(p90Usual, anchorMs).value;
   let worstIndex = -1;
-  p90Us.values.forEach((value, index) => {
-    if (value !== null && (worstIndex < 0 || value > (p90Us.values[worstIndex] ?? -Infinity))) worstIndex = index;
+  p90Counted.values.forEach((value, index) => {
+    if (value !== null && (worstIndex < 0 || value > (p90Counted.values[worstIndex] ?? -Infinity))) worstIndex = index;
   });
   if (p90Base !== null && p90Base > 0 && worstIndex >= 0) {
     const baselineMs = p90Base / 1000;
-    const worstMs = (p90Us.values[worstIndex] ?? 0) / 1000;
+    const worstMs = (p90Counted.values[worstIndex] ?? 0) / 1000;
     const ratio = worstMs / baselineMs;
-    p90 = { baselineMs, worstMs, worstIso: isoAt(p90Us, worstIndex), ratio, spike: ratio >= THRESHOLDS.p90SpikeRatio && worstMs >= THRESHOLDS.p90SpikeMinMs };
+    p90 = { baselineMs, worstMs, worstIso: isoAt(p90Counted, worstIndex), ratio, spike: ratio >= THRESHOLDS.p90SpikeRatio && worstMs >= THRESHOLDS.p90SpikeMinMs };
   }
   return { id: service.id, name: service.name, baseline, outage, collapse, gap, p90 };
 }

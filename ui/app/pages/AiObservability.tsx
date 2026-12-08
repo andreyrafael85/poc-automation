@@ -5,6 +5,7 @@ import { Heading, Link, Paragraph, Text } from '@dynatrace/strato-components/typ
 import { AIModelIcon, ExternalLinkIcon } from '@dynatrace/strato-icons';
 
 import { ChartFrame } from '../components/ChartFrame';
+import { QueryStateBoundary } from '../components/QueryStateBoundary';
 import { DqlDisclosure } from '../components/DqlDisclosure';
 import { PageSummary, type SummaryItem } from '../components/PageSummary';
 import { SectionIntro } from '../components/SectionIntro';
@@ -19,7 +20,7 @@ import './aiObservability.css';
 import { useCatalogQuery } from '../hooks/useCatalogQuery';
 import { useSummaryFact } from '../hooks/useSummaryFact';
 import { useTranslation, type Translation } from '../i18n/useTranslation';
-import { aiCallRows, aiCallTotals, aiModelCards, aiTokenRows, aiTotals, tokensByModel, tokensByService, type AiCallRow, type AiTokenRow } from '../models/aiObservability';
+import { aiCallRows, aiCallTotals, aiModelCards, aiSpanNames, aiSpanRows, aiTokenRows, aiTotals, tokensByModel, tokensByService, type AiCallRow, type AiSpanRow, type AiTokenRow } from '../models/aiObservability';
 import { seriesOf } from '../models/series';
 import { getQuery } from '../queries/catalog';
 import { platformUrl } from '../utils/deepLinks';
@@ -28,8 +29,8 @@ import { platformUrl } from '../utils/deepLinks';
  * 3.7.7 — AI Observability (the owner approved the 3.7.6 proposal): the generative-AI apps of the environment as their
  * OpenTelemetry GenAI metrics report them — tokens in and out, by service and model, over time; the calls and their time.
  * Metrics only (0 B). Tokens, never money (rule 6): a price per token belongs to Licensing, and this page is shown to the
- * customer. Agents and tools live in the traces (`gen_ai.agent.name`, `gen_ai.tool.name`), which the app does not read — the
- * platform's AI Observability app shows them.
+ * customer. Since 3.9.10 the agents, tools and models are also read from the traces (`ai.spans`: a 1:10 sample over 24 h, a
+ * list — never a count); the platform's AI Observability app shows each conversation.
  */
 
 export const GENAI_APP_LINK = platformUrl('dynatrace.genai.observability/') ?? '';
@@ -80,11 +81,38 @@ const callColumns = (t: Translation['t'], formatNumber: Translation['formatNumbe
   },
 ];
 
+/** 3.9.10: a duration in ms or s, as the page reads it; '—' when the span did not report one. */
+function duration(t: Translation['t'], formatNumber: Translation['formatNumber'], ms: number | null): string {
+  if (ms === null) return '—';
+  return ms >= 1000 ? t('p.ai.seconds', { n: formatNumber(ms / 1000, { maximumFractionDigits: 1 }) }) : t('p.ai.spans.ms', { n: formatNumber(ms, { maximumFractionDigits: 0 }) });
+}
+
+const spanColumns = (t: Translation['t'], formatNumber: Translation['formatNumber']): DataTableColumnDef<AiSpanRow>[] => {
+  const none = t('p.ai.spans.none');
+  return [
+    { id: 'operation', header: t('p.ai.spans.h.operation'), accessor: (row) => row.operation ?? none, width: 120 },
+    {
+      id: 'agent',
+      header: t('p.ai.spans.h.agentTool'),
+      accessor: (row) => (row.agent === null && row.tool === null ? none : [row.agent, row.tool].filter((part) => part !== null).join(' → ')),
+      width: '1fr',
+      minWidth: 140,
+    },
+    { id: 'model', header: t('p.ai.h.model'), accessor: (row) => [row.provider, row.model].filter((part) => part !== null).join(' · ') || none, width: '1.2fr', minWidth: 150 },
+    { id: 'service', header: t('p.ai.h.service'), accessor: 'service', width: '1fr', minWidth: 130 },
+    { id: 'sampled', header: t('p.ai.spans.h.sampled'), accessor: 'sampled', alignment: 'right', width: 110, cell: ({ rowData }) => <DataTable.DefaultCell>{formatNumber(rowData.sampled)}</DataTable.DefaultCell> },
+    { id: 'failed', header: t('p.ai.spans.h.failed'), accessor: 'failedPct', alignment: 'right', width: 90, cell: ({ rowData }) => <DataTable.DefaultCell>{`${formatNumber(Math.floor(rowData.failedPct * 10) / 10, { maximumFractionDigits: 1 })}%`}</DataTable.DefaultCell> },
+    { id: 'p50', header: 'p50', accessor: (row) => row.p50Ms ?? -1, alignment: 'right', width: 80, cell: ({ rowData }) => <DataTable.DefaultCell>{duration(t, formatNumber, rowData.p50Ms)}</DataTable.DefaultCell> },
+    { id: 'p90', header: 'p90', accessor: (row) => row.p90Ms ?? -1, alignment: 'right', width: 80, cell: ({ rowData }) => <DataTable.DefaultCell>{duration(t, formatNumber, rowData.p90Ms)}</DataTable.DefaultCell> },
+  ];
+};
+
 export const AiObservability = () => {
   const { t, formatNumber } = useTranslation();
   const scope = useQueryScope();
   const tokens = useCatalogQuery('ai.tokens', scope);
   const calls = useCatalogQuery('ai.calls', scope);
+  const spans = useCatalogQuery('ai.spans', scope);
   const factFrom = useSummaryFact();
 
   const rows = aiTokenRows(tokens.records);
@@ -94,6 +122,8 @@ export const AiObservability = () => {
   const callRows = aiCallRows(calls.records);
   const callTotals = aiCallTotals(callRows);
   const cards = aiModelCards(rows, callRows);
+  const spanRows = aiSpanRows(spans.records);
+  const spanNames = aiSpanNames(spanRows);
   const read = tokens.outcome === 'ok';
   const callsRead = calls.outcome === 'ok';
   const none = read && rows.length === 0;
@@ -260,6 +290,19 @@ export const AiObservability = () => {
         </Panel>
       )}
 
+      <Panel as="section" pad="roomy" data-testid="ai-spans" data-rows={String(spanRows.length)}>
+        <Stack gap="group">
+          <Heading level={3} as="h2">
+            {t('p.ai.spans.title')}
+          </Heading>
+          <Paragraph className="pvs-caption">{t('p.ai.spans.caption')}</Paragraph>
+          <QueryStateBoundary result={spans} emptyMessage={t('p.ai.spans.empty')}>
+            {spanNames.agents + spanNames.tools === 0 && <Callout kind="recommendation" title={t('p.ai.spans.noAgentsTitle')}>{t('p.ai.spans.noAgents')}</Callout>}
+            <DataTable data={spanRows} columns={spanColumns(t, formatNumber)} sortable fullWidth />
+          </QueryStateBoundary>
+        </Stack>
+      </Panel>
+
       <Panel as="section" pad="roomy" className="pvs-aideeper">
         <Stack gap="group">
           <Heading level={3} as="h2">
@@ -289,7 +332,7 @@ export const AiObservability = () => {
         </Stack>
       </Panel>
 
-      <DqlDisclosure entries={[getQuery('ai.tokens'), getQuery('ai.tokens.trend'), getQuery('ai.calls')]} />
+      <DqlDisclosure entries={[getQuery('ai.tokens'), getQuery('ai.tokens.trend'), getQuery('ai.calls'), getQuery('ai.spans')]} />
     </Stack>
   );
 };

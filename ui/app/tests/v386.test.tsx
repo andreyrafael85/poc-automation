@@ -182,7 +182,7 @@ describe('the rest of the validation', () => {
   });
 
   it('opens What’s new on 3.8.6 and keeps ten', () => {
-    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i128', published: '2026-11-28' }); // 3.8.7 opens it now
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i128')).toBe(false); // 3.9.10 pushed 3.8.6 out of the ten
     expect(WHATS_NEW).toHaveLength(10);
     expect(translate('help.whatsNew.i128', 'pt-BR')).toMatch(/^3\.8\.6 — A correção da 3\.8\.5/);
     expect(textFor('help.whatsNew.i128', 'es')).toMatch(/^3\.8\.6 — /);

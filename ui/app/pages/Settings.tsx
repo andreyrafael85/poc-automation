@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@dynatrace/strato-components/buttons';
 import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
@@ -28,7 +28,7 @@ import {
   type DowntimeInputs,
 } from '../models/cost';
 import type { PillarId } from '../models/pillars';
-import type { PocPlan } from '../models/pocPlan';
+import { parsePocPlan, type PocPlan } from '../models/pocPlan';
 import { PocPlanEditor } from '../features/pocPlan/PocPlanEditor';
 import { BudgetSettings } from '../features/consumption/ConsumptionLayers';
 import { normaliseRateCard } from '../models/licensing';
@@ -129,7 +129,7 @@ const RailSection = ({ id, step, children }: { id: RailStep; step: SettingsStep;
 );
 
 const SettingsForm = ({ imported, onImported }: { imported: string | null; onImported: (customer: string) => void }) => {
-  const { parameters, setParameters, costModel, setCostModel, rateCard, setRateCard, selectedPillars, togglePillar, pocPlan, setPocPlan } =
+  const { parameters, setParameters, costModel, setCostModel, rateCard, setRateCard, selectedPillars, togglePillar, pocPlan, setPocPlan, persistence } =
     useStudio();
   const { t, formatNumber } = useTranslation();
   // Read once, on mount, from the address: no router needed (the page also renders outside one).
@@ -182,15 +182,17 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const fileInput = useRef<HTMLInputElement>(null);
   const partnerFileInput = useRef<HTMLInputElement>(null);
 
+  // 3.9.11 (the owner: after "Apply all changes" the bar still said "Unsaved changes"): a draft is compared as it will be
+  // saved — the texts trimmed, the URL made safe, the plan normalised —, so what Apply stores never reads as a change.
   const detailsDirty =
-    customerName !== parameters.customerName ||
-    engagementName !== parameters.engagementName ||
-    customerUrl !== parameters.customerUrl ||
-    scopeDescription !== parameters.scopeDescription ||
-    pocDescription !== parameters.pocDescription ||
+    customerName.trim() !== parameters.customerName ||
+    engagementName.trim() !== parameters.engagementName ||
+    safeWebUrl(customerUrl).trim() !== parameters.customerUrl ||
+    scopeDescription.trim() !== parameters.scopeDescription ||
+    pocDescription.trim() !== parameters.pocDescription ||
     logo !== parameters.customerLogoDataUrl ||
     brandTone !== parameters.brandTone ||
-    partnerName !== parameters.partnerName ||
+    partnerName.trim() !== parameters.partnerName ||
     partnerLogo !== parameters.partnerLogoDataUrl;
 
   const parsedRate = rate.trim() === '' ? null : Number(rate);
@@ -200,11 +202,11 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
     parsedDowntime === null || (Number.isFinite(parsedDowntime) && parsedDowntime > 0);
   const suggestion = suggestDowntimeRate(builder, currencyLabel, { t });
   const costDirty =
-    (parsedDowntime ?? null) !== costModel.downtimeRatePerHour ||
-    downtimeBasis !== costModel.downtimeBasis ||
-    (parsedRate ?? null) !== costModel.ratePerHour ||
-    currencyLabel !== costModel.currencyLabel ||
-    rateBasis !== costModel.rateBasis;
+    (parsedDowntime !== null && parsedDowntime > 0 ? parsedDowntime : null) !== costModel.downtimeRatePerHour ||
+    downtimeBasis.trim() !== costModel.downtimeBasis ||
+    (parsedRate !== null && parsedRate > 0 ? parsedRate : null) !== costModel.ratePerHour ||
+    currencyLabel.trim() !== costModel.currencyLabel ||
+    rateBasis.trim() !== costModel.rateBasis;
 
   const normalisedDraft = normaliseRateCard(rateCardDraft);
   const rateCardDirty =
@@ -214,16 +216,29 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
   const pillarsDirty =
     pillarDraft.length !== selectedPillars.length || pillarDraft.some((id) => !selectedPillars.includes(id));
 
-  const planDirty =
-    // 3.8.1: the service user and the account are saved by their own panel, never by Apply.
-    JSON.stringify({ ...planDraft, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined, consumption: undefined }) !==
-      JSON.stringify({ ...pocPlan, dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined, consumption: undefined });
+  // 3.8.1: the service user and the account are saved by their own panel, never by Apply. 3.9.11: both sides normalised as
+  // `setPocPlan` stores them (on a new install the stored plan gained keys the draft lacked, so it never read as saved).
+  const planShape = (plan: PocPlan): string =>
+    JSON.stringify({ ...parsePocPlan(JSON.parse(JSON.stringify(plan))), dashboard: null, detectorActor: undefined, detectorActorName: undefined, accountUuid: undefined, consumption: undefined });
+  const planDirty = planShape(planDraft) !== planShape(pocPlan);
   // A manual criterion is nothing but its words, and a PoC cannot end before it starts.
   const planValid =
     (planDraft.startDate === null || planDraft.endDate === null || planDraft.endDate >= planDraft.startDate) &&
     planDraft.criteria.every((criterion) => criterion.metric !== 'manual' || criterion.text.trim() !== '');
 
   const anyDirty = detailsDirty || costDirty || rateCardDirty || pillarsDirty || planDirty;
+  const [justSaved, setJustSaved] = useState(false);
+  useEffect(() => {
+    if (anyDirty) setJustSaved(false);
+  }, [anyDirty]);
+  const savedWords =
+    persistence.status === 'saving'
+      ? t('settings.saved.saving')
+      : persistence.status === 'forbidden' || persistence.status === 'error' || persistence.status === 'conflict'
+        ? t('persist.header.problem')
+        : persistence.status === 'off'
+          ? t('settings.saved.session')
+          : t('settings.saved.tenant');
 
   const resetDetails = () => {
     setCustomerName(parameters.customerName);
@@ -290,6 +305,8 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
     changed.forEach((id) => togglePillar(id));
     // 3.8.5: the consumption budget and the economy mode are saved by their own buttons; Apply keeps them as saved.
     setPocPlan({ ...planDraft, dashboard: pocPlan.dashboard, detectorActor: pocPlan.detectorActor, detectorActorName: pocPlan.detectorActorName, accountUuid: pocPlan.accountUuid, consumption: pocPlan.consumption });
+    // 3.9.11: the bar says so (with the tenant's own state: saving, saved, or why not).
+    setJustSaved(true);
   };
 
   /**
@@ -1004,7 +1021,12 @@ const SettingsForm = ({ imported, onImported }: { imported: string | null; onImp
             </Button>
           )}
           <Text className="pvs-caption pvs-v9-savebar__grow" title={t('settings.independent')}>
-            {anyDirty ? t('v7.set.unsaved') : t('settings.willSave.neutral')}
+            {!anyDirty && justSaved && (
+              <strong className="pvs-v9-savebar__saved" data-testid="settings-saved" data-status={persistence.status} role="status">
+                {savedWords}{' '}
+              </strong>
+            )}
+            {anyDirty ? t('v7.set.unsaved') : justSaved ? '' : t('settings.willSave.neutral')}
             {anyDirty && access.commercialVisible && (parsedRate !== null || parsedDowntime !== null)
               ? ` · ${t('settings.willSave', {
                   rate: parsedRate === null ? t('settings.willSave.none') : formatMoney(parsedRate, currencyLabel),

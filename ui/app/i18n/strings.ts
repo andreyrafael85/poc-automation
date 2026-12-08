@@ -132,6 +132,7 @@ import { v395cStrings } from './v395c';
 import { v395dStrings } from './v395d';
 import { v396Strings } from './v396';
 import { v399Strings } from './v399';
+import { v3910Strings } from './v3910';
 import { screenAutoStrings } from './screenAuto';
 import { impactStrings } from './impact';
 
@@ -959,6 +960,7 @@ const dictionary = {
   ...v395dStrings,
   ...v396Strings,
   ...v399Strings,
+  ...v3910Strings,
   ...screenAutoStrings,
   ...impactStrings,
 } as const satisfies Record<string, Entry>;

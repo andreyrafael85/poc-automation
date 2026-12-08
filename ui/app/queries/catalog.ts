@@ -2023,6 +2023,44 @@ const catalogEntries = {
     },
   },
 
+  // 3.9.10 — the spans section of AI Observability (the owner's order of 2026-12-08: "seguir com a 3.9.10 na sugestão do
+  // spans da Observabilidade de IA"). `storage:spans:read` is declared since 3.9.0 (Pulse), so no new scope. A 1:10 sample
+  // over a pinned 24 h — what the agents, tools and models do and how long they take, never a count (rule 7: a list,
+  // `limit 30`) and never tokens (the metrics read them whole).
+  'ai.spans': {
+    id: 'ai.spans',
+    economy: 'on-demand',
+    domain: 'services',
+    purpose:
+      'The generative-AI operations recorded in the traces over the last 24 hours — agents, tools and models by operation and ' +
+      'service, with how often each one shows in a 1:10 sample, the share that failed and its p50 and p90 duration.',
+    dql: [
+      'fetch spans, samplingRatio: 10',
+      '| filter isNotNull(gen_ai.operation.name) or isNotNull(gen_ai.system) or isNotNull(gen_ai.provider.name)',
+      '| fieldsAdd provider = coalesce(gen_ai.provider.name, gen_ai.system), model = coalesce(gen_ai.response.model, gen_ai.request.model)',
+      '| summarize spans = count(), failed = countIf(span.status_code == "error"), p50 = percentile(duration, 50), p90 = percentile(duration, 90),',
+      '    by: {operation = gen_ai.operation.name, agent = gen_ai.agent.name, tool = gen_ai.tool.name, provider, model, service = service.name}',
+      '| sort spans desc',
+      '| limit 30',
+    ].join('\n'),
+    shape: 'table',
+    visualization: 'DataTable',
+    requiredScope: 'storage:spans:read',
+    timeframe: { relative: 'now-24h', label: 'timeframe.pinned.24h' },
+    guards: { scanLimitGbytes: 2, maxResultRecords: 30 },
+    validation: {
+      validatedOn: '2026-12-08',
+      environmentId: ENV,
+      durationMs: 30,
+      scannedBytesOnDemand: 69361852,
+      records: 5,
+      outcome: 'ok',
+      notes:
+        'Validated on the lab tenant over 24 h at 1:10: 5 rows from two desktop AI assistants (provider anthropic, two models, ' +
+        'operation chat on 7 sampled spans, the rest without an operation name), no failure; no agent nor tool names on the lab.',
+    },
+  },
+
   'log.ingest': {
     id: 'log.ingest',
     domain: 'logs',

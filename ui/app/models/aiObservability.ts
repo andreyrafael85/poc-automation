@@ -129,3 +129,52 @@ export function tokensByService(rows: readonly AiTokenRow[]): { service: string;
   for (const row of rows) by.set(row.service, (by.get(row.service) ?? 0) + row.input + row.output);
   return [...by.entries()].map(([service, tokens]) => ({ service, tokens })).sort((a, b) => b.tokens - a.tokens);
 }
+
+/**
+ * 3.9.10 — the GenAI operations in the traces (`ai.spans`, a 1:10 sample over 24 h, `limit 30`): a list, never a count nor a
+ * total (rule 7). Durations come in nanoseconds; a name the span does not carry stays null ("not reported"), never guessed.
+ */
+export interface AiSpanRow {
+  operation: string | null;
+  agent: string | null;
+  tool: string | null;
+  provider: string | null;
+  model: string | null;
+  service: string;
+  /** Spans in the 1:10 sample (a shape, not the real number). */
+  sampled: number;
+  /** Share of the sampled spans that failed, 0–100. */
+  failedPct: number;
+  p50Ms: number | null;
+  p90Ms: number | null;
+}
+
+export function aiSpanRows(records: readonly GrailRecord[]): AiSpanRow[] {
+  const ms = (value: number | null) => (value === null ? null : value / 1e6);
+  return records
+    .map((record) => {
+      const sampled = num(record, 'spans') ?? 0;
+      const failed = num(record, 'failed') ?? 0;
+      return {
+        operation: str(record, 'operation'),
+        agent: str(record, 'agent'),
+        tool: str(record, 'tool'),
+        provider: str(record, 'provider'),
+        model: str(record, 'model'),
+        service: str(record, 'service') ?? '—',
+        sampled,
+        failedPct: sampled > 0 ? (100 * failed) / sampled : 0,
+        p50Ms: ms(num(record, 'p50')),
+        p90Ms: ms(num(record, 'p90')),
+      };
+    })
+    .filter((row) => row.sampled > 0);
+}
+
+/** How many rows name an agent and how many a tool (what the page says when the traces carry neither). Pure. */
+export function aiSpanNames(rows: readonly AiSpanRow[]): { agents: number; tools: number } {
+  return {
+    agents: new Set(rows.flatMap((row) => (row.agent === null ? [] : [row.agent]))).size,
+    tools: new Set(rows.flatMap((row) => (row.tool === null ? [] : [row.tool]))).size,
+  };
+}

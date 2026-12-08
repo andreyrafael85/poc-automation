@@ -40,8 +40,6 @@ export const FIRSTDAY_ACTOR_POLICY = [
 /** The entities the report names where problems concentrate, and the problems it names by users reached: lists, never totals. */
 export const FIRSTDAY_SPOTS_SHOWN = 5;
 export const FIRSTDAY_IMPACT_SHOWN = 3;
-/** The document type Pulse Assessment keeps its readings under (private to whoever ran it). */
-export const PULSE_SNAPSHOT_TYPE = 'ppa-snapshot';
 
 /**
  * The two reads the report adds to the catalog's (the hour-by-hour shape the charts need). Validated on the lab on 2026-12-07
@@ -252,37 +250,6 @@ function fdImpact(rows) {
 }
 function fdKind(t) { var s = String(t || "").toLowerCase().replace(/_/g, " ").replace(/^k8s /, "K8s "); return s.charAt(0).toUpperCase() + s.slice(1); }
 function fdCount(rows, field) { var r = rows && rows[0]; var v = r ? fdNum(r[field]) : null; return v !== null && v > 0 ? v : null; }
-// The latest Pulse Assessment reading, as Pulse keeps it (rule 15: every score, part and criterion is Pulse's; nothing is
-// judged again here). A criterion counts as "in use" when Pulse assessed it and gave it points.
-var FD_PULSE_HUES = ["#3b82f6", "#8b5cf6", "#ec4899", "#06b6d4", "#6366f1", "#d946ef", "#0ea5e9", "#a855f7", "#94a3b8", "#64748b", "#818cf8"];
-var FD_PULSE_RENAMED = { "AI Observability": "AI/LLM Observability" };
-function fdPulse(snap, cfg) {
-  if (!snap || !Array.isArray(snap.capabilities) || fdNum(snap.totalScore) === null) return null;
-  var fl = function (v) { v = fdNum(v); return v === null ? null : Math.floor(v); };
-  var ok = function (r) { return r && typeof r.value === "number" && isFinite(r.value) && !r.error && !r.notAssessed; };
-  var RCA = /^Problems with root cause/i, AUTO = /^Problems with automated response/i;
-  var names = (cfg.pulse && cfg.pulse.criteria) || {};
-  var caps = snap.capabilities.map(function (c, i) {
-    if (!c || fdNum(c.score) === null) return null;
-    var crit = Array.isArray(c.criteriaResults) ? c.criteriaResults : [];
-    var pick = function (re) { var r = crit.filter(function (x) { return re.test(String(x.label || "")); })[0]; return ok(r) ? Math.floor(r.value * 10) / 10 : null; };
-    var met = crit.filter(function (r) { return ok(r) && (r.points || 0) > 0 && !RCA.test(String(r.label || "")) && !AUTO.test(String(r.label || "")); }).map(function (r) {
-      var raw = String(r.label || r.id || "");
-      return { label: String(names[r.id] || raw).replace(/\s*\(%\)\s*$/, ""), ratio: /\(%\)\s*$/.test(raw), value: r.value };
-    });
-    var name = String(c.name || "");
-    return { name: FD_PULSE_RENAMED[name] || name, colour: /^#[0-9a-fA-F]{6}$/.test(String(c.color || "")) ? String(c.color).toLowerCase() : FD_PULSE_HUES[i % FD_PULSE_HUES.length],
-      score: fl(c.score), coverage: fl(c.coverage), utilization: fl(c.utilization), adoption: fl(c.adoption), rca: pick(RCA), auto: pick(AUTO), met: met };
-  }).filter(function (c) { return c && c.name; });
-  if (!caps.length) return null;
-  return { timestamp: String(snap.timestamp || ""), total: fl(snap.totalScore), version: snap.appVersion ? String(snap.appVersion).slice(0, 20) : "", caps: caps };
-}
-// Pulse's own band for a score (the bands are read from Pulse when the workflow is built), in the report's language.
-function fdBand(score, cfg) {
-  var bands = (cfg.pulse && cfg.pulse.bands) || [], b = bands[0] || { label: "", color: "#5c6370" };
-  bands.forEach(function (x) { if (score >= x.min) b = x; });
-  return { word: (cfg.words.band && cfg.words.band[b.label]) || b.label, colour: b.color };
-}
 function fdSharePct(part, whole) { return whole > 0 ? Math.floor((part / whole) * 100) : 0; }
 function fdCell(s) { return String(s == null ? "" : s).replace(/\|/g, "/").replace(/\s+/g, " ").trim(); }
 // "First day" is said only of the PoC's first day: with a start date saved, the window must end within two days of it;
@@ -305,7 +272,6 @@ function fdFacts(d, cfg) {
   if (d.rum) out.push(fill(w.factRum, { n: fmt(d.rum.actions, cfg), pct: fdPct(d.rum.satisfied, d.rum.actions, cfg) }));
   if (d.logs) out.push(fill(w.factLogs, { gib: fdDec(d.logs.bytes / 1073741824, 1, cfg) }));
   if (d.security) out.push(fill(w.factSecurity, { n: fmt(d.security.total, cfg) }));
-  if (d.pulse) out.push(fill(w.factPulse, { score: fmt(d.pulse.total, cfg), band: fdBand(d.pulse.total, cfg).word }));
   return out;
 }
 function firstDayEmail(d, cfg, pdfLink, pdfError) {
@@ -315,6 +281,8 @@ function firstDayEmail(d, cfg, pdfLink, pdfError) {
   md.push("");
   md.push(fill(one ? w.mailIntro : w.mailIntroLater, { from: when(d.from), to: when(d.to) }));
   md.push("");
+  // 3.9.10: the PDF's link first (Dynatrace's e-mail attaches no file), and again at the end.
+  if (pdfLink) { md.push("**[" + w.mailPdf + " →](" + pdfLink + ")**"); md.push(""); }
   fdFacts(d, cfg).forEach(function (line) { md.push("- " + line); });
   md.push("");
   var total = d.problems ? d.problems.total : 0, link = function (id, text) { return cfg.env && id ? "[" + text + "](" + cfg.env + "/ui/apps/dynatrace.davis.problems/problem/" + encodeURIComponent(id) + ")" : text; };
@@ -406,180 +374,12 @@ function fdBullets(doc, items, size, colour) {
     doc.y += pdfDraw(doc, X + 14, doc.y, lines, size, size + 4, PDF_C.ink) + 4;
   });
 }
-// Shapes the Pulse pages need: a filled polygon, a (dashed) line through points, a ring's sector and a dot.
-function fdXY(q, i) { return pdfNum(q[0]) + " " + pdfNum(PDF_H - q[1]) + (i ? " l" : " m"); }
-function fdPoly(doc, pts, colour) { doc.ops.push(pdfRgb(colour) + " rg " + pts.map(fdXY).join(" ") + " h f"); }
-function fdStroke(doc, pts, colour, width, dash) {
-  doc.ops.push(pdfRgb(colour) + " RG " + pdfNum(width) + " w " + (dash ? "[" + dash.join(" ") + "] 0 d " : "") + pts.map(fdXY).join(" ") + " S" + (dash ? " [] 0 d" : ""));
-}
-function fdPt(cx, cy, r, deg) { var a = ((deg - 90) * Math.PI) / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }
-function fdArc(cx, cy, r, a0, a1) { var n = Math.max(2, Math.ceil((a1 - a0) / 3)), out = []; for (var i = 0; i <= n; i++) out.push(fdPt(cx, cy, r, a0 + ((a1 - a0) * i) / n)); return out; }
-function fdSector(doc, cx, cy, r0, r1, a0, a1, colour) { fdPoly(doc, fdArc(cx, cy, r1, a0, a1).concat(fdArc(cx, cy, r0, a0, a1).reverse()), colour); }
-function fdDot(doc, cx, cy, r, colour) { doc.rect(cx - r, cy - r, 2 * r, 2 * r, colour, null, r); }
-function fdTint(hex, t) {
-  var n = parseInt(String(hex).replace("#", ""), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  return "#" + c.map(function (v) { return ("0" + Math.round(255 - (255 - v) * t).toString(16)).slice(-2); }).join("");
-}
 // A track with its filled part, round ends (the fill never shorter than it is tall).
 function fdMeter(doc, x, y, w, h, value, colour) {
   doc.rect(x, y, w, h, "#e9ebf0", null, h / 2);
   if (value !== null && value > 0) doc.rect(x, y, Math.max(h, (w * Math.min(100, value)) / 100), h, colour, null, h / 2);
 }
 function fdSub(doc, text) { doc.text(PDF_M, doc.y + 9, pdfCodes(text), "B", 10.5, PDF_C.ink); doc.y += 17; }
-var FD_PARTS = [["coverage", "partCoverage", "#4f8cff"], ["utilization", "partUtilization", "#a385ff"], ["adoption", "partAdoption", "#00b8c8"]];
-// The Pulse Assessment pages: the overall score and what is already in use; the radar; coverage against adoption, the
-// score with its parts, and the problems with a root cause and an automated response. Every figure and band is Pulse's.
-function fdPulsePages(doc, d, cfg) {
-  var w = cfg.words, pulse = d.pulse, X = PDF_M, W = PDF_W - 2 * PDF_M, P = function (v) { return v === null ? "-" : fmt(v, cfg) + "%"; };
-  var whenRead = when(pulse.timestamp).slice(0, 10);
-  // Page 1: the score and what Pulse found in use.
-  doc.add();
-  fdHeading(doc, w.secPulse, 200);
-  doc.y += pdfDraw(doc, X, doc.y, pdfMax(pdfWrap([{ t: fill(w.pulseLead, { when: whenRead }), f: "R" }], 9.5, W), 3), 9.5, 13.5, PDF_C.ink) + 10;
-  var top = pulse.caps.slice().sort(function (a, b) { return b.score - a.score; }), best = top.slice(0, 3);
-  var hw = 168, gap = 8, sw = (W - hw - gap * best.length) / Math.max(1, best.length), hh = 96, y0 = doc.y, tb = fdBand(pulse.total, cfg);
-  doc.rect(X, y0, hw, hh, "#ffffff", PDF_C.line, 6);
-  doc.text(X + 12, y0 + 17, pdfCodes(w.pulseOverall), "B", 7, PDF_C.soft);
-  var total = pdfCodes(P(pulse.total));
-  doc.text(X + 12, y0 + 54, total, "B", 30, PDF_C.ink);
-  fdDot(doc, X + 18 + pdfWidth(total, "B", 30) + 4, y0 + 48, 3, tb.colour);
-  doc.text(X + 18 + pdfWidth(total, "B", 30) + 11, y0 + 51, pdfCodes(tb.word), "B", 9, PDF_C.ink);
-  var seg = (hw - 24 - 19 * 2) / 20, on = Math.floor(pulse.total / 5);
-  for (var i = 0; i < 20; i++) doc.rect(X + 12 + i * (seg + 2), y0 + 70, seg, 9, i < on ? tb.colour : "#e9ebf0", null, 2);
-  best.forEach(function (c, k) {
-    var x = X + hw + gap + k * (sw + gap), b = fdBand(c.score, cfg);
-    doc.rect(x, y0, sw, hh, "#ffffff", PDF_C.line, 6);
-    doc.rect(x, y0 + 8, 3, hh - 16, c.colour, null, 1.5);
-    fdDot(doc, x + 15, y0 + 14.5, 2.6, b.colour);
-    doc.text(x + 21, y0 + 17, pdfCodes(b.word), "B", 7, PDF_C.soft);
-    pdfDraw(doc, x + 12, y0 + 24, pdfMax(pdfWrap([{ t: c.name, f: "B" }], 8.5, sw - 22), 2), 8.5, 10.5, PDF_C.ink);
-    doc.text(x + 12, y0 + 74, pdfCodes(P(c.score)), "B", 18, PDF_C.ink);
-    fdMeter(doc, x + 12, y0 + 81, sw - 24, 4, c.score, b.colour);
-  });
-  doc.y = y0 + hh + 18;
-  var cards = top.filter(function (c) { return c.met.length; });
-  if (cards.length) {
-    fdSub(doc, w.pulseInUse);
-    var cw = (W - gap) / 2, lh = 13, shown = 4, col = [doc.y, doc.y];
-    cards.forEach(function (c) {
-      var k = col[0] <= col[1] ? 0 : 1, x = X + k * (cw + gap), ty = col[k], rows = Math.min(shown, c.met.length), ch = 30 + rows * lh + (c.met.length > shown ? lh : 0) + 4;
-      if (ty + ch > PDF_BOTTOM - 6) return;
-      doc.rect(x, ty, cw, ch, "#ffffff", PDF_C.line, 6);
-      fdDot(doc, x + 14, ty + 15, 3, c.colour);
-      doc.text(x + 22, ty + 18, pdfCodes(clip(c.name, 40)), "B", 8.5, PDF_C.ink);
-      doc.textAt(x + cw - 12, ty + 18, pdfCodes(P(c.score)), "B", 8.5, PDF_C.ink, "right");
-      c.met.slice(0, shown).forEach(function (m, j) {
-        var value = m.ratio ? fdDec(m.value, 1, cfg) + "%" : w.pulseInUseValue, ry = ty + 34 + j * lh;
-        pdfDraw(doc, x + 14, ry - 7, pdfMax(pdfWrap([{ t: m.label, f: "R" }], 7.5, cw - 80), 1), 7.5, 9, PDF_C.soft);
-        doc.textAt(x + cw - 12, ry, pdfCodes(value), "B", 7.5, PDF_C.ink, "right");
-      });
-      if (c.met.length > shown) doc.text(x + 14, ty + 34 + shown * lh, pdfCodes(fill(w.pulseMore, { n: fmt(c.met.length - shown, cfg) })), "R", 7, PDF_C.faint);
-      col[k] = ty + ch + gap;
-    });
-    doc.y = Math.max(col[0], col[1]);
-  }
-  // Page 2: the radar and the score with its parts.
-  doc.add();
-  fdHeading(doc, w.pulseRadar, 400);
-  doc.y += pdfDraw(doc, X, doc.y, pdfMax(pdfWrap([{ t: w.pulseRadarNote, f: "R" }], 7.5, W), 2), 7.5, 10, PDF_C.faint);
-  var caps = pulse.caps, N = caps.length, R = 128, hole = R * 0.34, cx = X + W / 2, cy = doc.y + R + 46, step = 360 / N, gp = Math.min(5, step * 0.12);
-  [0.25, 0.5, 0.75, 1].forEach(function (k) { fdStroke(doc, fdArc(cx, cy, hole + (R - hole) * k, 0, 360), PDF_C.line, 0.6, k === 1 ? null : [1.5, 4]); });
-  caps.forEach(function (c, n) {
-    var a0 = n * step + gp / 2, a1 = (n + 1) * step - gp / 2, mid = (a0 + a1) / 2, aw = (a1 - a0) / 3;
-    FD_PARTS.forEach(function (part, k) {
-      var b0 = a0 + k * aw + 0.6, b1 = a0 + (k + 1) * aw - 0.6, v = c[part[0]];
-      fdSector(doc, cx, cy, hole, R, b0, b1, "#eef0f4");
-      if (v !== null) fdSector(doc, cx, cy, hole, hole + (R - hole) * Math.max(0.02, Math.min(100, v) / 100), b0, b1, part[2]);
-    });
-    fdSector(doc, cx, cy, R + 4, R + 8, a0, a1, c.colour);
-    var a = fdPt(cx, cy, R + 10, mid), e = fdPt(cx, cy, R + 28, mid), side = Math.abs(e[0] - cx) < R * 0.25 ? 0 : e[0] > cx ? 1 : -1;
-    fdStroke(doc, side === 0 ? [a, e] : [a, e, [e[0] + side * 14, e[1]]], c.colour, 0.9, null);
-    fdDot(doc, a[0], a[1], 2, c.colour);
-    var cut = c.name.length > 20 ? c.name.lastIndexOf(" ") : -1, lines = cut > 0 ? [c.name.slice(0, cut), c.name.slice(cut + 1)] : [c.name];
-    var b = fdBand(c.score, cfg), llh = 10, hgt = (lines.length + 1) * llh, lx = side === 0 ? e[0] : e[0] + side * 18, align = side === 0 ? "center" : side > 0 ? "left" : "right";
-    var ty = side !== 0 ? e[1] - hgt / 2 + 7.5 : e[1] < cy ? e[1] - hgt + 3 : e[1] + 11;
-    lines.forEach(function (l) { doc.textAt(lx, ty, pdfCodes(l), "B", 7.5, PDF_C.ink, align); ty += llh; });
-    doc.textAt(lx, ty, pdfCodes(P(c.score) + "  " + b.word), "B", 7, PDF_C.soft, align);
-  });
-  var cb = fdBand(pulse.total, cfg);
-  fdDot(doc, cx, cy, hole - 5, "#ffffff");
-  fdStroke(doc, fdArc(cx, cy, hole - 5, 0, 360), PDF_C.line, 0.6, null);
-  doc.textAt(cx, cy - 14, pdfCodes(w.pulseOverall), "R", 5.5, PDF_C.soft, "center");
-  doc.textAt(cx, cy + 7, pdfCodes(P(pulse.total)), "B", 18, PDF_C.ink, "center");
-  doc.textAt(cx, cy + 19, pdfCodes(cb.word), "B", 7, PDF_C.soft, "center");
-  var ly = cy + R + 80, lx0 = cx - 150;
-  FD_PARTS.forEach(function (part, k) { doc.rect(lx0 + k * 104, ly - 7, 8, 8, part[2], null, 2); doc.text(lx0 + k * 104 + 12, ly, pdfCodes(w[part[1]]), "R", 8, PDF_C.soft); });
-  doc.y = ly + 22;
-  // The score and its parts, by capability: each cell tinted in Pulse's band colour for its value.
-  fdSub(doc, w.pulseHeat);
-  var cols = [["score", w.colScore]].concat(FD_PARTS.map(function (part) { return [part[0], w[part[1]]]; })), rh = 15, lw = 170, cellW = (W - lw) / cols.length;
-  cols.forEach(function (c, k) { doc.textAt(X + lw + cellW * k + cellW / 2, doc.y + 8, pdfCodes(c[1]), "B", 7, PDF_C.soft, "center"); });
-  doc.y += 13;
-  top.forEach(function (c) {
-    if (doc.y + rh > PDF_BOTTOM) return;
-    fdDot(doc, X + 4, doc.y + rh / 2, 2.4, c.colour);
-    doc.text(X + 11, doc.y + rh / 2 + 2.6, pdfCodes(clip(c.name, 36)), "R", 7.5, PDF_C.ink);
-    cols.forEach(function (col2, k) {
-      var v = c[col2[0]], x = X + lw + cellW * k;
-      doc.rect(x + 1, doc.y + 1, cellW - 2, rh - 2, v === null ? "#f3f4f7" : fdTint(fdBand(v, cfg).colour, 0.22), null, 2);
-      doc.textAt(x + cellW / 2, doc.y + rh / 2 + 2.6, pdfCodes(P(v)), "B", 7.5, PDF_C.ink, "center");
-    });
-    doc.y += rh;
-  });
-  // Page 3: coverage against adoption, then the problems with a root cause and an automated response.
-  doc.add();
-  fdHeading(doc, w.pulseScatter, 260);
-  var sh = 270, px = X + 40, py = doc.y + 30, pw = W - 70, ph = sh - 62;
-  doc.rect(X, doc.y, W, sh, "#ffffff", PDF_C.line, 6);
-  var SX = function (v) { return px + (pw * v) / 100; }, SY = function (v) { return py + ph - (ph * v) / 100; };
-  [0, 25, 50, 75, 100].forEach(function (v) {
-    fdStroke(doc, [[SX(v), py], [SX(v), py + ph]], PDF_C.line, 0.4, v === 50 ? [3, 3] : null);
-    fdStroke(doc, [[px, SY(v)], [px + pw, SY(v)]], PDF_C.line, 0.4, v === 50 ? [3, 3] : null);
-    doc.textAt(SX(v), py + ph + 11, pdfCodes(v + "%"), "R", 6.5, PDF_C.faint, "center");
-    doc.textAt(px - 5, SY(v) + 2.3, pdfCodes(v + "%"), "R", 6.5, PDF_C.faint, "right");
-  });
-  doc.textAt(px + pw, py + ph + 23, pdfCodes(w.partCoverage), "B", 7, PDF_C.soft, "right");
-  doc.text(X + 10, py - 14, pdfCodes(w.partAdoption), "B", 7, PDF_C.soft);
-  // The dots first, then their labels: a label moves up or down until it meets no dot and no other label.
-  var dots = pulse.caps.filter(function (c) { return c.coverage !== null && c.adoption !== null; }).sort(function (a, b) { return a.coverage - b.coverage || b.adoption - a.adoption; }).map(function (c) {
-    return { c: c, x: SX(c.coverage), y: SY(c.adoption), r: 3.4 + (8 * c.score) / 100 };
-  });
-  dots.forEach(function (q) { fdDot(doc, q.x, q.y, q.r + 1.1, "#ffffff"); fdDot(doc, q.x, q.y, q.r, q.c.colour); });
-  var boxes = dots.map(function (q) { return [q.x - q.r - 1, q.y - q.r - 1, q.x + q.r + 1, q.y + q.r + 1, q]; });
-  dots.forEach(function (q) {
-    var label = pdfCodes(q.c.name.replace(/ Observability$/, "") + " " + P(q.c.score)), tw = pdfWidth(label, "B", 6.5), tx = q.x + q.r + 3.5;
-    if (tx + tw > px + pw + 8) tx = q.x - q.r - 3.5 - tw;
-    var hit = function (ty) { return boxes.some(function (b) { return b[4] !== q && tx < b[2] && tx + tw > b[0] && ty - 6 < b[3] && ty + 1.5 > b[1]; }); };
-    var base = q.y + 2.4, ty = base, n = 0;
-    while (hit(ty) && n < 16) { n++; ty = base + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 8; }
-    boxes.push([tx, ty - 6, tx + tw, ty + 1.5, null]);
-    doc.text(tx, ty, label, "B", 6.5, PDF_C.ink);
-  });
-  doc.y += sh + 16;
-  var probs = pulse.caps.filter(function (c) { return c.rca !== null || c.auto !== null; }).sort(function (a, b) { return (b.rca === null ? -1 : b.rca) - (a.rca === null ? -1 : a.rca); });
-  if (probs.length) {
-    fdSub(doc, w.pulseRca);
-    var c1 = X + 200, c2 = X + 365, bw = 130;
-    doc.text(X, doc.y + 8, pdfCodes(w.colCapability), "B", 7, PDF_C.soft);
-    doc.text(c1, doc.y + 8, pdfCodes(w.colRca), "B", 7, PDF_C.soft);
-    doc.text(c2, doc.y + 8, pdfCodes(w.colAuto), "B", 7, PDF_C.soft);
-    doc.y += 13; doc.line(X, doc.y, X + W, doc.y, PDF_C.line, 0.6);
-    probs.forEach(function (c) {
-      if (doc.y + 24 > PDF_BOTTOM - 30) return;
-      fdDot(doc, X + 4, doc.y + 12, 2.6, c.colour);
-      doc.text(X + 12, doc.y + 15, pdfCodes(clip(c.name, 40)), "B", 8.5, PDF_C.ink);
-      [[c.rca, c1], [c.auto, c2]].forEach(function (pair) {
-        doc.text(pair[1], doc.y + 11.5, pdfCodes(pair[0] === null ? "-" : fdDec(pair[0], 1, cfg) + "%"), "B", 7.5, PDF_C.ink);
-        fdMeter(doc, pair[1], doc.y + 15, bw, 4, pair[0], PDF_C.blue);
-      });
-      doc.y += 24; doc.line(X, doc.y, X + W, doc.y, PDF_C.line, 0.4);
-    });
-    doc.y += 12;
-  }
-  var note = pdfMax(pdfWrap([{ t: fill(w.pulseMethod, { when: whenRead, version: pulse.version || "-" }), f: "R" }], 7, W), 3);
-  doc.ensure(note.length * 9 + 6);
-  doc.y += pdfDraw(doc, X, doc.y, note, 7, 9, PDF_C.faint) + 6;
-}
 // The whole report as PDF bytes. Pure: the same reading gives the same bytes.
 function firstDayPdf(d, cfg) {
   var w = cfg.words, X = PDF_M, W = PDF_W - 2 * PDF_M, gap = 8;
@@ -771,7 +571,6 @@ function firstDayPdf(d, cfg) {
   }
   fdHeading(doc, w.secNext, 50);
   fdBullets(doc, [w.next1, w.next2, w.next3], 9, PDF_C.accent);
-  if (d.pulse) fdPulsePages(doc, d, cfg);
   // How it was read.
   var method = pdfMax(pdfWrap([{ t: w.method, f: "R" }], 7, W), 8);
   doc.ensure(method.length * 9 + 12);
@@ -883,7 +682,6 @@ export interface FirstDayWords {
   pdfFailed: string;
   factRelations: string;
   factEvents: string;
-  factPulse: string;
   invRelations: string;
   aiEvents: string;
   aiOpen: string;
@@ -906,34 +704,12 @@ export interface FirstDayWords {
   colProblem: string;
   colCategory: string;
   colState: string;
-  secPulse: string;
-  pulseLead: string;
-  pulseOverall: string;
-  pulseInUse: string;
-  pulseInUseValue: string;
-  pulseMore: string;
-  pulseRadar: string;
-  pulseRadarNote: string;
-  partCoverage: string;
-  partUtilization: string;
-  partAdoption: string;
-  pulseHeat: string;
-  colScore: string;
-  pulseScatter: string;
-  pulseRca: string;
-  colCapability: string;
-  colRca: string;
-  colAuto: string;
-  pulseMethod: string;
-  /** Pulse's band labels (its own English words as keys) in the report's language. */
-  band: Record<string, string>;
 }
 
 /** The names of the words 3.9.9 added with the colleague's first-day report (the kit reads them from `fdw.*`). */
 export const FIRSTDAY_EXTRA_WORDS = [
   'factRelations',
   'factEvents',
-  'factPulse',
   'invRelations',
   'aiEvents',
   'aiOpen',
@@ -956,34 +732,7 @@ export const FIRSTDAY_EXTRA_WORDS = [
   'colProblem',
   'colCategory',
   'colState',
-  'secPulse',
-  'pulseLead',
-  'pulseOverall',
-  'pulseInUse',
-  'pulseInUseValue',
-  'pulseMore',
-  'pulseRadar',
-  'pulseRadarNote',
-  'partCoverage',
-  'partUtilization',
-  'partAdoption',
-  'pulseHeat',
-  'colScore',
-  'pulseScatter',
-  'pulseRca',
-  'colCapability',
-  'colRca',
-  'colAuto',
-  'pulseMethod',
 ] as const;
-
-/** What the workflow needs to show the latest Pulse Assessment reading: Pulse's own bands and its criteria in the report's language. */
-export interface FirstDayPulse {
-  /** Pulse's bands, lowest first (`scoreBand` of `pulse-assessment/summary`, read when the workflow is built). */
-  bands: readonly { min: number; label: string; color: string }[];
-  /** Criterion id → its label in the report's language (Pulse's own translation); a missing one keeps Pulse's English label. */
-  criteria: Readonly<Record<string, string>>;
-}
 
 export interface FirstDayChoice {
   recipients: readonly string[];
@@ -997,11 +746,6 @@ export interface FirstDayChoice {
   setup: readonly string[];
   /** The PoC's first day (`YYYY-MM-DD`), when the plan has one: "first day" is said only of a window that ends within two days of it. */
   start?: string | null;
-  /**
-   * Given, the report also shows the latest Pulse Assessment reading. Pulse keeps its readings private to whoever ran it, so the
-   * workflow then carries no actor: it runs as the person who saves it. Without a reading at run time, those pages are left out.
-   */
-  pulse?: FirstDayPulse;
 }
 
 const WORKFLOW_ONLY = ['title', 'description', 'reportTask', 'sendTask', 'pdfName', 'customer'] as const;
@@ -1014,14 +758,7 @@ export function firstDayReportWords(words: FirstDayWords): Omit<FirstDayWords, (
 }
 
 /** The report task's script: the reads, the PDF kept as one document, the e-mail's subject and Markdown. Pure. */
-export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice, 'shared' | 'thousands' | 'setup' | 'start' | 'pulse'>): string {
-  const pulse = choice.pulse === undefined
-    ? null
-    : {
-        type: PULSE_SNAPSHOT_TYPE,
-        bands: choice.pulse.bands.filter((band) => /^#[0-9a-f]{6}$/i.test(band.color)).map((band) => ({ min: band.min, label: band.label.slice(0, 40), color: band.color })).slice(0, 12),
-        criteria: Object.fromEntries(Object.entries(choice.pulse.criteria).slice(0, 400).map(([id, label]) => [id.slice(0, 40), label.slice(0, 120)])),
-      };
+export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice, 'shared' | 'thousands' | 'setup' | 'start'>): string {
   const cfg = {
     words: firstDayReportWords(words),
     customer: words.customer,
@@ -1035,7 +772,6 @@ export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice
     pdfType: IMPACT_PDF_TYPE,
     pdfPrivate: !choice.shared,
     maxBytes: 240 * 1024,
-    pulse,
     env: '',
   };
   return [
@@ -1073,21 +809,6 @@ export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice
     '  }',
     '}',
     '',
-    '// The latest Pulse Assessment reading its actor can read (Pulse keeps them private to whoever ran it); null without one.',
-    'async function readPulse() {',
-    '  if (!CFG.pulse) return null;',
-    '  try {',
-    '    const list = await documentsClient.listDocuments({ filter: "type == \'" + CFG.pulse.type + "\'", sort: "-name", pageSize: 1 });',
-    '    const doc = (list.documents ?? [])[0];',
-    '    if (!doc) { failed.push("pulse"); console.log("not read: pulse — no reading saved for this actor"); return null; }',
-    '    return JSON.parse(await (await documentsClient.downloadDocumentContent({ id: doc.id })).get("text"));',
-    '  } catch (error) {',
-    '    failed.push("pulse");',
-    '    console.log("not read: pulse — " + String(error?.message ?? error).slice(0, 200));',
-    '    return null;',
-    '  }',
-    '}',
-    '',
     '// The one PDF this workflow keeps: found by its name among the documents its actor can edit, else created.',
     'async function publish(name, type, blob) {',
     '  let docs = [];',
@@ -1117,7 +838,6 @@ export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice
     '    rum: fdRum(await read("rum", F, T)),',
     '    logs: fdLogs(await read("logs", F, T)),',
     '    security: fdSecurity(await read("security", F, T)),',
-    '    pulse: fdPulse(await readPulse(), CFG),',
     '  };',
     '  let env = ""; try { env = String(getEnvironmentUrl()).replace(/\\/$/, ""); } catch (error) { env = ""; }',
     '  CFG.env = env;',
@@ -1148,8 +868,6 @@ export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice
     '      relations: d.relations,',
     '      events: d.events,',
     '      open_problems: d.problems ? d.problems.active : null,',
-    '      pulse_score: d.pulse ? d.pulse.total : null,',
-    '      pulse_reading: d.pulse ? d.pulse.timestamp : null,',
     '    },',
     '  };',
     '}',
@@ -1174,8 +892,7 @@ export function buildFirstDayWorkflow(choice: FirstDayChoice, words: FirstDayWor
         inputs: {},
       },
     },
-    // With the Pulse reading the workflow runs as whoever saves it: Pulse's readings are private to the person who ran it.
-    ...(choice.pulse !== undefined || choice.actor === undefined || choice.actor === '' ? {} : { actor: choice.actor }),
+    ...(choice.actor === undefined || choice.actor === '' ? {} : { actor: choice.actor }),
     tasks: {
       [FIRSTDAY_TASKS.report]: {
         name: FIRSTDAY_TASKS.report,

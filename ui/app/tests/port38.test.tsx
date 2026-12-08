@@ -113,7 +113,8 @@ describe('"metrics first" (phases 1 and 2)', () => {
 describe('economy mode and the PoC read budget', () => {
   it('marks only the heavier billable reads as on demand in economy mode', () => {
     const onDemand = Object.values(CATALOG).filter((entry) => entry.economy === 'on-demand').map((entry) => entry.id).sort();
-    expect(onDemand).toEqual(['biz.events.total', 'log.errors.grouped', 'log.quality', 'log.quality.service', 'rum.sessions']);
+    // 3.9.10: the AI spans (a 1:10 sample of the traces) wait too.
+    expect(onDemand).toEqual(['ai.spans', 'biz.events.total', 'log.errors.grouped', 'log.quality', 'log.quality.service', 'rum.sessions']);
   });
 
   it('warns at 80 % of the budget and spends it at 100 %; no budget, no level', () => {

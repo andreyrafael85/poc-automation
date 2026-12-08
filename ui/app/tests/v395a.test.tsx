@@ -170,9 +170,9 @@ describe('item 2 — the header', () => {
   it("shows the customer's logo on the chip and no coloured dot", async () => {
     const { container } = renderHeader('default', LOGO);
     const chip = await screen.findByTestId('header-customer');
-    // The chip keeps its spoken name (Strato puts it on the chip's inner text element).
-    expect(chip.querySelector('[aria-label]')?.getAttribute('aria-label')).toBe(`${textFor('shell.customer', 'en')}: Acme Corp`);
-    const img = chip.querySelector('img.pvs-hdr__logo');
+    // The card keeps its spoken name (3.9.10: on the card itself, with the PoC's day when the plan has dates).
+    expect(chip.getAttribute('aria-label')).toMatch(new RegExp(`^${textFor('shell.customer', 'en')}: Acme Corp`));
+    const img = chip.querySelector('.pvs-hdr__tile img.pvs-hdr__logo');
     expect(img).not.toBeNull();
     expect(img?.getAttribute('src')).toBe(LOGO);
     expect(container.querySelector('.pvs-brand-dot')).toBeNull();

@@ -1,5 +1,35 @@
 # Changelog
 
+## 3.9.12 — Settings says when it saved; the app ready to upload in Hub
+
+- **Install from Hub:** the ready-to-install app is in `release/` (`poc-automation-app-3.9.12.zip`): Hub → Manage →
+  Upload app, no terminal. Tested: Hub installed the app with its 29 permissions and both workflow actions.
+- **Settings:** after "Apply all changes" the bar says the changes are saved on the environment (or why not), and it no
+  longer stays on "Unsaved changes" when a field ended with a space.
+
+## 3.9.11 — a compact header
+
+- The customer card is as tall as the other header controls, with a smaller logo tile; the language and the window show
+  a globe and a clock.
+- SE Report → Tech Wrapup App says its pictures are this app's own screens (the pages of the Autonomous Value Cycle and of
+  the AI Observability and Security tracks), not the Dynatrace apps.
+
+## 3.9.10 — AI agents in the traces, the customer in the header
+
+- **AI Observability:** a new table, "Agents, tools and models in the traces" — each AI operation with its agent, tool,
+  model and service, how often it shows in a 1:10 sample of the last 24 hours, the share that failed and its p50 and p90.
+  One new catalog query (`ai.spans`, 133 in all) on `storage:spans:read`, already declared.
+- **Header:** the customer as a card — the logo on a light tile, the name and the PoC's day ("PoC · day 6 of 14");
+  language and window in one group; the read time inside Refresh.
+- **First day of the PoC:** back to the environment's own figures, without the Pulse pages; the workflow runs as the
+  service user saved in Settings again. Its kit explains the security part: Runtime Vulnerability Analytics, often still
+  off on a PoC's first day, and where to turn it on.
+- **Report e-mails:** the PDF's download link comes first, and again at the end.
+- **Screen decks:** an incident's worst-minute p90 counts only minutes with enough requests.
+- **Tech Wrapup Auto:** Firefox users are told the lens runs in Chrome and Edge (Firefox offers extensions neither the
+  developer tools nor the page-to-extension channel it needs).
+- The lock screen's password field speaks the app's language.
+
 ## 3.9.9 — the first day of the PoC as a PDF, the wrap-ups under the names of what they do
 
 - **PoC Builder → Workflows, "First day of the PoC":** a workflow that reads the last 24 whole hours — the entities and

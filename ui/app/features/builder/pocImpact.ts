@@ -227,6 +227,8 @@ function impactEmail(sel, analyses, link, dashboardError, cfg, pdfLink, pdfError
   var pv = sel.previous || { problems: 0, impacts: 0 };
   var md = "## " + fill(w.headline, { problems: fmt(t.problems, cfg), impacts: fmt(t.impacts, cfg), open: fmt(t.open, cfg) }) + "\\n\\n";
   md += delta(t.problems, pv.problems, cfg) + " · " + fill(w.window, { from: when(sel.from), to: when(sel.to) }) + "\\n\\n";
+  // 3.9.10: the PDF's link first (Dynatrace's e-mail attaches no file), and again after the tables.
+  if (String(pdfLink || "").indexOf("http") === 0) md += "**[" + w.pdfDownload + " →](" + pdfLink + ")**\\n\\n";
   md += "| " + w.kpiProblems + " | " + w.kpiImpacts + " | " + w.kpiEntities + " | " + w.kpiOpen + " |\\n|---|---|---|---|\\n";
   md += "| **" + fmt(t.problems, cfg) + "** | **" + fmt(t.impacts, cfg) + "** | **" + fmt(t.entities, cfg) + "** | **" + fmt(t.open, cfg) + "** |\\n";
   md += "| " + kpiChange(t.problems, pv.problems, cfg) + " | " + kpiChange(t.impacts, pv.impacts, cfg) + " | " + kpiChange(t.entities, pv.entities, cfg) + " | " + fill(w.pdfGroups, { n: fmt(t.groups, cfg) }) + " |\\n\\n";

@@ -145,16 +145,16 @@ describe('language switching', () => {
   it('translates every control of the shell together', async () => {
     renderHeader(<LocaleSwitcher />);
 
-    expect(screen.getByText('Refresh')).toBeInTheDocument();
+    expect(screen.getByText(/^Refresh · /)).toBeInTheDocument();
     // 3.3.0 (A9): the label appears twice, once per instance of the switch.
     expect(screen.getAllByText('Executive mode')).toHaveLength(2);
 
     fireEvent.click(screen.getByRole('button', { name: 'switch' }));
 
     // A customer must never see half the shell translated.
-    expect(await screen.findByText('Atualizar')).toBeInTheDocument();
+    expect(await screen.findByText(/^Atualizar · /)).toBeInTheDocument();
     expect(screen.getAllByText('Modo executivo')).toHaveLength(2);
-    expect(screen.queryByText('Refresh')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Refresh · /)).not.toBeInTheDocument();
     expect(screen.queryByText('Executive mode')).not.toBeInTheDocument();
   });
 });

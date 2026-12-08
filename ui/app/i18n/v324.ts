@@ -37,8 +37,9 @@ export const v324Strings = {
   // ------------------------------------------------------------------ the deck page
   'deck.title': { en: 'Tech Wrapup — the deck the customer receives', 'pt-BR': 'Tech Wrapup — o deck que o cliente recebe' },
   'deck.subtitle': {
-    en: 'Built on the Dynatrace corporate template from what this PoC measured. The preview below is the file: same slides, same cuts, same positions.',
-    'pt-BR': 'Montado no template corporativo da Dynatrace a partir do que esta PoC mediu. A prévia abaixo é o arquivo: mesmos slides, mesmos cortes, mesmas posições.',
+    // 3.9.11 (the owner: it was not clear that the pictures are this app's own screens, and where they come from).
+    en: 'Built on the Dynatrace corporate template from what this PoC measured. Its pictures are screens of this app itself — the pages of the Autonomous Value Cycle, 00 Foundation to 05 Prevention, and of the AI Observability and Security tracks —, not of the Dynatrace apps (those are in Tech Wrapup Auto). The preview below is the file: same slides, same cuts, same positions.',
+    'pt-BR': 'Montado no template corporativo da Dynatrace a partir do que esta PoC mediu. As fotos são telas do próprio app — as páginas do Ciclo de Valor Autônomo, de 00 Fundação a 05 Prevenção, e das trilhas de Observabilidade de IA e Segurança —, não dos apps da Dynatrace (essas ficam no Tech Wrapup Auto). A prévia abaixo é o arquivo: mesmos slides, mesmos cortes, mesmas posições.',
   },
   'deck.download.pptx': { en: 'Download PowerPoint', 'pt-BR': 'Baixar PowerPoint' },
   'deck.download.pdf': { en: 'Print PDF', 'pt-BR': 'Imprimir PDF' },

@@ -128,6 +128,7 @@ import { v395cStrings } from '../i18n/v395c';
 import { v395dStrings } from '../i18n/v395d';
 import { v396Strings } from '../i18n/v396';
 import { v399Strings } from '../i18n/v399';
+import { v3910Strings } from '../i18n/v3910';
 import { screenAutoStrings } from '../i18n/screenAuto';
 import { impactStrings } from '../i18n/impact';
 
@@ -420,6 +421,7 @@ describe('dictionary fragments', () => {
       v395dStrings,
       v396Strings,
       v399Strings,
+      v3910Strings,
       screenAutoStrings,
       impactStrings,
     };

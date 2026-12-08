@@ -11,7 +11,7 @@ export const es_v324: Readonly<Record<string, string>> = {
   "sereport.tab.deck": "Tech Wrapup App",
   "sereport.tab.onepager": "Ejecutivo (1 página)",
   "deck.title": "Tech Wrapup — el deck que recibe el cliente",
-  "deck.subtitle": "Montado en la plantilla corporativa de Dynatrace a partir de lo que midió esta PoC. La vista previa de abajo es el archivo: mismos slides, mismos cortes, mismas posiciones.",
+  "deck.subtitle": "Montado en la plantilla corporativa de Dynatrace a partir de lo que midió esta PoC. Sus fotos son pantallas de esta propia app — las páginas del Ciclo de Valor Autónomo, de 00 Fundación a 05 Prevención, y de las rutas de Observabilidad de IA y Seguridad —, no de las apps de Dynatrace (esas están en Tech Wrapup Auto). La vista previa de abajo es el archivo: mismos slides, mismos cortes, mismas posiciones.",
   "deck.download.pptx": "Descargar PowerPoint",
   "deck.download.pdf": "Imprimir PDF",
   "deck.download.generating": "Generando…",

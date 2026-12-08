@@ -52,7 +52,7 @@ export const AccessSettings = () => {
         <Stack gap="tight">
           <Text id="access-pw-label">{t('access.pw.label')}</Text>
           <Cluster>
-            <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" aria-labelledby="access-pw-label" />
+            <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" placeholder={t('gate.password.placeholder')} aria-labelledby="access-pw-label" />
             <Button
               onClick={() => {
                 const next = suggestPassword();

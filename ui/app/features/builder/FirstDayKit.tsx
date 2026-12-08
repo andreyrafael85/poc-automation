@@ -15,9 +15,7 @@ import { KitFold } from './KitFold';
 import { browserTimeZone } from './PocAutomationKits';
 import { actorLabel } from './ServiceUserPicker';
 import { openInWorkflows, parseRecipients, workflowFile } from './pocAutomation';
-import { buildFirstDayWorkflow, FIRSTDAY_ACTOR_POLICY, FIRSTDAY_EXTRA_WORDS, type FirstDayPulse, type FirstDayWords } from './pocFirstDay';
-import { criterionText, scoreBand, usePulseLatest, type PulseLatest } from '../../pulse-assessment/summary';
-import { pulseLang } from '../wrapup/pocSections';
+import { buildFirstDayWorkflow, FIRSTDAY_ACTOR_POLICY, FIRSTDAY_EXTRA_WORDS, type FirstDayWords } from './pocFirstDay';
 
 /**
  * 3.9.9 — the PoC Builder's "First day of the PoC" report (the Workflows page; the owner's order of 2026-12-07): a workflow
@@ -37,7 +35,6 @@ const WORD_KEYS = [
   'method', 'pdfPage', 'factEntities', 'factTech', 'factRequests', 'factProblems', 'factRum', 'factLogs', 'factSecurity', 'subject', 'subjectPlain', 'mailHeading',
   'mailIntro', 'mailPdf', 'pdfTitleLater', 'pdfChipLater', 'subjectLater', 'subjectPlainLater', 'mailHeadingLater', 'mailIntroLater', 'mailHint', 'mailClosing', 'pdfFailed',
 ] as const;
-const BANDS = ['Excellent', 'Good', 'Moderate', 'Low', 'Critical'] as const;
 const CATEGORIES = ['AVAILABILITY', 'ERROR', 'SLOWDOWN', 'RESOURCE_CONTENTION', 'CUSTOM_ALERT', 'MONITORING_UNAVAILABLE', 'INFO'] as const;
 
 /** The workflow's words in the screen's language. */
@@ -47,7 +44,6 @@ export function firstDayWords(t: T, customer: string): FirstDayWords {
   return {
     ...words,
     ...extra,
-    band: Object.fromEntries(BANDS.map((name) => [name, t(`fdw.band.${name}` as StringKey)])),
     title: t('fdw.wf.name', { customer }),
     description: t('fdw.wf.description'),
     reportTask: t('fdw.wf.reportTask'),
@@ -56,22 +52,6 @@ export function firstDayWords(t: T, customer: string): FirstDayWords {
     customer,
     category: Object.fromEntries(CATEGORIES.map((name) => [name, t(`fdw.cat.${name}` as StringKey)])),
   };
-}
-
-/** Pulse's own bands, lowest first: read from Pulse (rule 15), so the report never keeps a copy that could drift. Pure. */
-export function pulseBands(): FirstDayPulse['bands'] {
-  const out: { min: number; label: string; color: string }[] = [];
-  for (let score = 0; score <= 100; score += 1) {
-    const band = scoreBand(score);
-    if (out.length === 0 || out[out.length - 1]?.label !== band.label) out.push({ min: score, label: band.label, color: band.color });
-  }
-  return out;
-}
-
-/** What the workflow carries to show the Pulse reading: the bands and, for the criteria of the latest reading, Pulse's own words in the screen's language. Pure. */
-export function firstDayPulse(latest: PulseLatest | null, lang: 'en' | 'pt' | 'es'): FirstDayPulse {
-  const criteria = Object.fromEntries(Object.entries(latest?.criteria ?? {}).map(([id, reading]) => [id, criterionText(id, lang, { label: reading.label }).label]));
-  return { bands: pulseBands(), criteria };
 }
 
 /** What this PoC prepared, as the report's sentences: its dates, its criteria and what the PoC Builder's register holds. Pure. */
@@ -97,18 +77,13 @@ export function firstDaySetup(plan: PocPlan, t: T, day: (iso: string) => string,
 }
 
 export const FirstDayKit = () => {
-  const { t, formatNumber, formatDay, formatDateTime, locale } = useTranslation();
+  const { t, formatNumber, formatDay } = useTranslation();
   const { parameters, pocPlan } = useStudio();
   const access = useAccess();
   const customer = parameters.customerName.trim() === '' ? 'PoC' : parameters.customerName.trim();
   const [to, setTo] = useState(access.identity.email || '');
   const [shared, setShared] = useState(true);
   const [opened, setOpened] = useState(false);
-  const pulseState = usePulseLatest();
-  const latest = pulseState.state === 'ok' ? pulseState.latest : null;
-  const [pulseChoice, setPulseChoice] = useState<boolean | null>(null);
-  // On by default once this person has a reading; their own choice wins.
-  const withPulse = pulseChoice ?? latest !== null;
   const recipients = parseRecipients(to);
   const timezone = browserTimeZone();
   const thousands = formatNumber(1000).replace(/\d/g, '').startsWith('.') ? '.' : ',';
@@ -117,7 +92,7 @@ export const FirstDayKit = () => {
 
   const body = () =>
     buildFirstDayWorkflow(
-      { recipients: recipients.valid, shared, timezone, thousands, setup, start: pocPlan.startDate, ...(actor === '' ? {} : { actor }), ...(withPulse ? { pulse: firstDayPulse(latest, pulseLang(locale)) } : {}) },
+      { recipients: recipients.valid, shared, timezone, thousands, setup, start: pocPlan.startDate, ...(actor === '' ? {} : { actor }) },
       firstDayWords(t, customer),
     );
   const download = () => {
@@ -150,19 +125,13 @@ export const FirstDayKit = () => {
               {FIRSTDAY_ACTOR_POLICY}
             </CodeSnippet>
           </KitFold>
+          <KitFold title={t('fdk.security.title')} testId="builder-firstday-security">
+            <Text className="pvs-caption">{t('fdk.security.body')}</Text>
+          </KitFold>
         </div>
-        <Stack gap="tight" data-testid="builder-firstday-pulse" data-state={pulseState.state} data-on={String(withPulse)}>
-          <Checkbox value={withPulse} onChange={(value) => setPulseChoice(value === true)} data-testid="builder-firstday-pulse-on">
-            {t('fdk.pulse.label')}
-          </Checkbox>
-          <Text className="pvs-caption">
-            {latest !== null ? t('fdk.pulse.found', { when: formatDateTime(latest.timestamp), score: formatNumber(latest.totalScore) }) : pulseState.state === 'loading' ? t('fdk.pulse.loading') : t('fdk.pulse.none')}{' '}
-            <Link href="/pulse/summary">{t('fdk.pulse.open')}</Link>
-          </Text>
-        </Stack>
-        <Text className="pvs-caption" data-testid="builder-firstday-actor" data-state={withPulse ? 'self' : actor === '' ? 'none' : 'saved'}>
+        <Text className="pvs-caption" data-testid="builder-firstday-actor" data-state={actor === '' ? 'none' : 'saved'}>
           <strong>{t('sre.kit.actor.title')}:</strong>{' '}
-          {withPulse ? t('fdk.actor.pulse') : actor === '' ? t('fdk.actor.none') : t('fdk.actor.saved', { name: actorLabel(actor, pocPlan.detectorActorName) })}{' '}
+          {actor === '' ? t('fdk.actor.none') : t('fdk.actor.saved', { name: actorLabel(actor, pocPlan.detectorActorName) })}{' '}
           <Link href="/settings?tab=automation">{t('sre.kit.actor.open')}</Link>
         </Text>
         <Stack gap="tight" data-testid="builder-firstday-setup" data-lines={String(setup.length)}>

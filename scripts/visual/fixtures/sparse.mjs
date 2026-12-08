@@ -101,6 +101,7 @@ export function buildSparse() {
     'ai.tokens': empty(),
     'ai.tokens.trend': empty(),
     'ai.calls': empty(),
+    'ai.spans': empty(),
     'log.sources.nolevel': empty(),
     'log.ingest': empty(),
     'log.buckets': t([{ name: 'default_logs', records: 120, retentionDays: 35, bytes: 48_000, hasAccess: true }]),

@@ -625,3 +625,9 @@
   justify-content: flex-start;
   align-items: center;
 }
+
+/* 3.9.11: what the bar says right after Apply — in the success ink, so it reads as done. */
+.pvs-v9-savebar__saved {
+  color: var(--dt-colors-text-success-default);
+  font-weight: 600;
+}

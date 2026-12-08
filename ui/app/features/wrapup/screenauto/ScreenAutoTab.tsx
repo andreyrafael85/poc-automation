@@ -94,6 +94,14 @@ const REFUSAL_KEY = {
 const STATUS_KEY = { ok: 'sa.lens.status.ok', error: 'sa.lens.status.error', session_lost: 'sa.lens.status.sessionLost', unexpected_page: 'sa.lens.status.unexpectedPage' } as const;
 
 /** The environments the lens can be reached from and may open (its manifest: `https://*.apps.dynatrace.com/*`). */
+/**
+ * 3.9.10 (the owner asked for Firefox): the lens cannot run there — Firefox implements neither the `debugger` API the lens
+ * captures with (Chrome DevTools Protocol) nor `externally_connectable`, the channel this page talks to the lens through
+ * (MDN, read on 2026-12-08). Firefox users are pointed to Chrome or Edge, or to the manual tab, instead of an install that
+ * cannot work.
+ */
+export const isFirefox = (agent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean => /\bFirefox\//.test(agent) && !/\bSeamonkey\//.test(agent);
+
 const lensReachesThisPage = (): boolean => /\.apps\.dynatrace\.com$/.test(window.location.hostname) || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
 /** Why a screen waits for the SE, in words. */
@@ -437,6 +445,11 @@ export const ScreenAutoTab = () => {
         <div data-testid="sa-lens" data-lens={lensState.phase}>
           {lensState.phase === 'checking' ? (
             <Text>{t('sa.lens.checking')}</Text>
+          ) : lensState.phase === 'none' && isFirefox() ? (
+            <MessageContainer variant="neutral" data-testid="sa-lens-firefox">
+              <MessageContainer.Title>{t('sa.lens.firefox.title')}</MessageContainer.Title>
+              <MessageContainer.Description>{t('sa.lens.firefox.body')}</MessageContainer.Description>
+            </MessageContainer>
           ) : lensState.phase === 'none' && !lensReachesThisPage() ? (
             <Text data-testid="sa-lens-unsupported">{t('sa.lens.unsupportedHost')}</Text>
           ) : lensState.phase === 'none' ? (

@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.9.9-1496ff)
+![Version](https://img.shields.io/badge/version-3.9.12-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.19-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,11 +27,16 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview, in the menu's Follow-up group (fictitious company ACME Corp, synthetic data).</em></p>
 
-> **What's new in 3.9.9** — a first-day report for your customer: the PoC Builder gains "First day of the PoC", a
-> workflow that reads the first 24 hours (what Dynatrace discovered on its own, the traffic hour by hour, the busiest
-> services, what Dynatrace Intelligence detected, real users, logs, cloud, runtime security) and writes them as a PDF with
-> charts. The SE Report's tabs take the names of what they do — **Tech Wrapup Auto** (the lens), **Tech Wrapup App** (the
-> deck the app writes) and **Tech Wrapup Manual** (screens added by hand, optional) — and First day shows both steps.
+> **What's new in 3.9.12** — the fastest install: the ready-to-install app is in [`release/`](release) — download
+> `poc-automation-app-3.9.12.zip` and upload it in Dynatrace under **Hub → Manage → Upload app**, no terminal needed
+> ([how](#install-from-hub-no-terminal)). AI Observability now reads the traces too (the agents, tools and models your AI
+> apps call, how often each one shows, the share that failed, p50 and p90). The header shows the customer as a card with
+> its logo and the PoC's day; Settings says when a change is saved. The First-day report reads the environment's own
+> figures again (without the Pulse pages) and its kit says how to turn on Runtime Vulnerability Analytics. The report
+> e-mails put the PDF's link first. The Tech Wrapup Auto tab tells Firefox users that the lens runs in Chrome and Edge.
+>
+> **In 3.9.9** the PoC Builder gained "First day of the PoC" (the first 24 hours as a PDF with charts) and the SE
+> Report's tabs took the names of what they do: Tech Wrapup Auto, Tech Wrapup App and Tech Wrapup Manual.
 >
 > **In 3.9.8** partners build on the PoC Builder with their own permissions, the daily problem-impact report joined the
 > workflows (the SRE Agent on the top problem groups, a PDF and a dashboard), and the PoC Automation Lens captures in the
@@ -136,7 +141,7 @@ tenant follows the language of the screen (English, Brazilian Portuguese or Span
 | **SLOs** | Availability and performance SLOs of the busiest services, and fleet SLOs (host CPU, host memory, Kubernetes workloads without restarts) |
 | **Site Reliability Guardian** | Five **Site Reliability Guardians** — the PoC's SLOs, infrastructure performance (the mean over every host), services, applications, security (vulnerabilities) — with "Update" for the ones already created, and a daily validation workflow handed to the Workflows app |
 | **Anomaly detection** | **Anomaly detectors** on the golden signals (failure rate, response time p90, traffic drop), read at one-minute samples — one per signal over the services ticked, or one per signal and per service — with a request floor so quiet services do not alert, created by the app and run by the **service user** set in Settings (the top five offered by name, with the least policy it needs; the Builder checks it again and shows "Ready"), or opened in the Anomaly Detection app with the event already filled in. |
-| **Workflows** | Seven kits, each handed to the Workflows app ready to save. **First day of the PoC**: the first 24 hours as a PDF with charts for the customer — what Dynatrace discovered and analysed, where problems concentrate, which reached the most users and, when included, the latest Pulse Assessment reading with its radar — linked from its e-mail. **Daily problem-impact report**: the day's problems grouped and ranked, the SRE Agent's analysis of the top groups, a PDF and a dashboard, linked from its e-mail. **SRE Agent**: on each problem with a root cause, the platform's incident agent investigates and annotates the problem. A **problem-triage** workflow and a **weekly PoC summary**, handed to the Workflows app ready to save — both run the app's own workflow actions, add a Dynatrace Assist reading and send a formal Markdown e-mail; the weekly run also writes a notebook with the week's charts. **Predictive capacity**: four daily Dynatrace Intelligence forecasts (host disk, host memory, host CPU, Kubernetes memory against its limit) that e-mail and raise a predictive event only when the forecast reaches its line. **Token security agent**: a daily audit of the access tokens and the credential vault (metadata only) with what to disable or rotate and Dynatrace Assist's reading |
+| **Workflows** | Seven kits, each handed to the Workflows app ready to save. **First day of the PoC**: the first 24 hours as a PDF with charts for the customer — what Dynatrace discovered and analysed, where problems concentrate and which reached the most users — linked from its e-mail. **Daily problem-impact report**: the day's problems grouped and ranked, the SRE Agent's analysis of the top groups, a PDF and a dashboard, linked from its e-mail. **SRE Agent**: on each problem with a root cause, the platform's incident agent investigates and annotates the problem. A **problem-triage** workflow and a **weekly PoC summary**, handed to the Workflows app ready to save — both run the app's own workflow actions, add a Dynatrace Assist reading and send a formal Markdown e-mail; the weekly run also writes a notebook with the week's charts. **Predictive capacity**: four daily Dynatrace Intelligence forecasts (host disk, host memory, host CPU, Kubernetes memory against its limit) that e-mail and raise a predictive event only when the forecast reaches its line. **Token security agent**: a daily audit of the access tokens and the credential vault (metadata only) with what to disable or rotate and Dynatrace Assist's reading |
 | **Synthetic** | **Browser monitors** (a real browser: load times, Core Web Vitals, a screenshot on failure) and **HTTP monitors** of the customer's addresses |
 | **OpenPipeline** | An OpenPipeline logs pipeline that gives a level to records written without one, the route that sends the sources the SE ticks to it, and a check of what went through |
 | **Inventory and clean-up** | The inventory, with links, as a timeline, and the clean-up |
@@ -162,7 +167,7 @@ Both run with the workflow actor's own permissions and read only entries of the 
 | **Tech Wrapup App** | PPTX + PDF | The closing deck, with pictures of the app's panels and numbered pins explained in a "How to read" legend |
 | **Tech Wrapup Auto** | PPTX + PDF | The environment's own screens, captured in your browser by the PoC Automation Lens (a Chrome/Edge extension the app hands out), checked and explained by the app |
 | **Tech Wrapup Manual** | PPTX + PDF | The same deck from screenshots added by hand (optional): read by the app, pinned where the labels were found, masked on export |
-| **First day of the PoC** | PDF | A workflow built on the PoC Builder: the first 24 hours — what Dynatrace discovered, analysed and detected, where problems concentrate and, when included, the Pulse Assessment reading — with charts, linked from its e-mail |
+| **First day of the PoC** | PDF | A workflow built on the PoC Builder: the first 24 hours — what Dynatrace discovered, analysed and detected, where problems concentrate and which reached the most users — with charts, linked from its e-mail |
 | **Problem-impact report** | PDF + dashboard | A daily workflow built on the PoC Builder: what must be fixed and by whom, with the SRE Agent's analysis, linked from its e-mail |
 
 Every export has a **profile**: *Customer* (no licensing nor consumption figures) or *SE* (keeps the SE's working
@@ -184,7 +189,7 @@ never in clear.
 
 ## How it works
 
-- **A query catalog with scan guards.** Every read from Grail is one of **132 catalogued DQL queries**
+- **A query catalog with scan guards.** Every read from Grail is one of **133 catalogued DQL queries**
   (`ui/app/queries/`), each with its purpose, required scope, time window, a validation record and scan guards sent
   as request fields (scan limit, record limit, timeout). Queries that need an id are typed templates whose values
   are validated before rendering — an id is never concatenated into DQL. Pages read data only through
@@ -224,6 +229,21 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   (`app-engine:apps:install`, `app-engine:apps:run`).
 - The Dynatrace App Toolkit (`dt-app`) comes with the dev dependencies; its documentation is at
   <https://developer.dynatrace.com/>.
+
+### Install from Hub (no terminal)
+
+The quickest way, for SEs and partners alike — only a browser and permission to install apps on the environment:
+
+1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.12.zip` (its SHA-256 is beside it).
+2. In Dynatrace open **Hub → Manage** (`https://<your-environment-id>.apps.dynatrace.com/ui/apps/dynatrace.hub/manage`)
+   and click **Upload app**.
+3. Choose the .zip and confirm with **Install**; accept the app's permissions.
+4. Open it in **Apps → PoC Automation 3.0**. To update, upload the newer .zip (its version is always higher).
+
+The .zip is the very package `dt-app deploy` sends: the app, its two workflow actions, the Tech Wrapup template, the
+DT Flow font, the PoC Automation Lens and the embedded Pulse Assessment. Hub lists it as a custom app. Whoever has the
+code makes the same file with `npx dt-app deploy --dry-run --environment-url https://<your-environment-id>.apps.dynatrace.com/`
+(it builds `out/artifact.zip` and installs nothing; the address is only needed to resolve the sign-in endpoint).
 
 ### Install and run locally
 
@@ -280,7 +300,7 @@ The manifest (`app.config.json`) declares **29 scopes**, each with a comment. De
 | `storage:bizevents:read` | Business observability |
 | `storage:security.events:read` | Vulnerabilities and runtime risk |
 | `storage:user.sessions:read` | Real user sessions |
-| `storage:spans:read` | Traces, for the embedded Pulse Assessment (application and AI observability criteria) |
+| `storage:spans:read` | Traces: the embedded Pulse Assessment's criteria, and AI Observability's agents, tools and models (a 1:10 sample of 24 hours) |
 | `state:app-states:read` | Read the shared PoC configuration |
 | `state:app-states:write` | Save the shared PoC configuration |
 | `state:app-states:delete` | "New PoC": delete the shared configuration |
@@ -307,12 +327,12 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.9.9 |
+| Gate | Command | Result for 3.9.12 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,487 passed**, 175 test files |
-| Query catalog | `npm run docs:catalog` | 132 queries, unchanged |
+| Unit and component tests | `npm test` | **2,496 passed**, 177 test files |
+| Query catalog | `npm run docs:catalog` | 133 queries (`ai.spans` new) |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |
 
@@ -376,7 +396,7 @@ Resultado (Resumo executivo, Valor e ROI, Relatório SE) e os Próximos passos (
 O **PoC Builder** cria no ambiente, com um clique e uma confirmação por item: dez dashboards, o notebook de
 investigação e o launchpad, SLOs, monitores sintéticos, detectores de anomalia (rodados pelo usuário de serviço
 definido em Configurações), cinco Site Reliability Guardians e o pipeline do OpenPipeline. Os workflows — Primeiro dia
-da PoC (um PDF com gráficos para o cliente, com a leitura do Pulse Assessment quando incluída), relatório diário de
+da PoC (um PDF com gráficos para o cliente), relatório diário de
 impacto dos problemas, Agente SRE, triagem, resumo semanal, capacidade preditiva e o agente de segurança de tokens —
 são montados pelo app e entregues ao app Workflows, onde são salvos. Tudo o que o Builder cria fica no inventário e sai
 na limpeza do fim da PoC. Desde a 3.9.8 o parceiro também constrói, com as próprias permissões no ambiente.

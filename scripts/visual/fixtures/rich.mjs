@@ -973,6 +973,14 @@ export function buildRich() {
       { 'service.name': 'support-assistant', 'gen_ai.request.model': 'gpt-4o', 'error.type': 'timeout', calls: 37, avgSeconds: 30.0 },
       { 'service.name': 'search-embeddings', 'gen_ai.request.model': 'text-embedding-3-small', 'error.type': null, calls: 12_400, avgSeconds: 0.08 },
     ]),
+    // 3.9.10: the GenAI operations in a 1:10 sample of the traces (durations in ns).
+    'ai.spans': t([
+      { operation: 'invoke_agent', agent: 'support-agent', tool: null, provider: 'openai', model: 'gpt-4o', service: 'support-assistant', spans: 482, failed: 4, p50: 3_210_000_000, p90: 8_900_000_000 },
+      { operation: 'chat', agent: 'support-agent', tool: null, provider: 'openai', model: 'gpt-4o', service: 'support-assistant', spans: 1_204, failed: 9, p50: 1_850_000_000, p90: 4_400_000_000 },
+      { operation: 'execute_tool', agent: 'support-agent', tool: 'order-lookup', provider: null, model: null, service: 'support-assistant', spans: 611, failed: 12, p50: 120_000_000, p90: 410_000_000 },
+      { operation: 'chat', agent: null, tool: null, provider: 'anthropic', model: 'claude-sonnet', service: 'checkout-recommender', spans: 193, failed: 0, p50: 980_000_000, p90: 1_700_000_000 },
+      { operation: 'embeddings', agent: null, tool: null, provider: 'openai', model: 'text-embedding-3-small', service: 'search-embeddings', spans: 1_240, failed: 0, p50: 62_000_000, p90: 140_000_000 },
+    ]),
     // 3.8.5: "metrics first" (the log counts from the metric, the service share from a 1:10 sample), the problem digest
     // (answered as stopped at its limit, so the panels read their own fixtures — the reserve path), the app's own reads
     // (layer 3) and the Coverage readings F-03, F-04, F-05.
@@ -1001,7 +1009,9 @@ export function buildRich() {
       { sampled: true, scannedBytes: 166726416 },
     ),
     'rca.logs.metric': t(rca.logs),
-    'prob.digest': t([], { scanLimitReached: true }),
+    // `t` takes the records only: the stopped-at-its-limit mark needs `table` itself, or the digest reads as whole and empty
+    // and the panels it answers (the Overview's problem cards) show no data.
+    'prob.digest': table([], { scanLimitReached: true }),
     'app.query.daily': t(
       Array.from({ length: 30 }, (_, index) => {
         const day = new Date(Date.UTC(2026, 9, 30) + index * 86_400_000).toISOString().replace('.000Z', '.000000000Z');

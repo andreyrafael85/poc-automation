@@ -1,6 +1,6 @@
 # Deployment
 
-PoC Automation 3.0 (release 3.9.9) is deployed with the Dynatrace App Toolkit (`dt-app`, a dev dependency of this
+PoC Automation 3.0 (release 3.9.12) is deployed with the Dynatrace App Toolkit (`dt-app`, a dev dependency of this
 project).
 
 ## Before the first deploy
@@ -47,7 +47,22 @@ When the Tech Wrapup Auto tab or the Lens changes, also run the Lens's own check
 (`lens-selftest.mjs`, `lens-e2e.mjs`, `lens-lifetime.mjs`) and repack it with `pack-lens.mjs`, which regenerates the
 bundle the tab hands out.
 
-## Deploy
+## Install from Hub (no terminal)
+
+`release/` holds the ready-to-install app of the current release (`poc-automation-app-<version>.zip` and its
+`.sha256`). In Dynatrace: **Hub → Manage → Upload app** (`…/ui/apps/dynatrace.hub/manage`), choose the .zip, confirm
+with **Install** and accept the 29 permissions. Hub lists it as a custom app; an update is the same upload with a newer
+version. The file is what `dt-app deploy` would send — make it yourself with
+
+```bash
+npx dt-app deploy --dry-run --optimize --enable-code-splitting \
+  --environment-url https://<your-environment-id>.apps.dynatrace.com/
+```
+
+which writes `out/artifact.zip` and installs nothing (the address only resolves the sign-in endpoint). Each release
+replaces the file in `release/` with the new version's.
+
+## Deploy from the terminal
 
 ```bash
 npx dt-app deploy --optimize --enable-code-splitting \
@@ -74,8 +89,7 @@ Nothing else is installed with the app; these are steps people take in it:
   Settings shows the policy to give it; each workflow kit shows what its actor needs beyond that.
 - **Workflows.** The PoC Builder hands every workflow to the Workflows app (or as a `.json` to import); it runs only
   after a person saves it there. "First day of the PoC" comes with its schedule turned off: run it with Run.
-- **Pulse Assessment.** Run a reading under 00 Foundation; the Value cycle page and the first-day report's optional
-  Pulse pages use the latest one.
+- **Pulse Assessment.** Run a reading under 00 Foundation; the Value cycle page uses the latest one.
 - **The PoC Automation Lens** (optional). SE Report → Tech Wrapup Auto hands out the extension (Chrome or Edge, loaded
   unpacked from the downloaded folder); it is not installed by the deploy and asks for consent per app and
   environment.

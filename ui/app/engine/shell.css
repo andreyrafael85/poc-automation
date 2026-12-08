@@ -50,6 +50,7 @@
 @media (max-width: 640px) {
   /* `!important`: Strato's own class on these elements sets `display: flex` with the same
      specificity, and since 3.15 its stylesheet comes after this one. */
+  /* 3.9.10: the customer card too — at 390 px its logo tile pushed Help off the strip (harness, offscreenControls). */
   .pvs-hdr__customer,
   .pvs-hdr__asof,
   .pvs-hdr__executive--strip {
@@ -73,11 +74,11 @@
   flex-shrink: 0;
 }
 
-.pvs-hdr__group [data-dt-component='Select'] {
+.pvs-hdr__select {
   min-width: calc(var(--dt-spacings-size-64) + var(--dt-spacings-size-40));
 }
 
-.pvs-hdr__group--window [data-dt-component='Select'] {
+.pvs-hdr__select--window {
   min-width: calc(var(--dt-spacings-size-64) * 2 + var(--dt-spacings-size-16));
 }
 
@@ -96,15 +97,66 @@
 }
 
 /*
- * 3.9.5 (proposal v10, item 2): the customer chip shows the customer's logo (small, kept in proportion) instead of a
- * coloured dot, and the brand colour — only when one is chosen — as a thin 2 px line along the chip's bottom.
+ * 3.9.10 (proposal v13, option A): the customer as a card — the logo on a light tile of its own, the name over the PoC's
+ * day, and the brand colour (only when one is chosen) as a 2 px line along the card's bottom. Tokens only.
  */
+.pvs-hdr__card {
+  display: flex;
+  align-items: center;
+  gap: var(--dt-spacings-size-8);
+  box-sizing: border-box;
+  /* 3.9.10 (the owner, after the deploy: "está desproporcional"): as tall as the header's fields (32 px). */
+  block-size: var(--dt-spacings-size-32);
+  padding: 0 var(--dt-spacings-size-12) 0 var(--dt-spacings-size-4);
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: var(--dt-borders-radius-field-default);
+  background: var(--dt-colors-background-container-neutral-subdued);
+}
+
+.pvs-hdr__card--nologo {
+  padding-inline-start: var(--dt-spacings-size-12);
+}
+
+.pvs-hdr__tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: var(--dt-borders-radius-field-subdued);
+  /* A light tile in both themes: a logo is drawn for a light page, so dark, light and transparent ones all read. */
+  background: var(--dt-colors-background-base-default);
+  box-shadow: inset 0 0 0 1px var(--dt-colors-border-neutral-default);
+}
+
+:root[data-theme='dark'] .pvs-hdr__tile {
+  background: var(--dt-colors-text-neutral-default);
+}
+
 .pvs-hdr__logo {
   display: block;
-  block-size: 16px;
-  inline-size: auto;
-  max-inline-size: 40px;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   object-fit: contain;
+}
+
+.pvs-hdr__who {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 14px;
+}
+
+.pvs-hdr__name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.pvs-hdr__day {
+  font-size: 12px;
+  color: var(--dt-colors-text-neutral-subdued);
 }
 
 .pvs-hdr__customer.pvs-hdr__customer--brand {

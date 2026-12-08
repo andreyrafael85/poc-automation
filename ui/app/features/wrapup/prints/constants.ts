@@ -117,6 +117,8 @@ export const THRESHOLDS = deepFreeze({
   /** D5a */
   p90SpikeRatio: 10,
   p90SpikeMinMs: 1000,
+  /** D5a (3.9.10): the worst minute's p90 counts only with at least this many requests in that minute. */
+  p90MinRequests: 5,
   /** D5b (legend only) */
   longTailRatio: 10,
   /** D6: official Core Web Vitals thresholds [good, poor]. */

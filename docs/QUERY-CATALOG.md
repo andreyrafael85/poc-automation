@@ -5,9 +5,9 @@
 
 ## Summary
 
-- **132 queries** across 15 domains
+- **133 queries** across 15 domains
 - **94 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
-- **13.2 GB** across 25 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
+- **13.2 GB** across 26 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
 
@@ -85,6 +85,7 @@ documented. No query was allowed to back a visualization before this ran.
 | `ai.tokens` | services | table | `storage:metrics:read` | selector | 1 GB | 0 B | 31 ms | 12 | ok |
 | `ai.tokens.trend` | services | timeseries | `storage:metrics:read` | selector | 1 GB | 0 B | 27 ms | 2 | ok |
 | `ai.calls` | services | table | `storage:metrics:read` | selector | 1 GB | 0 B | 25 ms | 3 | ok |
+| `ai.spans` | services | table | `storage:spans:read` | timeframe.pinned.24h | 2 GB | 69.4 MB | 30 ms | 5 | ok |
 | `log.ingest` | logs | table | `storage:system:read` | selector | 5 GB | 0 B | — | 2 | ok |
 | `log.ingest.trend` | logs | timeseries | `storage:system:read` | selector | 5 GB | 0 B | — | 1 | ok |
 | `log.buckets` | logs | table | `storage:buckets:read` | selector | — | 0 B | — | 10 | ok |
@@ -2534,6 +2535,26 @@ timeseries calls = sum(gen_ai.client.operation.duration, rollup: count), seconds
 **Validation.** 2026-11-23 in `internal-lab` · 3 records · 0 B scanned on demand · outcome `ok`
 
 **Notes.** Validated on the lab tenant over 24 h at 0 B: 3 rows, 5 calls in total with no error, 0.27–0.34 s on average.
+
+#### `ai.spans`
+
+**Purpose.** The generative-AI operations recorded in the traces over the last 24 hours — agents, tools and models by operation and service, with how often each one shows in a 1:10 sample, the share that failed and its p50 and p90 duration.
+
+**Shape.** table · **Visualization.** DataTable · **Window.** timeframe.pinned.24h
+
+```dql
+fetch spans, samplingRatio: 10
+| filter isNotNull(gen_ai.operation.name) or isNotNull(gen_ai.system) or isNotNull(gen_ai.provider.name)
+| fieldsAdd provider = coalesce(gen_ai.provider.name, gen_ai.system), model = coalesce(gen_ai.response.model, gen_ai.request.model)
+| summarize spans = count(), failed = countIf(span.status_code == "error"), p50 = percentile(duration, 50), p90 = percentile(duration, 90),
+    by: {operation = gen_ai.operation.name, agent = gen_ai.agent.name, tool = gen_ai.tool.name, provider, model, service = service.name}
+| sort spans desc
+| limit 30
+```
+
+**Validation.** 2026-12-08 in `internal-lab` · 5 records · 69.4 MB scanned on demand · outcome `ok`
+
+**Notes.** Validated on the lab tenant over 24 h at 1:10: 5 rows from two desktop AI assistants (provider anthropic, two models, operation chat on 7 sampled spans, the rest without an operation name), no failure; no agent nor tool names on the lab.
 
 #### `svc.totals`
 
