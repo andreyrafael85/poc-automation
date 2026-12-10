@@ -197,7 +197,11 @@ describe('the P-260914359 plan (spec §3.7)', () => {
   const shotPlan = plan();
 
   it('emits the owner’s three links byte for byte as slots 1–3', () => {
-    expect(shotPlan.slots.slice(0, 3).map((slot) => slot.chosen?.url)).toEqual([OWNER_PROBLEM, OWNER_SERVICE, OWNER_FRONTEND]);
+    // 3.9.13: the root-cause screen carries the incident's window (`tf=<start>;<end>`) after the owner's address.
+    const urls = shotPlan.slots.slice(0, 3).map((slot) => slot.chosen?.url ?? '');
+    expect([urls[0], urls[2]]).toEqual([OWNER_PROBLEM, OWNER_FRONTEND]);
+    expect(urls[1]?.startsWith(`${OWNER_SERVICE}&tf=`)).toBe(true);
+    expect(decodeURIComponent(urls[1]?.slice(OWNER_SERVICE.length + 4) ?? '')).toMatch(/^2026-09-22T22:27:00\.000Z;2026-09-22T2\d:\d\d:00\.000Z$/);
     expect(shotPlan.slots.slice(0, 3).map((slot) => slot.id)).toEqual(['problem--p-260914359', 'root-cause--service-c44033de8492cf45', 'frontend--frontend-32e311f297817ea0']);
   });
 
@@ -653,7 +657,8 @@ describe('plan id and shot ids', () => {
   });
 
   it('blanks the ids of an address shape', () => {
-    expect(urlTemplateKey('problem', OWNER_PROBLEM)).toBe('problem:/ui/apps/dynatrace.davis.problems/problem/{ID}?filters=ID = {ID}&from&to');
+    // 3.9.13: the window parameters (`from`, `to`, `tf`, `gtf`) name no shape.
+    expect(urlTemplateKey('problem', OWNER_PROBLEM)).toBe('problem:/ui/apps/dynatrace.davis.problems/problem/{ID}?filters=ID = {ID}');
     expect(urlTemplateKey('frontend', OWNER_FRONTEND)).toBe('frontend:/ui/apps/dynatrace.experience.vitals/performance/web/{ID}');
     expect(urlTemplateKey('failing-service', OWNER_SERVICE)).toBe(urlTemplateKey('root-cause', OWNER_SERVICE));
   });

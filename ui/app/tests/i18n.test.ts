@@ -129,6 +129,7 @@ import { v395dStrings } from '../i18n/v395d';
 import { v396Strings } from '../i18n/v396';
 import { v399Strings } from '../i18n/v399';
 import { v3910Strings } from '../i18n/v3910';
+import { v3913Strings } from '../i18n/v3913';
 import { screenAutoStrings } from '../i18n/screenAuto';
 import { impactStrings } from '../i18n/impact';
 
@@ -153,7 +154,7 @@ describe('dictionary completeness', () => {
     // identical is almost certainly an untranslated placeholder.
     // 3.4.13: a product name (Real User Monitoring) and the title of a Dynatrace screen, which the product shows in English.
     // 3.7.0: two formats of the triage action's e-mail, placeholders and punctuation only.
-    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'builder.ledger.guardian', 'grd.name', 'grd.obj.lcp',
+    const allowedIdentical = new Set<string>(['twt.coverTitle', 'prt.src.davis', 'prq.rum.title', 'prq.ips.mock.title', 'triage.head', 'triage.subject', 'imp.pdf.idLine', 'triage.k8s', 'triage.sec.links', 'weekly.sec.links', 'builder.tab.dashboards', 'builder.ledger.guardian', 'grd.name', 'grd.obj.lcp',
       // 3.8.5: product names (Site Reliability Guardian, Synthetic Browser and HTTP monitors), as the platform writes them.
       'v7.product.guardians', 'v7.product.browser', 'v7.product.http', 'footer.credit',
       // 3.9.8: two formats of the technical sheet, placeholders and punctuation only (the words come from their own keys).
@@ -422,6 +423,7 @@ describe('dictionary fragments', () => {
       v396Strings,
       v399Strings,
       v3910Strings,
+      v3913Strings,
       screenAutoStrings,
       impactStrings,
     };

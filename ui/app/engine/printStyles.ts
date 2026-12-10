@@ -63,8 +63,11 @@ export const PRINT_STYLES = `
    * 3.3.18: the error meter needs the page's width for its scale; beside the ring on paper its bars
    * collapsed and the axis labels met. In print the ring sits above it.
    */
-  [data-testid='dx-ringrank'] .pvs-svc-health { grid-template-columns: minmax(0, 1fr) !important; justify-items: start; }
-  [data-testid='dx-ringrank'] .pvs-svc-health > * { width: 100%; }
+  /* 3.9.13: on a landscape page (the SE Report's since 3.9.13) the ring and the meter fit side by side; the stack is for portrait. */
+  @media (orientation: portrait) {
+    [data-testid='dx-ringrank'] .pvs-svc-health { grid-template-columns: minmax(0, 1fr) !important; justify-items: start; }
+    [data-testid='dx-ringrank'] .pvs-svc-health > * { width: 100%; }
+  }
   [data-testid='dx-ringrank'] .pvs-errmeter__row,
   [data-testid='dx-ringrank'] .pvs-errmeter__axis { grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) minmax(0, 10rem) !important; }
   [data-testid='dx-ringrank'] .pvs-errmeter__value { white-space: normal !important; }

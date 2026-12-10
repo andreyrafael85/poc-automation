@@ -145,7 +145,7 @@ describe('the workflow as the app builds it', () => {
     expect(script).toContain('function impactPdf(sel, analyses, cfg)');
     expect(script).toContain('"pdfType": "pdf"');
     expect(script).toContain('"pdfName": "Relatório de impacto dos problemas · Acme (PDF)"');
-    expect(script).toContain('await publish(CFG.pdfName, CFG.pdfType, new Blob([pdf.bytes], { type: "application/pdf" }))');
+    expect(script).toContain('await publish(CFG.pdfName, CFG.pdfType, new Blob([pdf.bytes], { type: "application/pdf" }), false)');
     expect(script).toContain('"/platform/document/v1/documents/" + id + "/content?filename="');
     // The PDF goes into the document; the task's result keeps its link, its pages and its size only.
     const result = script.slice(script.lastIndexOf('  return {'));

@@ -86,7 +86,7 @@ export const v373Strings = {
   // ------------------------------------------------------------------ the customer's address and the HTTP monitors
   'settings.customer.url': { en: 'Customer’s main web address', 'pt-BR': 'Endereço web principal do cliente' },
   'settings.customer.urlPlaceholder': { en: 'https://www.example.com', 'pt-BR': 'https://www.exemplo.com.br' },
-  'settings.customer.urlInvalid': { en: 'Only an https address is kept (for example https://www.example.com).', 'pt-BR': 'Só um endereço https é guardado (por exemplo https://www.exemplo.com.br).' },
+  'settings.customer.urlInvalid': { en: 'Only an https address is kept — one typed without https:// gets it (www.example.com); http:// and anything else are not kept.', 'pt-BR': 'Só um endereço https é guardado — um digitado sem https:// ganha o prefixo (www.exemplo.com.br); http:// e qualquer outra coisa não são guardados.' },
   'builder.mon.title': { en: 'HTTP monitors of the customer’s addresses', 'pt-BR': 'Monitores HTTP dos endereços do cliente' },
   'builder.mon.what': {
     en: 'A synthetic HTTP monitor per address: a GET from a public location, on a schedule, alerting when the address is down everywhere. The main address comes from Settings → Customer & engagement; add others below.',
@@ -95,7 +95,7 @@ export const v373Strings = {
   'builder.mon.main': { en: 'Main address (Settings)', 'pt-BR': 'Endereço principal (Configurações)' },
   'builder.mon.noMain': { en: 'Not given yet — add it in Settings → Customer & engagement.', 'pt-BR': 'Ainda não informado — cadastre em Configurações → Cliente e engajamento.' },
   'builder.mon.extra': { en: 'Other addresses (https, separated by commas)', 'pt-BR': 'Outros endereços (https, separados por vírgula)' },
-  'builder.mon.invalid': { en: 'Left out, not an https address: {list}', 'pt-BR': 'Deixado de fora, não é um endereço https: {list}' },
+  'builder.mon.invalid': { en: 'Left out (http:// or not an address — one typed without https:// is read as https): {list}', 'pt-BR': 'Deixado de fora (http:// ou não é um endereço — um digitado sem https:// é lido como https): {list}' },
   'builder.mon.urlPlaceholder': { en: 'https://shop.example.com, https://api.example.com', 'pt-BR': 'https://loja.exemplo.com.br, https://api.exemplo.com.br' },
   'builder.mon.location': { en: 'Runs from', 'pt-BR': 'Executa a partir de' },
   'builder.mon.loadingLocations': { en: 'Reading the public locations…', 'pt-BR': 'Lendo os locais públicos…' },

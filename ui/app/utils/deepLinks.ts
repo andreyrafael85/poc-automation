@@ -51,9 +51,12 @@ export function platformUrl(path: string | null): string | null {
  * The Services app with the service's details open (`perspective=performance`). Verified: the
  * address the owner sent in the 3.2.6 validation, and the final URL of a capture on 2026-09-30.
  */
-export function servicePath(id: string | null | undefined): string | null {
+export function servicePath(id: string | null | undefined, window?: { startIso: string; endIso: string } | null): string | null {
   if (entityType(id) !== 'SERVICE') return null;
-  return `dynatrace.services/explorer/services?perspective=performance&sort=healthIndicators%3Adescending&detailsId=${id}&sidebarOpen=false`;
+  // 3.9.13: the Services app keeps its window in `tf=<start>;<end>` (ISO instants, or `now-7d;now`) — read from the app's own
+  // address after a choice in its picker on the lab on 2026-12-10, and an absolute pair opened the charts on that window.
+  const tf = window === null || window === undefined ? '' : `&tf=${encodeURIComponent(`${window.startIso};${window.endIso}`)}`;
+  return `dynatrace.services/explorer/services?perspective=performance&sort=healthIndicators%3Adescending&detailsId=${id}&sidebarOpen=false${tf}`;
 }
 
 /**

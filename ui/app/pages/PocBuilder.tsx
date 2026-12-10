@@ -40,6 +40,7 @@ import { ImpactKit } from '../features/builder/ImpactKit';
 import { AnomalyKit, OpenPipelineKit } from '../features/builder/PocSettingsKits';
 import { listSlos, wholeSloIds } from '../features/builder/pocAutomation';
 import { PocDocumentKit } from '../features/builder/PocDocumentKit';
+import { RecoverRegister } from '../features/builder/RecoverRegister';
 import { PartnerTour } from '../features/v7/PartnerTour';
 import { Bar, Crumbs, PillNav, type Crumb, type PillItem } from '../features/v9/PillNav';
 import type { StringKey } from '../i18n/strings';
@@ -941,6 +942,8 @@ const Inventory = ({ register, canCreate }: { register: CreatedItem[]; canCreate
         </ol>
       )}
       {canCreate && register.length === 0 && <CleanupPanel />}
+      {/* 3.9.13: what the Builder created and the register lost (a reinstall) can be brought back from the environment. */}
+      {canCreate && <RecoverRegister />}
       <Text className="pvs-caption">{t('builder.ledger.next')}</Text>
     </Stack>
   );

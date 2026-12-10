@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.9.12-1496ff)
+![Version](https://img.shields.io/badge/version-3.9.13-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.19-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,13 +27,21 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview, in the menu's Follow-up group (fictitious company ACME Corp, synthetic data).</em></p>
 
-> **What's new in 3.9.12** — the fastest install: the ready-to-install app is in [`release/`](release) — download
-> `poc-automation-app-3.9.12.zip` and upload it in Dynatrace under **Hub → Manage → Upload app**, no terminal needed
-> ([how](#install-from-hub-no-terminal)). AI Observability now reads the traces too (the agents, tools and models your AI
-> apps call, how often each one shows, the share that failed, p50 and p90). The header shows the customer as a card with
-> its logo and the PoC's day; Settings says when a change is saved. The First-day report reads the environment's own
-> figures again (without the Pulse pages) and its kit says how to turn on Runtime Vulnerability Analytics. The report
-> e-mails put the PDF's link first. The Tech Wrapup Auto tab tells Firefox users that the lens runs in Chrome and Edge.
+> **What's new in 3.9.13** — the two PDFs the workflows write were redesigned after a dashboard model: a strip with
+> the PoC's day under the band, figure cards with a bar of the part of a whole, thinner hour bars with the peak marked,
+> the problems by category as a donut with a table legend, the busiest services with a bar and a success chip, the
+> day's problem groups at a glance and the SRE Agent's hypotheses right under each group — nothing new is counted or
+> estimated. Also: the PoC Builder's Register recovers what the Builder created when the app is reinstalled and its
+> register starts empty (SLOs, guardians, detectors, pipeline, documents found on the environment); the First-day and
+> impact PDFs are readable by every user whatever the workflow's privacy (the e-mail's link opens for everyone); after
+> the first day the report is "The first days of the PoC"; the response-time detector watches the mean response time
+> (a percentile never let Dynatrace Intelligence finish training) and "Update" rewrites the detectors already created;
+> an address typed without `https://` is read as https; the SE Report prints in A4 landscape with no card or heading
+> split; the Tech Wrapup Auto opens the root-cause service on the incident's window. The ready-to-install app is in
+> [`release/`](release) — `poc-automation-app-3.9.13.zip`, Hub → Manage → Upload app ([how](#install-from-hub-no-terminal)).
+>
+> **In 3.9.12** AI Observability started reading the traces (agents, tools and models), the header shows the customer as
+> a card with its logo and the PoC's day, and Settings says when a change is saved.
 >
 > **In 3.9.9** the PoC Builder gained "First day of the PoC" (the first 24 hours as a PDF with charts) and the SE
 > Report's tabs took the names of what they do: Tech Wrapup Auto, Tech Wrapup App and Tech Wrapup Manual.
@@ -234,7 +242,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 The quickest way, for SEs and partners alike — only a browser and permission to install apps on the environment:
 
-1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.12.zip` (its SHA-256 is beside it).
+1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.13.zip` (its SHA-256 is beside it).
 2. In Dynatrace open **Hub → Manage** (`https://<your-environment-id>.apps.dynatrace.com/ui/apps/dynatrace.hub/manage`)
    and click **Upload app**.
 3. Choose the .zip and confirm with **Install**; accept the app's permissions.
@@ -327,12 +335,12 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.9.12 |
+| Gate | Command | Result for 3.9.13 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,496 passed**, 177 test files |
-| Query catalog | `npm run docs:catalog` | 133 queries (`ai.spans` new) |
+| Unit and component tests | `npm test` | **2,511 passed**, 178 test files |
+| Query catalog | `npm run docs:catalog` | 133 queries |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |
 

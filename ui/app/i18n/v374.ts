@@ -108,12 +108,13 @@ export const v374Strings = {
   // ------------------------------------------------------------------ the anomaly detection kit
   'builder.ad.title': { en: 'Anomaly detectors on the golden signals', 'pt-BR': 'Detectores de anomalia nos sinais de ouro' },
   'builder.ad.what': {
-    en: 'Dynatrace Intelligence anomaly detectors watch the services you pick and open a problem when a golden signal leaves its normal: the failure rate above a fixed line, the response time (p90) above its own baseline, the traffic dropping below it. The baseline is learnt by Dynatrace from each service’s own history — no threshold to guess.',
-    'pt-BR': 'Os detectores de anomalia da Dynatrace Intelligence vigiam os serviços escolhidos e abrem um problema quando um sinal de ouro sai do normal: a taxa de falha acima de uma linha fixa, o tempo de resposta (p90) acima da própria linha de base, o tráfego caindo abaixo dela. A linha de base é aprendida pela Dynatrace do histórico de cada serviço — sem limite para adivinhar.',
+    en: 'Dynatrace Intelligence anomaly detectors watch the services you pick and open a problem when a golden signal leaves its normal: the failure rate above a fixed line, the mean response time above its own baseline, the traffic dropping below it. The baseline is learnt by Dynatrace from each service’s own history — no threshold to guess.',
+    'pt-BR': 'Os detectores de anomalia da Dynatrace Intelligence vigiam os serviços escolhidos e abrem um problema quando um sinal de ouro sai do normal: a taxa de falha acima de uma linha fixa, o tempo de resposta médio acima da própria linha de base, o tráfego caindo abaixo dela. A linha de base é aprendida pela Dynatrace do histórico de cada serviço — sem limite para adivinhar.',
   },
   'builder.ad.signals': { en: 'Golden signals', 'pt-BR': 'Sinais de ouro' },
   'builder.ad.kind.failureRate': { en: 'Failure rate', 'pt-BR': 'Taxa de falha' },
-  'builder.ad.kind.responseTime': { en: 'Response time (p90)', 'pt-BR': 'Tempo de resposta (p90)' },
+  // 3.9.13: the mean response time (a percentile never let the adaptive model train — measured on the lab).
+  'builder.ad.kind.responseTime': { en: 'Response time', 'pt-BR': 'Tempo de resposta' },
   'builder.ad.kind.traffic': { en: 'Traffic drop', 'pt-BR': 'Queda de tráfego' },
   // 3.8.3: the rules made robust (the owner: two traffic problems at once on quiet services).
   'builder.ad.rule.failureRate': { en: 'a problem when it stays above {line}% for 3 of 5 minutes (minutes with at least 10 requests)', 'pt-BR': 'um problema quando fica acima de {line}% por 3 de 5 minutos (minutos com pelo menos 10 requisições)' },

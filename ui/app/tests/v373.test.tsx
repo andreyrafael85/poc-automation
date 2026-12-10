@@ -172,7 +172,11 @@ describe('capacity as a map', () => {
 describe('HTTP monitors of the customer’s addresses', () => {
   it('keeps only an https address and builds a GET monitor from one location, tagged for the PoC', () => {
     expect(safeWebUrl(' https://www.example.com ')).toBe('https://www.example.com/');
-    for (const bad of ['http://www.example.com', 'javascript:alert(1)', 'https://user:pw@example.com', 'example.com']) expect(safeWebUrl(bad), bad).toBe('');
+    for (const bad of ['http://www.example.com', 'javascript:alert(1)', 'https://user:pw@example.com', 'localhost', 'data:text/html,x']) expect(safeWebUrl(bad), bad).toBe('');
+    // 3.9.13: an address typed without its scheme is read as https.
+    expect(safeWebUrl('example.com')).toBe('https://example.com/');
+    expect(safeWebUrl(' www.example.com ')).toBe('https://www.example.com/');
+    expect(safeWebUrl('shop.example.com:8443/path')).toBe('https://shop.example.com:8443/path');
     const body = buildHttpMonitor('shop — HTTP', 'https://shop.example.com/', 'SYNTHETIC_LOCATION-1', 15, 'd');
     expect(body).toMatchObject({ type: 'HTTP', frequencyMin: 15, locations: ['SYNTHETIC_LOCATION-1'], steps: [{ url: 'https://shop.example.com/', methodType: 'GET' }] });
     expect(body.tags).toEqual([{ key: 'poc-automation', context: 'CONTEXTLESS', source: 'USER' }]);

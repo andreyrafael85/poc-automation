@@ -33,6 +33,9 @@ import {
   responseBodyOf,
   buildLogLevelPipeline,
   createSettingsObject,
+  getSettingsObject,
+  updateSettingsObject,
+  withCurrentQuery,
   routeMatcher,
   routeToPipeline,
   type RouteSource,
@@ -144,6 +147,35 @@ export const AnomalyKit = () => {
     }
     if (made.length > 0) setPocPlan({ ...pocPlan, detectors: [...existing, ...made] });
     setBusy({ kind: 'done', ok: made.length, failed, reason });
+  };
+
+  // 3.9.13: "Update" rewrites the query of the detectors already created (the same kind over the same services) — the p90
+  // detectors of 3.8.4–3.9.12 keep their old query until then —, keeping their ids, actor, event and the register.
+  const [updating, setUpdating] = useState<Busy>({ kind: 'idle' });
+  const toUpdate = existing.filter((detector) => (DETECTOR_KINDS as readonly string[]).includes(detector.kind));
+  const update = async () => {
+    setUpdating({ kind: 'busy' });
+    let ok = 0;
+    let failed = 0;
+    let reason: string | null = null;
+    for (const detector of toUpdate) {
+      try {
+        const current = await getSettingsObject(detector.id);
+        const next = current === null ? null : withCurrentQuery(detector.kind as DetectorKind, current);
+        if (next === null) {
+          failed += 1;
+          reason = t('builder.ad.update.notDetector', { name: detector.name });
+          continue;
+        }
+        await updateSettingsObject(detector.id, next);
+        ok += 1;
+      } catch (error) {
+        failed += 1;
+        const refusal = refusalOf(await responseBodyOf(error), '');
+        reason = refusal === '' ? t(failureKey(error)) : refusal;
+      }
+    }
+    setUpdating({ kind: 'done', ok, failed, reason });
   };
 
   const open = (kind: DetectorKind) => {
@@ -283,6 +315,17 @@ export const AnomalyKit = () => {
           </Stack>
         )}
         <Result busy={busy} />
+        {canCreate && toUpdate.length > 0 && (
+          <Stack gap="tight">
+            <Cluster>
+              <Button onClick={() => void update()} disabled={updating.kind === 'busy'} data-testid="builder-ad-update">
+                {t('builder.ad.update', { n: formatNumber(toUpdate.length) })}
+              </Button>
+            </Cluster>
+            <Text className="pvs-caption">{t('builder.ad.update.what')}</Text>
+            <Result busy={updating} />
+          </Stack>
+        )}
 
         <Stack gap="tight">
           <Text className="pvs-label">{t('builder.ad.orApp')}</Text>

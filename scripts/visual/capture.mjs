@@ -2112,7 +2112,8 @@ async function runExports({ browser, base, loader }) {
           })(),
         };
       });
-      const pdf = await page.pdf({ format: 'A4', printBackground: true, margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' } });
+      // 3.9.13: a document that declares its page (the SE Report: A4 landscape) prints on it; the others keep A4 portrait.
+      const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true, margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' } });
       fs.writeFileSync(path.join(outDir, file), pdf);
       const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
       Object.assign(entry, probe, { pdfPages: pages, pdfBytes: pdf.length });

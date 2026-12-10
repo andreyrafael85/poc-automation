@@ -545,8 +545,21 @@ export async function createSlo(body: SloBody): Promise<string> {
 
 /** The SLOs on the environment (id and name), the platform's own list — up to 500, the page the SLO API serves. */
 export async function listSlos(): Promise<{ id: string; name: string }[]> {
-  const page = await bodyOf<{ slos?: { id?: unknown; name?: unknown }[] }>(await httpClient.send({ url: `${SLO_API}?page-size=500`, method: 'GET' }));
-  return (page.slos ?? []).flatMap((slo) => (typeof slo.id === 'string' ? [{ id: slo.id, name: typeof slo.name === 'string' ? slo.name : '' }] : []));
+  return listSlosOnTenant();
+}
+
+/** 3.9.13: the same list with each SLO's `externalId` (the mark the Builder leaves: `poc-automation-…`). */
+export async function listSlosOnTenant(): Promise<{ id: string; name: string; externalId: string }[]> {
+  const page = await bodyOf<{ slos?: { id?: unknown; name?: unknown; externalId?: unknown }[] }>(await httpClient.send({ url: `${SLO_API}?page-size=500`, method: 'GET' }));
+  return (page.slos ?? []).flatMap((slo) =>
+    typeof slo.id === 'string' ? [{ id: slo.id, name: typeof slo.name === 'string' ? slo.name : '', externalId: typeof slo.externalId === 'string' ? slo.externalId : '' }] : [],
+  );
+}
+
+/** 3.9.13: the SLO the Builder already created with this `externalId`, if any (the SLO API refuses a second one). */
+export async function findSloByExternalId(externalId: string): Promise<{ id: string; name: string } | null> {
+  const match = (await listSlosOnTenant()).find((slo) => slo.externalId === externalId);
+  return match === undefined ? null : { id: match.id, name: match.name };
 }
 
 /**

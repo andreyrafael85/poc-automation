@@ -23,12 +23,19 @@ import type { BaselineModel, PocParameters } from './StudioContext';
  * newer app version can therefore add fields, and an older document still loads.
  */
 
-/** 3.7.3: an https address with a host, as typed (trimmed), or '' — never a script, a data URL or a plain http address. */
+/** A value that names a scheme (`https://…`, `javascript:…`, `data:…`), as against a bare host (`www.example.com`, `host:8443/path`). */
+const HAS_SCHEME = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:javascript|data|mailto|file|vbscript|blob|about):)/i;
+
+/**
+ * 3.7.3: an https address with a host, as typed (trimmed), or '' — never a script, a data URL or a plain http address.
+ * 3.9.13 (an address typed as "www.example.com" was dropped by Settings in silence): an address typed without its scheme is read
+ * as https (`www.example.com` → `https://www.example.com/`); `http://` and every other scheme stay refused.
+ */
 export function safeWebUrl(value: string): string {
   const trimmed = value.trim();
   if (trimmed === '') return '';
   try {
-    const url = new URL(trimmed);
+    const url = new URL(HAS_SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`);
     return url.protocol === 'https:' && url.hostname.includes('.') && url.username === '' && url.password === '' ? url.toString() : '';
   } catch {
     return '';

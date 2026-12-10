@@ -277,17 +277,17 @@ describe('the first-day PDF', () => {
 });
 
 describe('“first day” is said only of the first day', () => {
-  it('titles a later run “24 hours of the PoC”, in the PDF, the subject and the e-mail', () => {
+  it('titles a later run “The first days of the PoC”, in the PDF, the subject and the e-mail', () => {
     const first = lib('en');
     expect(textOf(pdfOf(first, shaped(first)).bytes)).toContain('The first day of the PoC');
     expect(textOf(pdfOf(first, shaped(first)).bytes)).toContain('FIRST 24 HOURS');
     // The same reading on a PoC that began a week before: the last 24 hours, never "the first day".
     const later = lib('en', ',', [], '2026-11-29');
     const text = textOf(pdfOf(later, shaped(later)).bytes);
-    expect(text).toContain('24 hours of the PoC');
+    expect(text).toContain('The first days of the PoC');
     expect(text).toContain('LAST 24 HOURS');
-    expect(text).not.toContain('first day');
-    expect(call<string>(later.firstDaySubject, shaped(later), later.CFG)).toBe('24 hours of the PoC · Acme Corp: 1,277 entities observed');
+    expect(text).not.toContain('The first day of the PoC');
+    expect(call<string>(later.firstDaySubject, shaped(later), later.CFG)).toBe('First days of the PoC · Acme Corp: 1,277 entities observed');
     expect(call<string>(later.firstDayEmail, shaped(later), later.CFG, '', '')).toContain('in the last 24 hours');
     // No start date saved: the SE's own Run is taken as the first day.
     const none = lib('en', ',', [], null);

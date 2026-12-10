@@ -333,14 +333,42 @@ function fdHeading(doc, text, next) {
   doc.text(PDF_M + 10, doc.y + 14, pdfCodes(text), "B", 12.5, PDF_C.ink);
   doc.y += 25;
 }
-function fdCard(doc, x, y, w, h, label, value, sub, colour) {
+// A figure card: the label, the value, an optional bar of a part of a whole (share 0-100, from two numbers read) and a context line.
+function fdCard(doc, x, y, w, h, label, value, sub, colour, share) {
   doc.rect(x, y, w, h, "#ffffff", PDF_C.line, 6);
   doc.rect(x, y + 8, 3, h - 16, colour, null, 1.5);
-  pdfDraw(doc, x + 12, y + 9, pdfMax(pdfWrap([{ t: label, f: "R" }], 8, w - 22), 1), 8, 10, PDF_C.soft);
+  var labelLines = pdfWrap([{ t: label, f: "R" }], 8, w - 22);
+  if (labelLines.length > 1) pdfDraw(doc, x + 12, y + 8, pdfMax(pdfWrap([{ t: label, f: "R" }], 7, w - 22), 2), 7, 8.5, PDF_C.soft);
+  else pdfDraw(doc, x + 12, y + 9, labelLines, 8, 10, PDF_C.soft);
   var codes = pdfCodes(value), size = 20;
   while (size > 11 && pdfWidth(codes, "B", size) > w - 24) size -= 1;
-  doc.text(x + 12, y + 41, codes, "B", size, PDF_C.ink);
-  if (sub) pdfDraw(doc, x + 12, y + 48, pdfMax(pdfWrap([{ t: sub, f: "R" }], 7, w - 22), 2), 7, 8.5, PDF_C.soft);
+  doc.text(x + 12, y + 40, codes, "B", size, PDF_C.ink);
+  var subY = y + 48;
+  if (share !== undefined && share !== null) { fdMeter(doc, x + 12, y + 45, w - 24, 3, share, colour); subY = y + 52; }
+  if (sub) pdfDraw(doc, x + 12, subY, pdfMax(pdfWrap([{ t: sub, f: "R" }], 7, w - 22), 2), 7, 8.5, PDF_C.soft);
+}
+// 3.9.13: the PoC's day, from the plan's dates fixed when the workflow was saved: a strip under the band with the day and a bar to the end.
+function fdPocStrip(doc, d, cfg) {
+  var w = cfg.words, X = PDF_M, W = PDF_W - 2 * PDF_M;
+  if (!cfg.start) return;
+  var start = Date.parse(cfg.start + "T00:00:00Z"), to = Date.parse(d.to), end = cfg.end ? Date.parse(cfg.end + "T00:00:00Z") : NaN;
+  if (!isFinite(start) || !isFinite(to)) return;
+  var day = Math.floor((to - start) / 86400000) + 1;
+  if (day < 1) return;
+  var total = isFinite(end) && end > start ? Math.floor((end - start) / 86400000) + 1 : null;
+  var label = total ? fill(w.stripDayOf, { n: fmt(day, cfg), total: fmt(total, cfg) }) : fill(w.stripDay, { n: fmt(day, cfg) });
+  var dates = total ? fill(w.stripDates, { start: cfg.start, end: cfg.end }) : fill(w.stripStart, { start: cfg.start });
+  var lw = pdfWidth(pdfCodes(label), "B", 7.5), dw = pdfWidth(pdfCodes(dates), "R", 7);
+  doc.text(X, doc.y + 7, pdfCodes(label), "B", 7.5, PDF_C.ink);
+  doc.textAt(X + W, doc.y + 7, pdfCodes(dates), "R", 7, PDF_C.faint, "right");
+  var bx = X + lw + 10, bw = W - lw - dw - 20;
+  if (bw > 40 && total) {
+    var share = Math.min(100, (day / total) * 100);
+    doc.rect(bx, doc.y + 2, bw, 4, "#e9ebf0", null, 2);
+    doc.rect(bx, doc.y + 2, Math.max(4, (bw * share) / 100), 4, PDF_C.accent, null, 2);
+    doc.rect(bx + (bw * share) / 100 - 0.5, doc.y - 1, 1, 10, PDF_C.ink, null, 0);
+  }
+  doc.y += 16;
 }
 function fdChart(doc, x, y, w, h, title, values, colour, d, cfg) {
   var words = cfg.words;
@@ -357,12 +385,13 @@ function fdChart(doc, x, y, w, h, title, values, colour, d, cfg) {
     doc.line(px, gy, px + pw, gy, PDF_C.line, 0.5);
     doc.textAt(px - 4, gy + 2.3, pdfCodes(fdAxis(top * f, cfg)), "R", 6.5, PDF_C.faint, "right");
   });
-  var n = values.length || 1, slot = pw / n, bw = slot * 0.7;
+  var n = values.length || 1, slot = pw / n, bw = slot * 0.58;
   values.forEach(function (v, i) {
     if (v <= 0) return;
-    var bh = Math.max(0.8, (v / top) * ph);
-    doc.rect(px + i * slot + (slot - bw) / 2, py + ph - bh, bw, bh, i === peak ? PDF_C.accent : colour, null, 1);
+    var bh = Math.max(1.5, (v / top) * ph);
+    doc.rect(px + i * slot + (slot - bw) / 2, py + ph - bh, bw, bh, i === peak ? PDF_C.red : colour, null, Math.min(1.8, bw / 2));
   });
+  if (max > 0) doc.textAt(px + peak * slot + slot / 2, py + ph - (max / top) * ph - 3, pdfCodes(fdAxis(max, cfg)), "B", 6.5, PDF_C.red, "center");
   for (var i = 0; i < n; i += 3) doc.textAt(px + i * slot + slot / 2, py + ph + 10, pdfCodes(fdHour(d.from, i) + "h"), "R", 6.5, PDF_C.faint, "center");
 }
 function fdBullets(doc, items, size, colour) {
@@ -398,19 +427,21 @@ function firstDayPdf(d, cfg) {
   pdfDraw(doc, X + 16, doc.y + 12, pdfMax(pdfWrap([{ t: title, f: "B" }], 20, W - 48 - right), 1), 20, 23, "#ffffff");
   var sub = (cfg.customer ? cfg.customer + " · " : "") + fill(w.window, { from: when(d.from), to: when(d.to) });
   pdfDraw(doc, X + 16, doc.y + 40, pdfMax(pdfWrap([{ t: sub, f: "R" }], 8.5, W - 48 - right), 1), 8.5, 10, PDF_C.bandSub);
-  doc.y += 62 + 14;
+  doc.y += 62 + 10;
+  fdPocStrip(doc, d, cfg);
+  doc.y += 4;
   // The lead.
   var lead = d.inventory ? pdfRuns(w.lead, { n: fmt(d.inventory.total, cfg), customer: cfg.customer }, { n: "B", customer: "B" }, "R") : [{ t: fill(w.leadPlain, { customer: cfg.customer }), f: "R" }];
   doc.y += pdfDraw(doc, X, doc.y, pdfMax(pdfWrap(lead, 10.5, W), 5), 10.5, 15, PDF_C.ink) + 10;
   // The figures: only what was read.
   var cards = [];
   if (d.inventory) cards.push({ l: w.kpiEntities, v: fmt(d.inventory.total, cfg), s: w.kpiEntitiesSub, c: PDF_C.accent });
-  if (d.traffic) cards.push({ l: w.kpiRequests, v: fmt(d.traffic.requests, cfg), s: fill(w.kpiRequestsSub, { pct: fdPct(d.traffic.requests - d.traffic.failures, d.traffic.requests, cfg) }), c: PDF_C.blue });
-  if (d.problems) cards.push({ l: w.kpiProblems, v: fmt(d.problems.total, cfg), s: d.problems.total > 0 ? w.kpiProblemsSub : w.kpiProblemsNone, c: PDF_C.orange });
+  if (d.traffic) cards.push({ l: w.kpiRequests, v: fmt(d.traffic.requests, cfg), s: fill(w.kpiRequestsSub, { pct: fdPct(d.traffic.requests - d.traffic.failures, d.traffic.requests, cfg) }), c: PDF_C.blue, share: d.traffic.requests > 0 ? ((d.traffic.requests - d.traffic.failures) / d.traffic.requests) * 100 : null });
+  if (d.problems) cards.push({ l: w.kpiProblems, v: fmt(d.problems.total, cfg), s: d.problems.total > 0 ? fill(w.kpiProblemsClosed, { closed: fmt(d.problems.closed, cfg), open: fmt(d.problems.active, cfg) }) : w.kpiProblemsNone, c: PDF_C.orange, share: d.problems.total > 0 ? (d.problems.closed / d.problems.total) * 100 : null });
   if (d.technologies) cards.push({ l: w.kpiTech, v: fmt(d.technologies.count, cfg), s: w.kpiTechSub, c: PDF_C.green });
   if (cards.length) {
     var cw = (W - gap * (cards.length - 1)) / cards.length, kh = 72;
-    cards.forEach(function (c, i) { fdCard(doc, X + i * (cw + gap), doc.y, cw, kh, c.l, c.v, c.s, c.c); });
+    cards.forEach(function (c, i) { fdCard(doc, X + i * (cw + gap), doc.y, cw, kh, c.l, c.v, c.s, c.c, c.share); });
     doc.y += kh + 14;
   }
   // What Dynatrace already sees.
@@ -425,7 +456,9 @@ function firstDayPdf(d, cfg) {
         var x = X + (i % per) * (tw + gap), y = doc.y + Math.floor(i / per) * (th + gap);
         doc.rect(x, y, tw, th, PDF_C.accentBg, null, 6);
         doc.text(x + 10, y + 19, pdfCodes(fmt(t[1], cfg)), "B", 14, PDF_C.ink);
-        pdfDraw(doc, x + 10, y + 24, pdfMax(pdfWrap([{ t: t[0], f: "R" }], 7.5, tw - 20), 1), 7.5, 9, PDF_C.soft);
+        var tl = pdfWrap([{ t: t[0], f: "R" }], 7.5, tw - 20);
+        if (tl.length > 1) pdfDraw(doc, x + 10, y + 23, pdfMax(pdfWrap([{ t: t[0], f: "R" }], 6.5, tw - 20), 2), 6.5, 7.5, PDF_C.soft);
+        else pdfDraw(doc, x + 10, y + 24, tl, 7.5, 9, PDF_C.soft);
       });
       doc.y += rows * (th + gap) + 6;
     }
@@ -466,10 +499,10 @@ function firstDayPdf(d, cfg) {
     var most = Math.max.apply(null, d.services.map(function (s) { return s.requests; }).concat([1]));
     d.services.forEach(function (s, i) {
       if (i % 2 === 1) doc.rect(X, doc.y, W, rowH, "#f6f7fa", null, 0);
-      doc.text(X + 10, doc.y + 12.5, pdfCodes(clip(s.name, 44)), "B", 8, PDF_C.ink);
-      doc.rect(X + W * 0.33, doc.y + 7, Math.max(2, (W * 0.08) * (s.requests / most)), 5, PDF_C.blue, null, 2);
+      doc.text(X + 10, doc.y + 12.5, pdfCodes(clip(s.name, 40)), "B", 8, PDF_C.ink);
+      doc.rect(X + W * 0.3, doc.y + 7.5, Math.max(4, (W * 0.14) * (s.requests / most)), 4, PDF_C.blue, null, 2);
       doc.textAt(c2, doc.y + 12.5, pdfCodes(fmt(s.requests, cfg)), "R", 8, PDF_C.ink, "right");
-      doc.textAt(c3, doc.y + 12.5, pdfCodes(fdPct(s.requests - s.failures, s.requests, cfg) + "%"), "R", 8, PDF_C.ink, "right");
+      pdfChip(doc, c3 - 40, doc.y + 3, 40, fdPct(s.requests - s.failures, s.requests, cfg) + "%", PDF_C.outBg, PDF_C.outInk);
       doc.textAt(c4, doc.y + 12.5, pdfCodes(s.responseUs === null ? "—" : fdMs(s.responseUs, cfg)), "R", 8, PDF_C.ink, "right");
       doc.y += rowH;
     });
@@ -488,7 +521,7 @@ function firstDayPdf(d, cfg) {
       if (p.active > 0) stats.push([w.aiOpen, fmt(p.active, cfg)]);
       if (p.withUsers > 0) stats.push([w.aiUsers, fmt(p.withUsers, cfg)]);
       if (p.mttrNs !== null) stats.push([w.aiMttr, fdDuration(p.mttrNs, cfg)]);
-      var cats = p.categories.slice(0, 5), catRow = 19, aiH = 16 + Math.max(stats.length * 17, 18 + cats.length * catRow) + 8;
+      var cats = p.categories.slice(0, 5), catRow = 13, donutR = 27, aiH = 16 + Math.max(stats.length * 17, 14 + cats.length * catRow, donutR * 2 + 4) + 8;
       var aiLead = pdfMax(pdfWrap([{ t: w.aiLead, f: "R" }], 9.5, W), 3);
       fdHeading(doc, w.secAi, aiLead.length * 13.5 + aiH + 16);
       doc.y += pdfDraw(doc, X, doc.y, aiLead, 9.5, 13.5, PDF_C.ink) + 8;
@@ -497,16 +530,25 @@ function firstDayPdf(d, cfg) {
         doc.text(X + 14, doc.y + 22 + i * 17, pdfCodes(s[0]), "R", 8.5, PDF_C.soft);
         doc.textAt(X + W * 0.44, doc.y + 22 + i * 17, pdfCodes(s[1]), "B", 10, PDF_C.ink, "right");
       });
-      var bx = X + W * 0.52, bwid = W * 0.48 - 14, topCat = Math.max.apply(null, cats.map(function (c) { return c.n; }).concat([1]));
-      // The owner's model (2026-12-07): a bold title, then one row per category - the name, a thick bar with round ends
-      // (never shorter than it is tall) and the count in bold at the right edge.
-      var catLabel = 92, catValue = 36, catBar = 9, catMax = bwid - catLabel - catValue;
-      doc.text(bx, doc.y + 19, pdfCodes(w.aiByCategory), "B", 10, PDF_C.ink);
+      // 3.9.13: the categories as a donut of the whole (every problem is in one category) with a table legend: name, count, share.
+      var bx = X + W * 0.47, bwid = W * 0.53 - 14, catSum = cats.reduce(function (s, c) { return s + c.n; }, 0);
+      var catColours = [PDF_C.orange, PDF_C.teal, PDF_C.purple, PDF_C.blue, PDF_C.gold];
+      var parts = cats.map(function (c, i) { return { n: c.n, colour: catColours[i % catColours.length] }; });
+      var cy = doc.y + 12 + Math.max(donutR, (14 + cats.length * catRow) / 2);
+      pdfDonut(doc, bx + donutR, cy, donutR, 9, parts, catSum, fmt(catSum, cfg));
+      var lx = bx + donutR * 2 + 12, lw = bwid - donutR * 2 - 12, cCount = lx + lw - 30, cName = lx;
+      var ly = doc.y + 12 + Math.max(0, donutR - (14 + cats.length * catRow) / 2);
+      doc.text(cName, ly + 7, pdfCodes(w.legendCategory), "B", 6, PDF_C.faint);
+      doc.textAt(cCount, ly + 7, pdfCodes(w.legendCount), "B", 6, PDF_C.faint, "right");
+      doc.textAt(lx + lw, ly + 7, pdfCodes(w.legendShare), "B", 6, PDF_C.faint, "right");
+      doc.line(cName, ly + 10, lx + lw, ly + 10, PDF_C.line, 0.5);
       cats.forEach(function (c, i) {
-        var y = doc.y + 28 + i * catRow, label = w.category[c.name] || c.name.replace(/_/g, " ");
-        doc.text(bx, y + 8, pdfCodes(clip(label, 20)), "R", 9, PDF_C.soft);
-        doc.rect(bx + catLabel, y + 0.5, Math.max(catBar, catMax * (c.n / topCat)), catBar, "#e2903e", null, catBar / 2);
-        doc.textAt(bx + bwid, y + 8, pdfCodes(fmt(c.n, cfg)), "B", 9.5, PDF_C.ink, "right");
+        var y = ly + 14 + i * catRow, label = w.category[c.name] || c.name.replace(/_/g, " ");
+        doc.rect(cName, y + 2, 6, 6, parts[i].colour, null, 1.5);
+        doc.text(cName + 10, y + 7.5, pdfCodes(clip(label, 22)), "R", 8, PDF_C.ink);
+        doc.textAt(cCount, y + 7.5, pdfCodes(fmt(c.n, cfg)), "B", 8.5, PDF_C.ink, "right");
+        doc.textAt(lx + lw, y + 7.5, pdfCodes(fdSharePct(c.n, catSum) + "%"), "R", 8, PDF_C.soft, "right");
+        doc.line(cName, y + catRow - 1, lx + lw, y + catRow - 1, "#eceef2", 0.5);
       });
       doc.y += aiH + 14;
     }
@@ -605,6 +647,14 @@ export interface FirstDayWords {
   kpiProblems: string;
   kpiProblemsSub: string;
   kpiProblemsNone: string;
+  kpiProblemsClosed: string;
+  stripDay: string;
+  stripDayOf: string;
+  stripDates: string;
+  stripStart: string;
+  legendCategory: string;
+  legendCount: string;
+  legendShare: string;
   kpiTech: string;
   kpiTechSub: string;
   secSees: string;
@@ -722,6 +772,14 @@ export const FIRSTDAY_EXTRA_WORDS = [
   'spotsNote',
   'secImpact',
   'impactUsers',
+  'kpiProblemsClosed',
+  'stripDay',
+  'stripDayOf',
+  'stripDates',
+  'stripStart',
+  'legendCategory',
+  'legendCount',
+  'legendShare',
   'stateOpen',
   'stateClosed',
   'colEntity',
@@ -736,7 +794,7 @@ export const FIRSTDAY_EXTRA_WORDS = [
 
 export interface FirstDayChoice {
   recipients: readonly string[];
-  /** The workflow (and its PDF) shared with the environment's users. */
+  /** The workflow shared with the environment's users (its PDF is always readable by them, 3.9.13). */
   shared: boolean;
   timezone: string;
   thousands: ',' | '.';
@@ -746,6 +804,8 @@ export interface FirstDayChoice {
   setup: readonly string[];
   /** The PoC's first day (`YYYY-MM-DD`), when the plan has one: "first day" is said only of a window that ends within two days of it. */
   start?: string | null;
+  /** 3.9.13: the PoC's planned end (`YYYY-MM-DD`), for the day strip "PoC · day n of N"; left out, the strip says only the day. */
+  end?: string | null;
 }
 
 const WORKFLOW_ONLY = ['title', 'description', 'reportTask', 'sendTask', 'pdfName', 'customer'] as const;
@@ -758,7 +818,7 @@ export function firstDayReportWords(words: FirstDayWords): Omit<FirstDayWords, (
 }
 
 /** The report task's script: the reads, the PDF kept as one document, the e-mail's subject and Markdown. Pure. */
-export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice, 'shared' | 'thousands' | 'setup' | 'start'>): string {
+export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice, 'shared' | 'thousands' | 'setup' | 'start' | 'end'>): string {
   const cfg = {
     words: firstDayReportWords(words),
     customer: words.customer,
@@ -768,9 +828,9 @@ export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice
     techShown: FIRSTDAY_TECH_SHOWN,
     setup: choice.setup.map((line) => line.slice(0, 240)).slice(0, 12),
     start: /^\d{4}-\d{2}-\d{2}$/.test(choice.start ?? '') ? choice.start : null,
+    end: /^\d{4}-\d{2}-\d{2}$/.test(choice.end ?? '') ? choice.end : null,
     pdfName: safeDocumentName(words.pdfName),
     pdfType: IMPACT_PDF_TYPE,
-    pdfPrivate: !choice.shared,
     maxBytes: 240 * 1024,
     env: '',
   };
@@ -810,13 +870,17 @@ export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice
     '}',
     '',
     '// The one PDF this workflow keeps: found by its name among the documents its actor can edit, else created.',
+    '// 3.9.13 (the owner\'s link answered 403 "Document not accessible"): the PDF is always readable by every user of the',
+    '// environment — the e-mail sends its link to people —, whether or not the workflow itself is private; a private copy an',
+    '// older run left is skipped (the Document service cannot make it shared), and a shared one is rewritten.',
     'async function publish(name, type, blob) {',
     '  let docs = [];',
     '  try { docs = (await documentsClient.listDocuments({ filter: "name == \'" + name + "\' and type == \'" + type + "\'", pageSize: 5 })).documents ?? []; } catch (error) { docs = []; }',
     '  for (const d of docs) {',
+    '    if (d.isPrivate === true) continue;',
     '    try { await documentsClient.updateDocument({ id: d.id, optimisticLockingVersion: String(d.version), body: { content: blob } }); return d.id; } catch (error) { /* not editable, or changed meanwhile: the next one */ }',
     '  }',
-    '  return (await documentsClient.createDocument({ body: { name, type, isPrivate: CFG.pdfPrivate, content: blob } })).id;',
+    '  return (await documentsClient.createDocument({ body: { name, type, isPrivate: false, content: blob } })).id;',
     '}',
     '',
     'export default async function () {',

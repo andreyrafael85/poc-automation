@@ -67,6 +67,7 @@ describe('the SE Report', () => {
   it('prints "How problems behave" four figures to a row', () => {
     const report = read('ui/app/pages/ValueReport.tsx');
     const section = report.slice(report.indexOf("{t('report.s2.title')}"));
-    expect(section.slice(0, 400)).toContain('<Grid data-print-grid min={150}>');
+    // 3.9.13: the row says its print columns too (four to a row on paper, `data-print-cols`).
+    expect(section.slice(0, 500)).toContain('<Grid data-print-grid data-print-cols="4" min={150}>');
   });
 });

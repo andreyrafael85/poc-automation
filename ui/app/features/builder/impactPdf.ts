@@ -30,7 +30,8 @@ export const IMPACT_PDF_SOURCE = String.raw`// ---- A small PDF writer (A4, the 
 var PDF_W = 595.28, PDF_H = 841.89, PDF_M = 36, PDF_TOP = 36, PDF_BOTTOM = PDF_H - 46;
 var PDF_C = { ink: "#1f2430", soft: "#5c6370", faint: "#8a919e", line: "#dfe2e8", band: "#17181f", bandSub: "#b9bccb", chip: "#5b5bd6",
   accent: "#4b47c9", accentBg: "#eef0ff", red: "#d1293d", green: "#1f8a4c", blue: "#5468e8", orange: "#ef8a1f", fix: "#d1293d",
-  prevent: "#3d3ab2", other: "#6b7280", okBg: "#e2f5e9", okInk: "#1b7a43", outBg: "#eceef2", outInk: "#5c6370", incBg: "#fff1d9", incInk: "#9a5600" };
+  prevent: "#3d3ab2", other: "#6b7280", okBg: "#e2f5e9", okInk: "#1b7a43", outBg: "#eceef2", outInk: "#5c6370", incBg: "#fff1d9", incInk: "#9a5600",
+  turquoise: "#00b3c3", purple: "#7f2eff", teal: "#00818c", gold: "#d7b43b", ideal: "#00bb7b" };
 var PDF_CP = { "\u20ac": 128, "\u201a": 130, "\u0192": 131, "\u201e": 132, "\u2026": 133, "\u2020": 134, "\u2021": 135, "\u02c6": 136,
   "\u2030": 137, "\u0160": 138, "\u2039": 139, "\u0152": 140, "\u017d": 142, "\u2018": 145, "\u2019": 146, "\u201c": 147, "\u201d": 148,
   "\u2022": 149, "\u2013": 150, "\u2014": 151, "\u02dc": 152, "\u2122": 153, "\u0161": 154, "\u203a": 155, "\u0153": 156, "\u017e": 158, "\u0178": 159 };
@@ -120,6 +121,21 @@ function pdfDoc() {
     doc.ops.push("Q");
     return PDF_LOGO.width * s;
   };
+  // 3.9.13: a ring sector from angle a0 to a1 (radians, clockwise from 12 o'clock), radii rOut and rIn, centre (cx, cy) from the page's top; each arc in cubic curves of at most a quarter turn.
+  doc.sector = function (cx, cy, rOut, rIn, a0, a1, color) {
+    var Y = PDF_H - cy, p = function (a, r) { return [cx + r * Math.sin(a), Y + r * Math.cos(a)]; };
+    var arc = function (r, from, to) {
+      var out = [], steps = Math.max(1, Math.ceil(Math.abs(to - from) / (Math.PI / 2))), d = (to - from) / steps, k = (4 / 3) * Math.tan(d / 4);
+      for (var i = 0; i < steps; i++) {
+        var s = from + i * d, e = s + d, P0 = p(s, r), P3 = p(e, r);
+        var P1 = [P0[0] + k * r * Math.cos(s), P0[1] - k * r * Math.sin(s)], P2 = [P3[0] - k * r * Math.cos(e), P3[1] + k * r * Math.sin(e)];
+        out.push([P1[0], P1[1], P2[0], P2[1], P3[0], P3[1]].map(pdfNum).join(" ") + " c");
+      }
+      return out.join(" ");
+    };
+    var o = p(a0, rOut), inner = p(a1, rIn);
+    doc.ops.push(pdfRgb(color) + " rg " + pdfNum(o[0]) + " " + pdfNum(o[1]) + " m " + arc(rOut, a0, a1) + " " + pdfNum(inner[0]) + " " + pdfNum(inner[1]) + " l " + arc(rIn, a1, a0) + " h f");
+  };
   doc.triangle = function (x, base, up, color) {
     var pts = up ? [[x, base], [x + 6, base], [x + 3, base - 5.4]] : [[x, base - 5.4], [x + 6, base - 5.4], [x + 3, base]];
     doc.ops.push(pdfRgb(color) + " rg " + pts.map(function (q, i) { return pdfNum(q[0]) + " " + pdfNum(PDF_H - q[1]) + (i ? " l" : " m"); }).join(" ") + " h f");
@@ -188,6 +204,8 @@ function pdfMax(lines, max) {
   out[max - 1] = last;
   return out;
 }
+// 3.9.13: a count with its word in the singular or the plural ("1 entity", "2 entities"; "once").
+function pdfCount(n, one, many, cfg) { var v = Math.round(Number(n || 0)); return fill(v === 1 ? one : many, { n: fmt(v, cfg) }); }
 function pdfDraw(doc, x, top, lines, size, lead, color) {
   lines.forEach(function (line, i) {
     var cx = x;
@@ -235,6 +253,34 @@ function pdfBytes(doc, title) {
   return bytes;
 }
 
+// 3.9.13: a track with its filled part (share 0-100), round ends, the fill never shorter than it is tall.
+function pdfMeter(doc, x, y, w, h, share, colour) {
+  doc.rect(x, y, w, h, "#e9ebf0", null, h / 2);
+  if (share !== null && share > 0) doc.rect(x, y, Math.max(h, (w * Math.min(100, share)) / 100), h, colour, null, h / 2);
+}
+// 3.9.13: a donut of the parts of one whole (never a cut list): each part's share of the total, a hair of air between them, the total in the centre.
+function pdfDonut(doc, cx, cy, r, thick, parts, total, centreText) {
+  var sum = parts.reduce(function (s, q) { return s + q.n; }, 0);
+  if (sum <= 0) { doc.sector(cx, cy, r, r - thick, 0, Math.PI * 2 - 0.0001, PDF_C.outBg); }
+  else {
+    var a = 0, gap = parts.length > 1 ? 0.035 : 0;
+    parts.forEach(function (q) {
+      if (q.n <= 0) return;
+      var span = (q.n / sum) * Math.PI * 2;
+      if (span > gap * 2) doc.sector(cx, cy, r, r - thick, a + gap / 2, a + span - gap / 2, q.colour);
+      a += span;
+    });
+  }
+  var codes = pdfCodes(String(centreText)), size = 11;
+  while (size > 6 && pdfWidth(codes, "B", size) > (r - thick) * 2 - 4) size -= 1;
+  doc.textAt(cx, cy + size * 0.36, codes, "B", size, PDF_C.ink, "center");
+}
+function pdfChip(doc, x, y, w, text, fillColour, inkColour) {
+  doc.rect(x, y, w, 13, fillColour, null, 3);
+  var codes = pdfCodes(text);
+  while (codes.length > 1 && pdfWidth(codes, "B", 6.5) > w - 6) codes = codes.slice(0, -1);
+  doc.textAt(x + w / 2, y + 9, codes, "B", 6.5, inkColour, "center");
+}
 // ---- The report, laid out as the owner's sample: the band, who acts, the figures, the hours, what to fix, and why ----
 function pdfHourOf(sel, i) { var h = (new Date(sel.from).getUTCHours() + i) % 24; return (h < 10 ? "0" : "") + h; }
 function pdfNice(max) {
@@ -271,20 +317,14 @@ function pdfChart(doc, x, y, w, h, title, values, colour, sel, cfg) {
     doc.line(px, gy, px + pw, gy, PDF_C.line, 0.5);
     doc.textAt(px - 4, gy + 2.3, pdfCodes(fmt(top * f, cfg)), "R", 6.5, PDF_C.faint, "right");
   });
-  var n = values.length, slot = pw / n, bw = slot * 0.7;
+  var n = values.length, slot = pw / n, bw = slot * 0.58;
   values.forEach(function (v, i) {
     if (v <= 0) return;
-    var bh = Math.max(0.8, (v / top) * ph);
-    doc.rect(px + i * slot + (slot - bw) / 2, py + ph - bh, bw, bh, i === peak ? PDF_C.red : colour, null, 1);
+    var bh = Math.max(1.5, (v / top) * ph);
+    doc.rect(px + i * slot + (slot - bw) / 2, py + ph - bh, bw, bh, i === peak ? PDF_C.red : colour, null, Math.min(1.8, bw / 2));
   });
   if (max > 0) doc.textAt(px + peak * slot + slot / 2, py + ph - (max / top) * ph - 3, pdfCodes(fmt(max, cfg)), "B", 6.5, PDF_C.red, "center");
   for (var i = 0; i < n; i += 3) doc.textAt(px + i * slot + slot / 2, py + ph + 10, pdfCodes(pdfHourOf(sel, i) + "h"), "R", 6.5, PDF_C.faint, "center");
-}
-function pdfChip(doc, x, y, w, text, fillColour, inkColour) {
-  doc.rect(x, y, w, 13, fillColour, null, 3);
-  var codes = pdfCodes(text);
-  while (codes.length > 1 && pdfWidth(codes, "B", 6.5) > w - 6) codes = codes.slice(0, -1);
-  doc.textAt(x + w / 2, y + 9, codes, "B", 6.5, inkColour, "center");
 }
 // One group: what it is, who acts, what is wrong, and the fixes with how to check them.
 function pdfGroup(doc, p, a, cfg, measure) {
@@ -292,11 +332,11 @@ function pdfGroup(doc, p, a, cfg, measure) {
   var team = teamOf(p, a, cfg);
   var boxW = 150, inner = W - 2 * pad, titleX = X + pad + 26, titleW = W - pad - 26 - boxW - pad - 10;
   var title = pdfMax(pdfWrap(pdfRuns(w.on, { name: p.name, where: p.where }, { name: "B" }, "R"), 11, titleW), 3);
-  var idRuns = [{ t: fill(w.pdfIdLine, { id: p.display_id, users: fmt(p.users, cfg), entities: fmt(p.entities, cfg), n: fmt(p.occurrences, cfg) }), f: "M", c: PDF_C.faint }];
+  var idRuns = [{ t: fill(w.pdfIdLine, { id: p.display_id, users: pdfCount(p.users, w.pdfUsers1, w.pdfUsersN, cfg), entities: pdfCount(p.entities, w.pdfEntities1, w.pdfEntitiesN, cfg), times: pdfCount(p.occurrences, w.pdfTimes1, w.pdfTimesN, cfg) }), f: "M", c: PDF_C.faint }];
   if (p.open > 0) idRuns.push({ t: " · " + w.pdfStillOpen, f: "MB", c: PDF_C.red });
   var idLines = pdfMax(pdfWrap(idRuns, 7, titleW), 2);
   var who = pdfMax(pdfWrap([{ t: team.name, f: "B" }], 9, boxW - 16), 3);
-  var owns = a && a.team && a.team.component ? pdfMax(pdfWrap([{ t: fill(w.pdfOwns, { component: clip(a.team.component, 140) }), f: "R" }], 7, boxW - 16), 2) : [];
+  var owns = a && a.team && a.team.component ? pdfMax(pdfWrap([{ t: fill(w.pdfOwns, { component: clip(a.team.component, 140) }), f: "R" }], 7, boxW - 16), 3) : [];
   var from = team.from ? pdfMax(pdfWrap([{ t: team.from, f: "R" }], 7, boxW - 16), 1) : [];
   var boxH = 10 + 9 + who.length * 11 + owns.length * 8.5 + from.length * 8.5 + 6;
   var headH = Math.max(title.length * 14 + 4 + idLines.length * 9, boxH);
@@ -305,11 +345,24 @@ function pdfGroup(doc, p, a, cfg, measure) {
     : pdfMax(pdfWrap([{ t: fill(w.notFinished, { id: p.display_id }), f: "R", c: PDF_C.soft }], 8.5, inner), 3);
   var fixes = a && Array.isArray(a.fixes) ? a.fixes.slice(0, 4) : [];
   var steps = fixes.map(function (f) {
-    var act = pdfMax(pdfWrap([{ t: clip(f.action, 320), f: "B" }], 8.5, inner - 68), 3);
-    var chk = f.check ? pdfMax(pdfWrap([{ t: w.check + " ", f: "B", c: PDF_C.green }, { t: clip(f.check, 220), f: "R", c: PDF_C.soft }], 7.5, inner - 68), 2) : [];
-    return { kind: String(f.kind || "").toLowerCase(), act: act, chk: chk, h: Math.max(15, act.length * 11 + chk.length * 9.5) + 7 };
+    var act = pdfMax(pdfWrap([{ t: clip(f.action, 300), f: "B" }], 8, inner - 68), 3);
+    var chk = f.check ? pdfMax(pdfWrap([{ t: w.check + " ", f: "B", c: PDF_C.green }, { t: clip(f.check, 200), f: "R", c: PDF_C.soft }], 7, inner - 68), 2) : [];
+    return { kind: String(f.kind || "").toLowerCase(), act: act, chk: chk, h: Math.max(15, act.length * 10.5 + chk.length * 9) + 6 };
   });
   var stepsH = steps.reduce(function (s, x) { return s + x.h; }, 0);
+  // 3.9.13: the hypotheses the SRE Agent tested, in the same box: the verdict chip, the hypothesis and its evidence on one row each.
+  var hs = a && Array.isArray(a.hypotheses) ? a.hypotheses.slice(0, 6) : [];
+  var hypChipW = 62, hypW = 128, evX = X + pad + hypChipW + 6 + hypW + 8, evW = X + W - pad - evX;
+  var hrows = hs.map(function (x) {
+    var hyp = pdfMax(pdfWrap([{ t: clip(x.hypothesis, 110), f: "B" }], 7, hypW), 2);
+    var ev = pdfMax(pdfWrap([{ t: clip(x.evidence, 220), f: "R" }], 7, evW), 2);
+    return { key: verdictKey(x.verdict), verdict: verdictOf(x.verdict, cfg), hyp: hyp, ev: ev, h: Math.max(hyp.length, ev.length, 1) * 8.8 + 5 };
+  });
+  var confirmed = hs.filter(function (x) { return verdictKey(x.verdict) === "confirmed"; }).length;
+  var whyLine = hs.length ? pdfMax(pdfWrap([{ t: w.pdfWhyHeading + " · ", f: "B" }, { t: fill(w.pdfConfidence, { c: a.confidence ? confidenceOf(a.confidence, cfg) : "—", k: confirmed, n: hs.length }), f: "R" }], 7.5, inner), 2) : [];
+  // The hypotheses are a second box right under the group's (the same width, a hair of air between), so a group that does not fit
+  // with its hypotheses can still end a page with its fixes and open the next with the hypotheses.
+  var whyH = hs.length ? 8 + whyLine.length * 9.5 + 4 + hrows.reduce(function (s, r) { return s + r.h; }, 0) + 6 : 0;
   var h = pad + headH + 8 + wrong.length * 11.5 + (steps.length ? 8 + stepsH : 0) + pad - 2;
   if (measure) return h;
   doc.ensure(h + 10);
@@ -333,44 +386,27 @@ function pdfGroup(doc, p, a, cfg, measure) {
     var colour = s.kind === "immediate" ? PDF_C.fix : s.kind === "permanent" ? PDF_C.prevent : PDF_C.other;
     pdfChip(doc, X + pad, cy, 58, kindOf(s.kind, cfg), colour, "#ffffff");
     var sy = cy + 1;
-    sy += pdfDraw(doc, X + pad + 68, sy, s.act, 8.5, 11, PDF_C.ink);
-    pdfDraw(doc, X + pad + 68, sy, s.chk, 7.5, 9.5, PDF_C.soft);
+    sy += pdfDraw(doc, X + pad + 68, sy, s.act, 8, 10.5, PDF_C.ink);
+    pdfDraw(doc, X + pad + 68, sy, s.chk, 7, 9, PDF_C.soft);
     cy += s.h;
   });
-  doc.y = y + h + 10;
-}
-// Why: the hypotheses the SRE Agent tested for one group, each with its verdict and its evidence.
-function pdfWhy(doc, p, a, cfg, measure) {
-  var hs = a && Array.isArray(a.hypotheses) ? a.hypotheses.slice(0, 6) : [];
-  if (!hs.length) return 0;
-  var w = cfg.words, X = PDF_M, W = PDF_W - 2 * PDF_M, pad = 12;
-  var head = pdfMax(pdfWrap([{ t: p.rank + "  ", f: "B", c: PDF_C.accent }].concat(pdfRuns(w.on, { name: p.name, where: p.where }, { name: "B" }, "R")), 10, W - 2 * pad), 2);
-  var confirmed = hs.filter(function (x) { return verdictKey(x.verdict) === "confirmed"; }).length;
-  var conf = pdfMax(pdfWrap([{ t: fill(w.pdfConfidence, { c: a.confidence ? confidenceOf(a.confidence, cfg) : "—", k: confirmed, n: hs.length }), f: "M" }], 7, W - 2 * pad), 2);
-  var hypW = 150, chipW = 74, evX = X + pad + chipW + 8 + hypW + 10, evW = X + W - pad - evX;
-  var rows = hs.map(function (x) {
-    var hyp = pdfMax(pdfWrap([{ t: clip(x.hypothesis, 140), f: "B" }], 8, hypW), 3);
-    var ev = pdfMax(pdfWrap([{ t: clip(x.evidence, 300), f: "R" }], 8, evW), 4);
-    return { key: verdictKey(x.verdict), verdict: verdictOf(x.verdict, cfg), hyp: hyp, ev: ev, h: Math.max(hyp.length, ev.length, 1) * 10.5 + 9 };
-  });
-  var h = pad + head.length * 13 + conf.length * 9 + 6 + rows.reduce(function (s, r) { return s + r.h; }, 0) + pad - 4;
-  if (measure) return h;
-  doc.ensure(h + 10);
-  var y = doc.y;
-  doc.rect(X, y, W, h, "#ffffff", PDF_C.line, 7);
-  var cy = y + pad;
-  cy += pdfDraw(doc, X + pad, cy, head, 10, 13, PDF_C.ink);
-  cy += pdfDraw(doc, X + pad, cy, conf, 7, 9, PDF_C.soft) + 6;
-  rows.forEach(function (r, i) {
-    if (i) doc.line(X + pad, cy - 3, X + W - pad, cy - 3, PDF_C.line, 0.5);
-    var bg = r.key === "confirmed" ? PDF_C.okBg : r.key === "ruledOut" ? PDF_C.outBg : PDF_C.incBg;
-    var ink = r.key === "confirmed" ? PDF_C.okInk : r.key === "ruledOut" ? PDF_C.outInk : PDF_C.incInk;
-    pdfChip(doc, X + pad, cy, chipW, r.verdict, bg, ink);
-    pdfDraw(doc, X + pad + chipW + 8, cy + 1, r.hyp, 8, 10.5, PDF_C.ink);
-    pdfDraw(doc, evX, cy + 1, r.ev, 8, 10.5, PDF_C.soft);
-    cy += r.h;
-  });
-  doc.y = y + h + 10;
+  doc.y = y + h + (hs.length ? 3 : 10);
+  if (hs.length) {
+    doc.ensure(Math.min(whyH, PDF_BOTTOM - PDF_TOP - 20) + 4);
+    var wy = doc.y;
+    doc.rect(X, wy, W, whyH, "#fbfbfd", PDF_C.line, 7);
+    cy = wy + 8;
+    cy += pdfDraw(doc, X + pad, cy, whyLine, 7.5, 9.5, PDF_C.soft) + 4;
+    hrows.forEach(function (r) {
+      var bg = r.key === "confirmed" ? PDF_C.okBg : r.key === "ruledOut" ? PDF_C.outBg : PDF_C.incBg;
+      var ink = r.key === "confirmed" ? PDF_C.okInk : r.key === "ruledOut" ? PDF_C.outInk : PDF_C.incInk;
+      pdfChip(doc, X + pad, cy, hypChipW, r.verdict, bg, ink);
+      pdfDraw(doc, X + pad + hypChipW + 6, cy + 1, r.hyp, 7, 8.8, PDF_C.ink);
+      pdfDraw(doc, evX, cy + 1, r.ev, 7, 8.8, PDF_C.soft);
+      cy += r.h;
+    });
+    doc.y = wy + whyH + 10;
+  }
 }
 // A heading stays with the block that follows it.
 function pdfHeading(doc, text, next) {
@@ -409,7 +445,7 @@ function impactPdf(sel, analyses, cfg) {
     { label: w.kpiProblems, value: t.problems, before: pv.problems },
     { label: w.kpiImpacts, value: t.impacts, before: pv.impacts },
     { label: w.kpiEntities, value: t.entities, before: pv.entities },
-    { label: w.kpiOpen, value: t.open, sub: fill(w.pdfGroups, { n: fmt(t.groups, cfg) }) },
+    { label: w.kpiOpen, value: t.open, sub: fill(w.pdfOpenOf, { open: fmt(t.open, cfg), total: fmt(t.problems, cfg), n: fmt(t.groups, cfg) }), share: t.problems > 0 ? (t.open / t.problems) * 100 : null },
   ];
   var gap = 8, cw = (W - gap * 3) / 4, kh = 70;
   cards.forEach(function (c, i) {
@@ -417,7 +453,8 @@ function impactPdf(sel, analyses, cfg) {
     doc.rect(x, doc.y, cw, kh, "#ffffff", PDF_C.line, 6);
     pdfDraw(doc, x + 10, doc.y + 9, pdfMax(pdfWrap([{ t: c.label, f: "R" }], 8, cw - 20), 1), 8, 10, PDF_C.soft);
     doc.text(x + 10, doc.y + 40, pdfCodes(fmt(c.value, cfg)), "B", 20, PDF_C.ink);
-    if (c.sub !== undefined) pdfDraw(doc, x + 10, doc.y + 48, pdfMax(pdfWrap([{ t: c.sub, f: "R" }], 7, cw - 20), 2), 7, 8.5, PDF_C.soft);
+    if (c.share !== undefined && c.share !== null) pdfMeter(doc, x + 10, doc.y + 45, cw - 20, 3, c.share, PDF_C.gold);
+    if (c.sub !== undefined) pdfDraw(doc, x + 10, doc.y + (c.share !== undefined && c.share !== null ? 52 : 48), pdfMax(pdfWrap([{ t: c.sub, f: "R" }], 7, cw - 20), 2), 7, 8.5, PDF_C.soft);
     else if (typeof c.before === "number") pdfKpiDelta(doc, x + 10, doc.y + 54, c.value, c.before, cfg, cw - 20);
   });
   doc.y += kh + 12;
@@ -430,16 +467,41 @@ function impactPdf(sel, analyses, cfg) {
     doc.y += chh + 6;
     doc.y += pdfDraw(doc, X, doc.y, pdfMax(pdfWrap([{ t: w.pdfHours, f: "R" }], 7, W), 2), 7, 9, PDF_C.faint) + 12;
   }
+  // 3.9.13: the groups at a glance - rank, problem, user impacts with a bar, times, state and the team - before the detail.
+  if (sel.top.length) {
+    var rowH = 19, tableH = 20 + sel.top.length * rowH;
+    pdfHeading(doc, w.pdfIndexHeading, tableH + 10);
+    var cRank = X + 8, cProb = X + 22, cImp = X + W * 0.46, cImpN = X + W * 0.62, cTimes = X + W * 0.68, cState = X + W * 0.705, cTeam = X + W * 0.80;
+    doc.rect(X, doc.y, W, 20, PDF_C.band, null, 4);
+    doc.text(cRank, doc.y + 13, pdfCodes("#"), "B", 7.5, "#ffffff");
+    doc.text(cProb, doc.y + 13, pdfCodes(w.pdfColProblem), "B", 7.5, "#ffffff");
+    doc.text(cImp, doc.y + 13, pdfCodes(w.pdfColImpacts), "B", 7.5, "#ffffff");
+    doc.textAt(cTimes - 4, doc.y + 13, pdfCodes(w.pdfColTimes), "B", 7.5, "#ffffff", "right");
+    doc.text(cState, doc.y + 13, pdfCodes(w.pdfColState), "B", 7.5, "#ffffff");
+    doc.text(cTeam, doc.y + 13, pdfCodes(w.pdfColTeam), "B", 7.5, "#ffffff");
+    doc.y += 20;
+    var mostImp = Math.max.apply(null, sel.top.map(function (p) { return Number(p.users || 0); }).concat([1]));
+    sel.top.forEach(function (p, i) {
+      if (i % 2 === 1) doc.rect(X, doc.y, W, rowH, "#f6f7fa", null, 0);
+      var tm = teamOf(p, analyses[i], cfg);
+      doc.text(cRank, doc.y + 12.5, pdfCodes(String(p.rank)), "B", 8, PDF_C.accent);
+      var nameCodes = pdfCodes(clip(p.name, 34));
+      doc.text(cProb, doc.y + 12.5, nameCodes, "B", 7.5, PDF_C.ink);
+      var nameW = pdfWidth(nameCodes, "B", 7.5), whereCodes = pdfCodes(" · " + clip(p.where, 60));
+      while (whereCodes.length > 4 && nameW + pdfWidth(whereCodes, "R", 7) > cImp - cProb - 6) whereCodes = whereCodes.slice(0, -1);
+      doc.text(cProb + nameW, doc.y + 12.5, whereCodes, "R", 7, PDF_C.soft);
+      pdfMeter(doc, cImp, doc.y + 7.5, cImpN - cImp - 10, 4, (Number(p.users || 0) / mostImp) * 100, PDF_C.orange);
+      doc.textAt(cImpN + 10, doc.y + 12.5, pdfCodes(fmt(p.users, cfg)), "R", 7.5, PDF_C.ink, "right");
+      doc.textAt(cTimes - 4, doc.y + 12.5, pdfCodes(fmt(p.occurrences, cfg)), "R", 7.5, PDF_C.ink, "right");
+      pdfChip(doc, cState, doc.y + 3, 46, p.open > 0 ? w.pdfStillOpen : w.pdfClosed, p.open > 0 ? PDF_C.incBg : PDF_C.outBg, p.open > 0 ? PDF_C.incInk : PDF_C.outInk);
+      doc.text(cTeam, doc.y + 12.5, pdfCodes(clip(tm.name, 30)), "R", 7, PDF_C.soft);
+      doc.y += rowH;
+    });
+    doc.y += 12;
+  }
   // What to fix, and who.
   pdfHeading(doc, w.pdfFixHeading, sel.top.length ? pdfGroup(doc, sel.top[0], analyses[0], cfg, true) : 0);
   sel.top.forEach(function (p, i) { pdfGroup(doc, p, analyses[i], cfg); });
-  // Why.
-  var firstWhy = 0;
-  sel.top.forEach(function (p, i) { if (!firstWhy) firstWhy = pdfWhy(doc, p, analyses[i], cfg, true); });
-  if (firstWhy) {
-    pdfHeading(doc, w.pdfWhyHeading, firstWhy);
-    sel.top.forEach(function (p, i) { pdfWhy(doc, p, analyses[i], cfg); });
-  }
   // How it was read.
   var method = pdfMax(pdfWrap([{ t: w.method, f: "R" }], 7, W), 8);
   doc.ensure(method.length * 9 + 8);

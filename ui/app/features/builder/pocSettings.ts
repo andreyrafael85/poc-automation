@@ -26,6 +26,8 @@ const SETTINGS_API = '/platform/classic/environment-api/v2/settings/objects';
 
 export const DETECTOR_SCHEMA = 'builtin:davis.anomaly-detectors';
 export const PIPELINE_SCHEMA = 'builtin:openpipeline.logs.pipelines';
+/** The one pipeline the Builder creates, by which it is found again (3.9.13). */
+export const PIPELINE_CUSTOM_ID = 'pipeline_poc_automation_log_levels';
 
 async function bodyOf<T>(response: { body: (type?: 'json') => unknown }): Promise<T> {
   return (await response.body('json')) as T;
@@ -56,6 +58,34 @@ export async function updateSettingsObject(id: string, value: unknown): Promise<
     body: { value },
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+/** 3.9.13: reads one settings object (its current value), to rewrite only part of it. */
+export async function getSettingsObject(id: string): Promise<Record<string, unknown> | null> {
+  const response = await httpClient.send({ url: `${SETTINGS_API}/${encodeURIComponent(id)}`, method: 'GET' });
+  const body = await bodyOf<{ value?: unknown }>(response);
+  return isPlainRecord(body.value) ? body.value : null;
+}
+
+const isPlainRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The service ids a detector's query is filtered to (none: every service). Pure. */
+export function detectorServiceIds(query: string): string[] {
+  return [...new Set(query.match(/SERVICE-[0-9A-F]{16}/g) ?? [])];
+}
+
+/**
+ * 3.9.13: a detector's stored value with its query rewritten by the current `detectorQuery` (the same kind over the same
+ * services), everything else kept — the actor, the event, the thresholds. Null when the value is not a detector. Pure.
+ */
+export function withCurrentQuery(kind: DetectorKind, value: Record<string, unknown>): Record<string, unknown> | null {
+  const analyzer = isPlainRecord(value['analyzer']) ? value['analyzer'] : null;
+  const input = analyzer !== null && Array.isArray(analyzer['input']) ? (analyzer['input'] as unknown[]) : null;
+  if (analyzer === null || input === null) return null;
+  const entry = input.find((item): item is { key: string; value: string } => isPlainRecord(item) && item['key'] === 'query.expression' && typeof item['value'] === 'string');
+  if (entry === undefined) return null;
+  const next = input.map((item) => (item === entry ? { ...entry, value: detectorQuery(kind, detectorServiceIds(entry.value)) } : item));
+  return { ...value, analyzer: { ...analyzer, input: next } };
 }
 
 /** Removes a settings object this PoC created. */
@@ -119,10 +149,18 @@ export function detectorQuery(kind: DetectorKind, serviceIds: readonly string[])
     ].join('\n');
   }
   if (kind === 'responseTime') {
+    // 3.9.13 (the owner's validation of 3.9.12: the p90 detector failed "Query does not return 1-minutes interval" 36 times a
+    // day and warned "the model training did not finish on time" on almost every run, while the two other detectors had
+    // neither in seven days). Measured on the lab on 2026-12-10 with temporary detectors (deleted after): every form with
+    // `percentile()` — the array rebuilt after `timeseries`, the command's own field, the one-metric query — kept failing
+    // every minute from its first training on, while the same query with `avg()` ran for a quarter of an hour without one
+    // event; pinning the window inside the query is refused ("Query re-writes timeframe"). So the signal is the mean
+    // response time, as the platform's own service anomaly detection reads it, the array exactly as `timeseries` wrote it,
+    // and, as the traffic detector does, only the services averaging the floor a minute.
     return [
-      `timeseries {t = percentile(dt.service.request.response_time, 90), r = sum(dt.service.request.count)}, by: {dt.entity.service}, interval: 1m${filter}`,
-      `| fieldsAdd p90 = iCollectArray(if(r[] >= ${floor}, t[]))`,
-      '| fields timeframe, interval, dt.entity.service, p90',
+      `timeseries {rt = avg(dt.service.request.response_time), r = sum(dt.service.request.count)}, by: {dt.entity.service}, interval: 1m${filter}`,
+      `| filter arrayAvg(r) >= ${floor}`,
+      '| fields timeframe, interval, dt.entity.service, rt',
     ].join('\n');
   }
   return [`timeseries requests = sum(dt.service.request.count), by: {dt.entity.service}, interval: 1m${filter}`, `| filter arrayAvg(requests) >= ${floor}`].join('\n');
@@ -210,6 +248,16 @@ export function detectorActors(objects: readonly { value?: { title?: unknown; ex
     else known.detectors += 1;
   }
   return [...byId.values()].sort((a, b) => b.detectors - a.detectors || a.id.localeCompare(b.id));
+}
+
+/** 3.9.13: the settings objects of one schema on the environment (id and value), up to 500, under `settings:objects:read`. */
+export async function listSettingsObjects(schemaId: string): Promise<{ objectId: string; value: Record<string, unknown> }[]> {
+  const response = await httpClient.send({
+    url: `${SETTINGS_API}?${new URLSearchParams({ schemaIds: schemaId, scopes: 'environment', fields: 'objectId,value', pageSize: '500' }).toString()}`,
+    method: 'GET',
+  });
+  const page = await bodyOf<{ items?: { objectId?: unknown; value?: unknown }[] }>(response);
+  return (page.items ?? []).flatMap((item) => (typeof item.objectId === 'string' && isPlainRecord(item.value) ? [{ objectId: item.objectId, value: item.value }] : []));
 }
 
 /** Reads the tenant's detectors and returns their actors. */
@@ -408,7 +456,7 @@ export const LOG_LEVEL_MATCHER = 'isNull(loglevel) or loglevel == "NONE"';
 export function buildLogLevelPipeline(displayName: string, description: string): Record<string, unknown> {
   const empty = { processors: [] };
   return {
-    customId: 'pipeline_poc_automation_log_levels',
+    customId: PIPELINE_CUSTOM_ID,
     displayName: displayName.slice(0, 100),
     metadataList: [],
     processing: {

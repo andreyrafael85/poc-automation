@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.9.13 — the workflows' PDFs redesigned; the register recovered; the fixes of 3.9.12
+
+- **The PDFs the workflows write** (First day, problem impact), after a dashboard model: a strip with the PoC's day
+  under the band, figure cards with a bar of the part of a whole, thinner hour bars with the peak marked and its value,
+  the problems by category as a donut with a table legend, the busiest services with a bar and a success chip, the day's
+  groups at a glance and the SRE Agent's hypotheses in a box right under each group. Nothing new is read or estimated.
+- **Register recovery:** on the PoC Builder's Register tab, "Recover the register" lists what the Builder created on the
+  environment (SLOs by `externalId`, guardians by tag and name, detectors by source, the pipeline by `customId`, documents
+  by name) and brings the ticked items back into the register; nothing is written on the environment. An SLO that already
+  exists (409) joins the register instead of failing.
+- **The report PDFs always readable:** created shared whatever the workflow's privacy, so the e-mail's link opens for every
+  user; after the first day the report is "The first days of the PoC".
+- **Anomaly detection:** the response-time detector watches the mean response time of the services with enough traffic
+  (a percentile query never let Dynatrace Intelligence finish training its model); "Update N detector(s)" rewrites the
+  detectors already created with the current query.
+- **Settings:** an address typed without `https://` is read as https; `http://` is refused with its reason.
+- **SE Report PDF:** A4 landscape declared; rows of figures on one line; no card, bar or heading split across pages.
+- **Tech Wrapup Auto:** the root-cause service and its callers open on the incident's window (`tf=…`).
+- Small: labels on two lines in the PDF tiles, "1 entity · once" in the singular, the team box on three lines.
+
 ## 3.9.12 — Settings says when it saved; the app ready to upload in Hub
 
 - **Install from Hub:** the ready-to-install app is in `release/` (`poc-automation-app-3.9.12.zip`): Hub → Manage →

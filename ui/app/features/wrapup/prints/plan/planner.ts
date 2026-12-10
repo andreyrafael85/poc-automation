@@ -437,6 +437,23 @@ function callersOf(inputs: PlannerInputs): RootCaller[] | null {
   return [...summary.callers].sort((a, b) => (b.failures ?? 0) - (a.failures ?? 0) || (b.requests ?? 0) - (a.requests ?? 0) || a.id.localeCompare(b.id));
 }
 
+/**
+ * 3.9.13 (the owner's deck of 2026-12-09: the root-cause service's screen came on "Last 30 minutes" with every chart empty —
+ * the incident was six days old): the window the root-cause screens open on, the incident with half an hour of air on each
+ * side (an open one runs to the plan's clock), never shorter than ninety minutes. Pure.
+ */
+export function incidentScreenWindow(incident: Pick<IncidentSnapshot, 'startIso' | 'endIso'>, now: number): { startIso: string; endIso: string } | null {
+  const start = Date.parse(incident.startIso);
+  if (!Number.isFinite(start)) return null;
+  const endRaw = incident.endIso === null ? now : Date.parse(incident.endIso);
+  const end = Number.isFinite(endRaw) ? endRaw : now;
+  const from = start - INCIDENT_SCREEN_AIR_MS;
+  const to = Math.max(end + INCIDENT_SCREEN_AIR_MS, from + INCIDENT_SCREEN_MIN_MS);
+  return { startIso: new Date(from).toISOString(), endIso: new Date(to).toISOString() };
+}
+const INCIDENT_SCREEN_AIR_MS = 30 * 60 * 1000;
+const INCIDENT_SCREEN_MIN_MS = 90 * 60 * 1000;
+
 function rootCauseDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
   const { incident } = inputs;
   const empty = { kind: 'root-cause' as const, emptyTitle: incident !== null && (incident.rootCauseName ?? '').trim() !== '' ? text('prt.title.rootCause', { name: incident.rootCauseName ?? '' }) : text('prt.title.rootCause.none'), incident, swappable: true, candidates: [] };
@@ -447,6 +464,7 @@ function rootCauseDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
   if (rootType === 'HOST') return { ...empty, reason: 'prt.why.none.dedup' };
   if (rootType !== 'SERVICE' || rootId === null) return { ...empty, reason: rootId === null ? 'prt.why.none.noData' : 'prt.why.none.noPage' };
   const rootName = incident.rootCauseName ?? rootId;
+  const screenWindow = incidentScreenWindow(incident, inputs.now);
   const callers = callersOf(inputs);
   if (callers !== null) {
     const totalFailures = callers.reduce((sum, caller) => sum + (caller.failures ?? 0), 0);
@@ -454,7 +472,7 @@ function rootCauseDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
       candidate({
         entityId: caller.id,
         entityName: caller.name,
-        url: appUrl(inputs.tenantHost, servicePath(caller.id)),
+        url: appUrl(inputs.tenantHost, servicePath(caller.id, screenWindow)),
         evidence: entityLinkEvidence(caller.id),
         why: text(index === 0 ? 'prt.why.rootDb' : 'prt.why.rootDb.other', {
           root: rootName,
@@ -479,7 +497,7 @@ function rootCauseDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
   const self = candidate({
     entityId: rootId,
     entityName: rootName,
-    url: appUrl(inputs.tenantHost, servicePath(rootId)),
+    url: appUrl(inputs.tenantHost, servicePath(rootId, screenWindow)),
     evidence: entityLinkEvidence(rootId),
     why: text('prt.why.rootSvc', { id: incident.displayId, root: rootName }),
     key: rootId,

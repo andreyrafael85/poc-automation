@@ -30,6 +30,7 @@ import {
   MONITOR_FREQUENCIES,
   type SyntheticLocation,
   createSlo,
+  findSloByExternalId,
   deletePocDocument,
   deleteSlo,
   openInWorkflows,
@@ -150,6 +151,7 @@ export const SloKit = () => {
     setBusy({ kind: 'busy' });
     const made: PocSloRef[] = [];
     let failed = 0;
+    let adopted = 0;
     let reason: string | null = null;
     for (const { service, kind } of planned) {
       const who = customer === '' ? 'PoC' : customer;
@@ -166,12 +168,20 @@ export const SloKit = () => {
         const id = await createSlo(body);
         made.push({ id, name: body.name, createdAt: new Date().toISOString(), createdBy: access.identity.email || null, shared: true, kind, serviceId: service.id });
       } catch (error) {
+        // 3.9.13: the SLO API refuses a second SLO with the Builder's externalId (the register was lost with a reinstall, the
+        // SLO stayed): the one already there joins the register instead of counting as a failure.
+        const already = statusOf(error) === 409 ? await findSloByExternalId(body.externalId).catch(() => null) : null;
+        if (already !== null) {
+          adopted += 1;
+          made.push({ id: already.id, name: already.name, createdAt: '', createdBy: null, shared: true, kind, serviceId: service.id });
+          continue;
+        }
         failed += 1;
         reason = t(failureKey(error));
       }
     }
     if (made.length > 0) setPocPlan({ ...pocPlan, slos: [...existing, ...made] });
-    setBusy({ kind: 'done', ok: made.length, failed, reason });
+    setBusy({ kind: 'done', ok: made.length, failed, reason: reason ?? (adopted > 0 ? t('builder.slo.adopted', { n: formatNumber(adopted) }) : null) });
   };
 
   return (

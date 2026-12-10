@@ -92,7 +92,7 @@ export const FirstDayKit = () => {
 
   const body = () =>
     buildFirstDayWorkflow(
-      { recipients: recipients.valid, shared, timezone, thousands, setup, start: pocPlan.startDate, ...(actor === '' ? {} : { actor }) },
+      { recipients: recipients.valid, shared, timezone, thousands, setup, start: pocPlan.startDate, end: pocPlan.endDate, ...(actor === '' ? {} : { actor }) },
       firstDayWords(t, customer),
     );
   const download = () => {

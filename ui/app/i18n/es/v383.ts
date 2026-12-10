@@ -65,7 +65,7 @@ export const es_v383: Readonly<Record<string, string>> = {
   "grd.wf.description": "Creado por PoC Automation 3.0 (PoC Builder): valida los Site Reliability Guardians de la PoC cada día en las últimas 24 horas.",
   "grd.wf.task": "Valida el guardian “{name}”.",
   "builder.ad.eventText.failureRate": "La tasa de fallas del servicio estuvo por encima de {line}% durante 3 de los últimos 5 minutos, detectado por Dynatrace Intelligence en la señal dorada de errores.",
-  "builder.ad.eventText.responseTime": "El tiempo de respuesta p90 del servicio subió por encima de la línea base que Dynatrace Intelligence aprendió para él: la señal dorada de latencia.",
+  "builder.ad.eventText.responseTime": "El tiempo de respuesta del servicio subió por encima de la línea base que Dynatrace Intelligence aprendió para él: la señal dorada de latencia.",
   "builder.ad.eventText.traffic": "Las solicitudes del servicio cayeron por debajo de la línea base que Dynatrace Intelligence aprendió para ellas: la señal dorada de tráfico.",
   "su.policy.title": "Lo mínimo que necesita el usuario de servicio",
   "su.policy.why": "Una política con estas instrucciones, vinculada al grupo del usuario de servicio para este entorno: leer las métricas y sus buckets, las entidades y Smartscape, y ejecutar los analizadores de Dynatrace Intelligence para los detectores; leer los problemas y los logs ejecutar el agente (ai:operator:execute) y enviar su correo para el workflow del Agente SRE.",

@@ -118,8 +118,8 @@ export const v383Strings = {
     'pt-BR': 'A taxa de falha do serviço ficou acima de {line}% em 3 dos últimos 5 minutos — detectado pela Dynatrace Intelligence no sinal de ouro de erros.',
   },
   'builder.ad.eventText.responseTime': {
-    en: 'The service’s p90 response time rose above the baseline Dynatrace Intelligence learned for it — the latency golden signal.',
-    'pt-BR': 'O tempo de resposta p90 do serviço subiu acima da linha de base que a Dynatrace Intelligence aprendeu para ele — o sinal de ouro de latência.',
+    en: 'The service’s response time rose above the baseline Dynatrace Intelligence learned for it — the latency golden signal.',
+    'pt-BR': 'O tempo de resposta do serviço subiu acima da linha de base que a Dynatrace Intelligence aprendeu para ele — o sinal de ouro de latência.',
   },
   'builder.ad.eventText.traffic': {
     en: 'The service’s requests fell below the baseline Dynatrace Intelligence learned for them — the traffic golden signal.',

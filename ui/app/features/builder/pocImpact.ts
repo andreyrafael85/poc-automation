@@ -388,6 +388,20 @@ export interface ImpactWords {
   pdfConfidence: string;
   pdfStillOpen: string;
   pdfIdLine: string;
+  pdfUsers1: string;
+  pdfUsersN: string;
+  pdfEntities1: string;
+  pdfEntitiesN: string;
+  pdfTimes1: string;
+  pdfTimesN: string;
+  pdfIndexHeading: string;
+  pdfColProblem: string;
+  pdfColImpacts: string;
+  pdfColTimes: string;
+  pdfColState: string;
+  pdfColTeam: string;
+  pdfClosed: string;
+  pdfOpenOf: string;
   pdfPage: string;
   pdfDownload: string;
   pdfHint: string;
@@ -564,13 +578,16 @@ export function buildScript(words: ImpactWords, choice: Pick<ImpactChoice, 'shar
     '}',
     '',
     '// The one dashboard (and the one PDF) this workflow keeps: found by its name among the documents its actor can edit, else created.',
-    'async function publish(name, type, blob) {',
+    '// 3.9.13: the PDF is always readable by every user of the environment (the e-mail sends its link to people); the dashboard',
+    '// follows the workflow (private with a private workflow). A private copy of a shared document is skipped, never updated.',
+    'async function publish(name, type, blob, isPrivate) {',
     '  let docs = [];',
     '  try { docs = (await documentsClient.listDocuments({ filter: "name == \'" + name + "\' and type == \'" + type + "\'", pageSize: 5 })).documents ?? []; } catch (error) { docs = []; }',
     '  for (const d of docs) {',
+    '    if (!isPrivate && d.isPrivate === true) continue;',
     '    try { await documentsClient.updateDocument({ id: d.id, optimisticLockingVersion: String(d.version), body: { content: blob } }); return d.id; } catch (error) { /* not editable, or changed meanwhile: the next one */ }',
     '  }',
-    '  return (await documentsClient.createDocument({ body: { name, type, isPrivate: CFG.dashboardPrivate, content: blob } })).id;',
+    '  return (await documentsClient.createDocument({ body: { name, type, isPrivate, content: blob } })).id;',
     '}',
     '',
     'export default async function ({ execution_id }) {',
@@ -587,7 +604,7 @@ export function buildScript(words: ImpactWords, choice: Pick<ImpactChoice, 'shar
     '    try {',
     '      const pdf = impactPdf(sel, analyses, CFG);',
     '      pdfPages = pdf.pages; pdfBytes = pdf.bytes.length;',
-    '      const id = await publish(CFG.pdfName, CFG.pdfType, new Blob([pdf.bytes], { type: "application/pdf" }));',
+    '      const id = await publish(CFG.pdfName, CFG.pdfType, new Blob([pdf.bytes], { type: "application/pdf" }), false);',
     '      const file = "problem-impact-report-" + String(sel.to).slice(0, 10) + ".pdf";',
     '      pdfLink = env ? env + "/platform/document/v1/documents/" + id + "/content?filename=" + encodeURIComponent(file) : "";',
     '    } catch (error) { pdfError = String(error?.message ?? error).slice(0, 200); }',
@@ -597,7 +614,7 @@ export function buildScript(words: ImpactWords, choice: Pick<ImpactChoice, 'shar
     '  if (CFG.dashboard) {',
     '    try {',
     '      const content = impactDashboard(sel, analyses, CFG, pdfLink);',
-    '      const id = await publish(CFG.dashboardName, "dashboard", new Blob([JSON.stringify(content)], { type: "application/json" }));',
+    '      const id = await publish(CFG.dashboardName, "dashboard", new Blob([JSON.stringify(content)], { type: "application/json" }), CFG.dashboardPrivate);',
     '      link = env ? env + "/ui/apps/dynatrace.dashboards/dashboard/" + id : "";',
     '    } catch (error) { dashboardError = String(error?.message ?? error).slice(0, 200); }',
     '  }',

@@ -60,6 +60,8 @@ function decoded(text: string): string {
  * its value only when the value carried an id). The origin and the hash are left out.
  * `service:/ui/apps/dynatrace.services/explorer/services?detailsId={ID}&perspective&sidebarOpen&sort`.
  */
+const WINDOW_PARAMS = new Set(['from', 'to', 'tf', 'gtf']);
+
 export function urlTemplateKey(kind: ShotKind, url: string): string {
   const family = SHAPE_FAMILY[kind];
   let parsed: URL;
@@ -69,7 +71,8 @@ export function urlTemplateKey(kind: ShotKind, url: string): string {
     return `${family}:${blankIds(url)}`;
   }
   const path = blankIds(decoded(parsed.pathname));
-  const keys = [...new Set(parsed.searchParams.keys())].sort();
+  // 3.9.13: a window (`tf`, `from`, `to`, `gtf`) names no shape — two links to one screen differ in nothing else.
+  const keys = [...new Set(parsed.searchParams.keys())].filter((key) => !WINDOW_PARAMS.has(key)).sort();
   const query = keys.map((key) => {
     const value = parsed.searchParams.get(key) ?? '';
     const blanked = blankIds(value);

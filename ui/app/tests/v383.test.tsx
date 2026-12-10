@@ -135,7 +135,8 @@ describe('from the owner’s validation of 3.8.2 (3.8.3)', () => {
   it('makes the automatic detectors robust: a floor of requests, longer windows and a wider tolerance for traffic', () => {
     expect(DETECTOR_MIN_REQUESTS).toBe(10);
     expect(detectorQuery('failureRate', [])).toContain('iCollectArray(if(r[] >= 10, 100 * f[] / r[]))');
-    expect(detectorQuery('responseTime', [])).toContain('iCollectArray(if(r[] >= 10, t[]))');
+    // 3.9.13: the p90 series whole, for the services averaging the floor a minute (no per-minute holes).
+    expect(detectorQuery('responseTime', [])).toContain('| filter arrayAvg(r) >= 10\n| fields timeframe, interval, dt.entity.service, rt');
     expect(detectorQuery('traffic', [])).toContain('| filter arrayAvg(requests) >= 10');
     const input = (kind: 'failureRate' | 'responseTime' | 'traffic') => {
       const value = buildDetector(kind, [], PROBE_WORDS, ['00000000', '1111', '4222', '8333', '444455556666'].join('-')) as { analyzer: { input: { key: string; value: string }[] } };

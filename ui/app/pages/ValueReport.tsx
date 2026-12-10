@@ -93,6 +93,33 @@ import { Explain } from '../components/Explain';
 // The print rules live in `engine/printStyles.ts` (3.4.1), shared with the Assessment report.
 export { PRINT_STYLES };
 
+/**
+ * 3.9.13 (the owner's print of the SE Report from Chrome, landscape: tiles cut, rows of five or six figures wrapping 5 + 1,
+ * a heading stranded at a page's foot, the footer alone on the last page): the report declares its page — A4 landscape, the
+ * orientation the owner prints in and the one that seats six figures in a row —, a row of figures prints on as many columns
+ * as it has figures (`data-print-cols`), a card, a value-chain link, a pillar and a ranked bar never split across pages, a
+ * section's heading stays with its first block (`data-print-keep`), and the footer stays with the section before it. Only the
+ * SE Report mounts it (the Coverage PDF keeps its portrait pages).
+ */
+export const REPORT_PRINT_STYLES = `
+@page { size: A4 landscape; margin: 10mm 12mm; }
+@media print {
+  [data-print-cols='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  [data-print-cols='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  [data-print-cols='5'] { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  [data-print-cols='6'] { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  .pvs-chain { grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)) !important; }
+  .pvs-chain__link, .pvs-pillar, .pvs-bars__row, .pvs-rfig, .pvs-legend-list__row { break-inside: avoid; page-break-inside: avoid; }
+  .pvs-rfig { padding: 8px 10px 8px !important; }
+  [data-print-keep] { break-inside: avoid; page-break-inside: avoid; }
+  [data-print-foot] { break-before: avoid-page; page-break-before: avoid; }
+  /* The pillars (two tall cards) open a page of their own, so their heading is never left alone at a page's foot. */
+  [data-print-break] { break-before: page; page-break-before: always; }
+  /* The donut's legend names whole on paper (the column is narrow on screen). */
+  .pvs-donut__legend .pvs-truncate { white-space: normal !important; overflow: visible !important; }
+}
+`;
+
 interface TechRow extends Record<string, unknown> {
   technology: string;
   version: string;
@@ -399,6 +426,7 @@ export const ValueReport = () => {
     <StratoModeProvider mode="print">
     <Stack gap="section">
       <style>{PRINT_STYLES}</style>
+      <style>{REPORT_PRINT_STYLES}</style>
 
       {/* ------------------------------------------------ screen-only bar */}
       <Cluster data-print-hide justify="between" gap="group">
@@ -504,7 +532,7 @@ export const ValueReport = () => {
 
       {/* 3.2.6: the value chain first — what the platform found, caught, closed and can automate. */}
       <Panel pad="roomy" data-print-section>
-        <Stack gap="group">
+        <Stack gap="group" data-print-keep>
           <Stack gap="tight">
             <Heading level={4} as="h2">
               {t('roi3.chain.title')}
@@ -515,9 +543,11 @@ export const ValueReport = () => {
         </Stack>
       </Panel>
 
-      {/* The pillar tiles are cards of their own; no frame around them. */}
-      <div data-print-section>
-        <PillarSummary variant="detailed" results={criteria} />
+      {/* The pillar tiles are cards of their own; no frame around them. On paper the heading stays with its cards. */}
+      <div data-print-section data-print-break>
+        <div data-print-keep>
+          <PillarSummary variant="detailed" results={criteria} />
+        </div>
       </div>
 
       {/* 3.2.5: what was agreed, and what the data proves of it. */}
@@ -530,10 +560,11 @@ export const ValueReport = () => {
       {/* ----------------------------------- v2: environment health rings */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.glance.title')}
           </Heading>
-          <Grid data-print-grid min={180}>
+          <Grid data-print-grid data-print-cols="3" min={180}>
             <GaugeRing
               family="blue-turquoise"
               value={coveragePct}
@@ -566,16 +597,18 @@ export const ValueReport = () => {
               missingLabel={t('tl.notMeasured')}
             />
           </Grid>
+          </Stack>
         </Stack>
       </Panel>
 
       {/* --------------------------------- v2: the PoC in six numbers */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.kpi.title')}
           </Heading>
-          <Grid data-print-grid min={150}>
+          <Grid data-print-grid data-print-cols="6" min={150}>
             {(
               [
                 // The problem figures come from queries pinned to 7 days, whatever the report's
@@ -597,18 +630,20 @@ export const ValueReport = () => {
               />
             ))}
           </Grid>
+          </Stack>
         </Stack>
       </Panel>
 
       {/* -------------------------------------------------- 1. what exists */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.s1.title')}
           </Heading>
           <Paragraph>{t('report.s1.body')}</Paragraph>
           <EntityModelNotice diagnosis={entityModel} />
-          <Grid data-print-grid min={150}>
+          <Grid data-print-grid data-print-cols="6" min={150}>
             {(
               [
                 [t('metric.hosts'), countOf('Hosts')],
@@ -635,6 +670,7 @@ export const ValueReport = () => {
               );
             })}
           </Grid>
+          </Stack>
           {/* 3.2.6: the estate as the app draws it, from the user to the infrastructure (or the cloud). */}
           <Stack gap="tight" data-print-atom>
             <Heading level={5} as="h3">
@@ -648,11 +684,12 @@ export const ValueReport = () => {
       {/* --------------------------------- v2: services & reliability */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.svc.title')}
           </Heading>
           <Paragraph>{t('report.svc.body')}</Paragraph>
-          <Grid data-print-grid min={180}>
+          <Grid data-print-grid data-print-cols="3" min={180}>
             <PrintFigure
               label={t('report.svc.requests')}
               value={totalRequests === null ? null : formatNumber(totalRequests)}
@@ -669,6 +706,7 @@ export const ValueReport = () => {
               family="moss"
             />
           </Grid>
+          </Stack>
           {/* 3.3.18: the page's own panel — the slowest of the busiest services against the 1 s line. */}
           <div data-print-atom>
             <SlowestServices />
@@ -679,11 +717,12 @@ export const ValueReport = () => {
       {/* --------------------------------- v2: infrastructure & right-sizing */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.infra.title')}
           </Heading>
           <Paragraph>{t('report.infra.body')}</Paragraph>
-          <Grid data-print-grid min={160}>
+          <Grid data-print-grid data-print-cols="5" min={160}>
             <PrintFigure
               label={t('report.infra.hosts')}
               value={totalHosts === null ? null : formatNumber(totalHosts)}
@@ -710,6 +749,7 @@ export const ValueReport = () => {
               family="moss"
             />
           </Grid>
+          </Stack>
           {/* 3.3.18: ring + ranking — the hosts below 75% at peak beside the ones at their ceiling. */}
           <div data-print-atom>
             <HostsAtCeiling />
@@ -720,6 +760,7 @@ export const ValueReport = () => {
       {(estate.hasCloud || estate.hasSizing) && (
         <Panel pad="roomy" data-print-section>
           <Stack gap="group">
+            <Stack gap="group" data-print-keep>
             <Heading level={4} as="h2">
               {t('estate.report.title')}
             </Heading>
@@ -735,6 +776,7 @@ export const ValueReport = () => {
                 <PrintFigure label={t('estate.services')} value={formatNumber(estate.cloudServices)} />
               )}
             </Grid>
+            </Stack>
             {estate.topCloudServices.length > 0 && (
               <Text>
                 {t('estate.topServices', {
@@ -753,13 +795,14 @@ export const ValueReport = () => {
       {/* ------------------------------------------------ 2. how it behaves */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.s2.title')}
           </Heading>
           {/* 3.3.17 (owner): the eight figures four to a row, so the section sits on fewer lines. */}
           {/* 3.3.18: the eight figures stay together on one page (the owner's 3.3.17 review). */}
           <div data-print-atom>
-            <Grid data-print-grid min={150}>
+            <Grid data-print-grid data-print-cols="4" min={150}>
               <PrintFigure
                 label={t('metric.mttr')}
                 value={formatNanos(overallMttrNs)}
@@ -797,6 +840,7 @@ export const ValueReport = () => {
               />
             </Grid>
           </div>
+          </Stack>
           {/* 3.3.18: when problems begin, every 6 hours, with the window's mean dashed. */}
           <div data-print-atom>
               <ProblemArrivals />
@@ -939,6 +983,7 @@ export const ValueReport = () => {
       {rcaSummary.incident !== null && (
         <Panel pad="roomy" data-print-section>
           <Stack gap="group">
+            <Stack gap="group" data-print-keep>
             <Stack gap="tight">
               <Heading level={4} as="h2">
                 {t('report3.trail.title')}
@@ -946,6 +991,7 @@ export const ValueReport = () => {
               <Paragraph>{t('report3.trail.body', { id: rcaSummary.incident.displayId, name: rcaSummary.incident.name })}</Paragraph>
             </Stack>
             <RcaTrail incident={rcaSummary.incident} />
+            </Stack>
           </Stack>
         </Panel>
       )}
@@ -984,12 +1030,13 @@ export const ValueReport = () => {
       {/* --------------------------------- v2: security & runtime risk */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.sec.title')}
           </Heading>
           <Paragraph>{t('report.sec.body')}</Paragraph>
           {vulnReadable ? (
-            <Grid data-print-grid min={140}>
+            <Grid data-print-grid data-print-cols="5" min={140}>
               <PrintFigure label={t('report.sec.total')} value={formatNumber(vulnSummary.total)} family="red" />
               {SEVERITY_ORDER.map((severity) => (
                 <PrintFigure
@@ -1012,18 +1059,20 @@ export const ValueReport = () => {
                   : t('report.sec.failed')}
             </Callout>
           )}
+          </Stack>
         </Stack>
       </Panel>
 
       {/* --------------------------------- v2: digital experience (real users) */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('rum.report.title')}
           </Heading>
           <Paragraph>{t('rum.report.body')}</Paragraph>
           {rum.hasData ? (
-            <Grid data-print-grid min={160}>
+            <Grid data-print-grid data-print-cols="4" min={160}>
               <PrintFigure label={t('p.dx2.kpi.requests')} value={formatNumber(rum.totalRequests)} />
               <PrintFigure label={t('p.dx2.kpi.actions')} value={formatNumber(rum.totalActions)} />
               <PrintFigure
@@ -1037,6 +1086,7 @@ export const ValueReport = () => {
               />
             </Grid>
           ) : null}
+          </Stack>
           {/* 3.2.6: the busiest application's Core Web Vitals, on the dials of the Digital experience page. */}
           {rum.hasData && rum.apps[0] !== undefined ? (
             <Stack gap="tight" data-print-atom>
@@ -1131,7 +1181,7 @@ export const ValueReport = () => {
         );
       })()}
 
-      <Panel pad="roomy" data-print-section>
+      <Panel pad="roomy" data-print-section data-print-foot>
         <Stack gap="tight">
           <Text className="pvs-caption">
             {t('report.footer.generated', {
