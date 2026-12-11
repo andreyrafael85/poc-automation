@@ -25,6 +25,11 @@ export interface ChainLink {
   unit?: string;
   caption: string;
   provenance: Provenance;
+  /**
+   * 3.9.15 (review of PR 97): why the value is missing — still reading, not allowed, a failed read, or a read that answered
+   * with nothing. Before, every missing value said "no telemetry", which claims an answer the app never got.
+   */
+  absent?: Provenance;
 }
 
 export const ValueChain = ({ links, label }: { links: readonly ChainLink[]; label: string }) => (
@@ -41,7 +46,7 @@ export const ValueChain = ({ links, label }: { links: readonly ChainLink[]; labe
         </div>
         <Figure value={link.value ?? '—'} {...(link.unit === undefined || link.value === null ? {} : { unit: link.unit })} size="lg" ink="spectrum" missing={link.value === null} />
         <Text className="pvs-caption">{link.caption}</Text>
-        <ProvenanceBadge provenance={link.value === null ? 'no-telemetry' : link.provenance} />
+        <ProvenanceBadge provenance={link.value === null ? (link.absent ?? 'no-telemetry') : link.provenance} />
       </li>
     ))}
   </ol>

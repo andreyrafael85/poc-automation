@@ -1,11 +1,12 @@
 import { AutomationEngineIcon, AiIcon, HostsIcon, OneAgentSignetIcon, StopwatchIcon } from '@dynatrace/strato-icons';
 
 import { useQueryScope } from '../../config/StudioContext';
-import { useCatalogQuery } from '../../hooks/useCatalogQuery';
+import { useCatalogQuery, type QueryOutcome } from '../../hooks/useCatalogQuery';
 import { useTranslation } from '../../i18n/useTranslation';
 import { summariseCompetitors } from '../../models/competitor';
 import { formatHours } from '../../models/cost';
 import { diagnoseEntityModel } from '../../models/entityHealth';
+import type { Provenance } from '../../models/provenance';
 import { num, ratio, str } from '../../utils/records';
 import type { ChainLink } from './ValueChain';
 import { truncPct } from '../../utils/truncPct';
@@ -29,6 +30,19 @@ const ENTITY_CATEGORIES = [
   'Mobile applications',
   'Synthetic monitors',
 ] as const;
+
+/**
+ * 3.9.15 (review of PR 97): the evidence class of a missing figure, from the reads it depends on — the one that weighs most:
+ * still reading (or waiting for "Read now"), then not allowed, then a read that failed, was refused or was cut; only reads
+ * that answered with nothing say "no telemetry". An entity model that answered zero for every category at once is an outage
+ * of the model, not an empty estate: it is a failed read too.
+ */
+export function absenceOf(outcomes: readonly QueryOutcome[], outage = false): Provenance {
+  if (outcomes.some((outcome) => outcome === 'loading' || outcome === 'deferred')) return 'loading';
+  if (outcomes.includes('no-permission')) return 'no-permission';
+  if (outage || outcomes.some((outcome) => outcome === 'error' || outcome === 'refused' || outcome === 'scan-limit')) return 'failed';
+  return 'no-telemetry';
+}
 
 export function useValueChain(): ChainLink[] {
   const scope = useQueryScope();
@@ -66,6 +80,7 @@ export function useValueChain(): ChainLink[] {
       unit: t('roi.unit.entities'),
       caption: t('roi.driver.coverage.caption'),
       provenance: 'observed',
+      absent: absenceOf([inventory.outcome], outage),
     },
     {
       key: 'detect',
@@ -76,6 +91,7 @@ export function useValueChain(): ChainLink[] {
       unit: t('ai.unit.problems'),
       caption: t('roi.driver.detection.caption'),
       provenance: 'observed',
+      absent: absenceOf([problems.outcome]),
     },
     {
       key: 'resolve',
@@ -86,6 +102,7 @@ export function useValueChain(): ChainLink[] {
       unit: '%',
       caption: mttrHours === null ? t('roi.driver.resolution.caption') : t('roi3.chain.resolveCaption', { mttr: formatHours(mttrHours) }),
       provenance: 'derived',
+      absent: absenceOf([problems.outcome]),
     },
     {
       key: 'automate',
@@ -96,6 +113,7 @@ export function useValueChain(): ChainLink[] {
       unit: t('ai.unit.patterns'),
       caption: t('roi.driver.automation.caption'),
       provenance: 'derived',
+      absent: absenceOf([recurrent.outcome]),
     },
     ...(agentsRead && totalAgents > 0
       ? [

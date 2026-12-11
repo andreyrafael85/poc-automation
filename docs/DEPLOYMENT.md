@@ -1,6 +1,6 @@
 # Deployment
 
-PoC Automation 3.0 (release 3.9.14) is deployed with the Dynatrace App Toolkit (`dt-app`, a dev dependency of this
+PoC Automation 3.0 (release 3.9.15) is deployed with the Dynatrace App Toolkit (`dt-app`, a dev dependency of this
 project).
 
 ## Before the first deploy

@@ -297,7 +297,7 @@ describe('3.9.14 — the plan’s targets on the first-day report', () => {
 
 describe('3.9.14 — What’s new', () => {
   it('opens on 3.9.14 in three languages and keeps ten', () => {
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i142', published: '2026-12-11' });
+    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i142', published: '2026-12-11' }); // 3.9.15 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i132')).toBe(false);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i142', locale)).toMatch(/^3\.9\.14 — /);

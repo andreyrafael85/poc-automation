@@ -548,8 +548,11 @@ const ChainPanel = () => {
   const scope = useQueryScope();
   const inventory = useCatalogQuery('cov.inventory', scope);
   const problems = useCatalogQuery('prob.summary', scope);
+  // 3.9.15: the chain's other reads too (the same cached answers), so the picture never shows a figure still reading.
+  const mttx = useCatalogQuery('prob.mttx', scope);
+  const recurrent = useCatalogQuery('prob.recurrent.total', scope);
   const chain = useValueChain();
-  if (inventory.outcome === 'loading' || problems.outcome === 'loading') return <Loading />;
+  if ([inventory, problems, mttx, recurrent].some((result) => result.outcome === 'loading')) return <Loading />;
   if (anyFailed(inventory, problems)) return <Failed />;
   return (
     <Panel pad="roomy">

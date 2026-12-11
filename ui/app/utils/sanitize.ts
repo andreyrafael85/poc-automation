@@ -34,8 +34,14 @@ function isIpv6(token: string): boolean {
 /**
  * A secret written as a key and its value — `password=…`, `api_key: …`, `token=…` in a logged URL
  * or config line (3.2.4, S6: log lines reach the deck). The key stays, so the line still reads.
+ *
+ * 3.9.15 (review of the internal asset library, PR 97): also a quoted key — JSON `{"password":"x"}`, `'api_key': 'x'`, and
+ * JSON written inside a string, `{\"password\":\"x\"}` — and a quoted value with escaped quotes. A quoted value that never
+ * closes (a line cut mid-value, or one ending in a backslash such as `"C:\dir\"`) is redacted to the end of its line, so a
+ * cut can never leave half a secret readable.
  */
-const SECRET_PAIR_PATTERN = /\b(pass(?:word|wd)?|pwd|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|session[_-]?id|sessionid)(\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s&"',;)]+)/gi;
+const SECRET_PAIR_PATTERN =
+  /\b(pass(?:word|wd)?|pwd|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|session[_-]?id|sessionid)((?:\\?["'])?\s*[=:]\s*)(\\"(?:[^"\\\r\n]|\\[^"\r\n])*(?:\\"|(?=[\r\n]|$))|"(?:\\[^\r\n]|[^"\\\r\n])*(?:"|(?=[\r\n]|$))|'(?:\\[^\r\n]|[^'\\\r\n])*(?:'|(?=[\r\n]|$))|[^\s&"',;)]+)/gi;
 
 export const REDACTED = '[redacted]';
 

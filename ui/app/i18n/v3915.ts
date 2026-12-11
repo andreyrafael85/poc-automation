@@ -1,0 +1,15 @@
+import { type Entry } from './locales';
+
+/**
+ * PoC Automation 3.0 — 3.9.15 (the fix of 3.9.14, from the review of the internal asset library's pull request 97, 2026-12-11):
+ * secrets in quoted JSON keys redacted, tenant values spelled like object members, the value chain's missing figures labelled by
+ * why they are missing, the triage action's default problem id saved, and the review's limits after every measured finding.
+ * Merged in `strings.ts`; en, pt-BR and es.
+ */
+export const v3915Strings = {
+  'help.whatsNew.i143': {
+    en: '3.9.15 — The fix of 3.9.14, from a code review: a secret written as a quoted JSON key (“password”: “…”), with escaped quotes, inside a string or cut mid-value is now redacted in the logs and texts that reach the reports and decks; a tenant value spelled like a built-in name (“constructor”, “toString”) no longer breaks a table cell or a label; a figure of the value chain that is missing says why — still reading, not allowed, not read — instead of “no telemetry”, and the Tech Wrapup photographs the chain only once its reads answered; the “PoC Automation · Triage” action added straight in Workflows saves the trigger’s problem id it shows; and a limitation of the review (a source it could not read) is listed after every measured finding, positive ones included.',
+    'pt-BR': '3.9.15 — A correção da 3.9.14, a partir de uma revisão de código: um segredo escrito como chave JSON entre aspas (“password”: “…”), com aspas escapadas, dentro de um texto ou cortado no meio do valor agora é ocultado nos logs e textos que chegam aos relatórios e decks; um valor do tenant com o nome de um membro interno (“constructor”, “toString”) não quebra mais uma célula de tabela nem um rótulo; um número da cadeia de valor que falta diz o motivo — ainda lendo, sem permissão, não lido — em vez de “sem telemetria”, e o Tech Wrapup fotografa a cadeia só depois que as leituras responderam; a ação “PoC Automation · Triage” adicionada direto no Workflows salva o id do problema do gatilho que ela mostra; e uma limitação da revisão (uma fonte que ela não conseguiu ler) aparece depois de todos os achados medidos, inclusive os positivos.',
+    es: '3.9.15 — La corrección de 3.9.14, a partir de una revisión de código: un secreto escrito como clave JSON entre comillas (“password”: “…”), con comillas escapadas, dentro de un texto o cortado a mitad del valor ahora se oculta en los registros y textos que llegan a los informes y decks; un valor del tenant con el nombre de un miembro interno (“constructor”, “toString”) ya no rompe una celda de tabla ni una etiqueta; una cifra de la cadena de valor que falta dice por qué — todavía leyendo, sin permiso, no leída — en vez de “sin telemetría”, y el Tech Wrapup fotografía la cadena solo cuando sus lecturas respondieron; la acción “PoC Automation · Triage” añadida directamente en Workflows guarda el id del problema del disparador que muestra; y una limitación de la revisión (una fuente que no pudo leer) aparece después de todos los hallazgos medidos, incluidos los positivos.',
+  },
+} satisfies Record<string, Entry>;

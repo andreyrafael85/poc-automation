@@ -20,7 +20,9 @@ const SEVERITY_ORDER: Record<DiscoverySeverity, number> = { critical: 0, warning
 
 /** Measured findings by severity; limitations after all of them, in their own order. */
 function rank(item: Rankable): number {
-  return item.gap === undefined ? SEVERITY_ORDER[item.severity] : 1.5 + SEVERITY_ORDER[item.severity] / 10;
+  // 3.9.15 (review of PR 97): after every measured finding, positive ones included — `1.5 + …` put a limitation ahead
+  // of a measured positive finding, against this file's own rule.
+  return item.gap === undefined ? SEVERITY_ORDER[item.severity] : 3 + SEVERITY_ORDER[item.severity] / 10;
 }
 
 export function rankDiscoveries<T extends Rankable>(items: readonly T[], limit = 6): T[] {

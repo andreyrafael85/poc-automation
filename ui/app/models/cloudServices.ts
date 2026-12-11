@@ -1,4 +1,5 @@
 import { num, str, type GrailRecord } from '../utils/records';
+import { ownKey } from '../utils/ownKey';
 import { type CloudProvider } from './cloud';
 
 /**
@@ -134,7 +135,7 @@ function isGcpHostType(upper: string): boolean {
  * (inventory/config objects, infra primitives and compute hosts all yield null).
  */
 export function parseCloudType(type: string): { provider: CloudProvider; family: string } | null {
-  const family = MONITORED_SERVICE[type];
+  const family = ownKey(MONITORED_SERVICE, type);
   if (family !== undefined) {
     const provider: CloudProvider = type.startsWith('AWS_') ? 'AWS' : 'Azure';
     return { provider, family };

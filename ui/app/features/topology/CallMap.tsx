@@ -13,6 +13,7 @@ import { useCatalogQuery } from '../../hooks/useCatalogQuery';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import { SERVICE_TYPE_KEY, UNDECLARED_VENDOR } from '../../models/serviceTypes';
+import { ownKey } from '../../utils/ownKey';
 import { num, str, type GrailRecord } from '../../utils/records';
 
 const ICON_SIZE = 22;
@@ -45,7 +46,7 @@ export function buildCallMap(
   formatNumber: (value: number) => string,
 ): CallMapModel {
   const typeName = (type: string) => {
-    const key = SERVICE_TYPE_KEY[type];
+    const key = ownKey(SERVICE_TYPE_KEY, type);
     return key === undefined ? type : t(key);
   };
   const targetName = (target: string, targetType: string | null) => {

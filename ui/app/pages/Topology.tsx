@@ -12,6 +12,7 @@ import { IconChips, type IconChip } from '../components/spectrum/IconChips';
 import { useStackNodes } from '../features/stack/useStackNodes';
 import { CallMap } from '../features/topology/CallMap';
 import { SERVICE_TYPE_KEY } from '../models/serviceTypes';
+import { ownKey } from '../utils/ownKey';
 import { useQueryScope } from '../config/StudioContext';
 import { Callout, Panel, Stack } from '../engine';
 import { useCatalogQuery } from '../hooks/useCatalogQuery';
@@ -149,7 +150,7 @@ export const Topology = () => {
       .sort((a, b) => b.count - a.count);
 
   const typeName = (type: string) => {
-    const key = SERVICE_TYPE_KEY[type];
+    const key = ownKey(SERVICE_TYPE_KEY, type);
     return key === undefined ? type : t(key);
   };
 

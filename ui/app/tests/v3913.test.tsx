@@ -240,7 +240,7 @@ describe('3.9.13 — the root-cause screens open on the incident’s window (tf,
 
 describe('3.9.13 — What’s new', () => {
   it('opens on 3.9.13 in three languages and keeps ten', () => {
-    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i141', published: '2026-12-10' }); // 3.9.14 opens it now
+    expect(WHATS_NEW[2]).toEqual({ key: 'help.whatsNew.i141', published: '2026-12-10' }); // 3.9.15 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i131')).toBe(false);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i141', locale)).toMatch(/^3\.9\.13 — /);

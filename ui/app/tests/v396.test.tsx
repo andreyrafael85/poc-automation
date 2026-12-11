@@ -113,7 +113,7 @@ describe('the SRE Agent’s e-mail goes out whether the agent answered or not (3
 
 describe('What’s new (3.9.6)', () => {
   it('opens on 3.9.6, in three languages', () => {
-    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i134', published: '2026-12-04' }); // 3.9.14 opens it now
+    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i134', published: '2026-12-04' }); // 3.9.15 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i134', locale)).toMatch(/^3\.9\.6 — /);
   });

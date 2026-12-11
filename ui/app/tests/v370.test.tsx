@@ -68,7 +68,8 @@ describe('the manifest and the action files', () => {
     // Next release: + the three scopes of Pulse Assessment (docs/PERMISSIONS.md).
     expect(manifest.app.scopes).toHaveLength(29);
     expect(read('actions/poc-triage.action.ts')).toContain("from '../ui/app/features/triage/triage'");
-    expect(read('actions/poc-triage.widget.tsx')).toContain('{{ event()["event.id"] }}');
+    expect(read('ui/app/features/triage/triageInput.ts')).toContain('{{ event()["event.id"] }}'); // 3.9.15: the form's default moved here
+    expect(read('actions/poc-triage.widget.tsx')).toContain('DEFAULT_PROBLEM_ID');
   });
 
   it('reads the problem through a catalog template, one record of the last day', () => {

@@ -1,6 +1,6 @@
 # Permissions
 
-The app's manifest (`app.config.json`) declares **29 scopes** (release 3.9.14), each with a comment. The platform shows
+The app's manifest (`app.config.json`) declares **29 scopes** (release 3.9.15), each with a comment. The platform shows
 them at
 install time and the installing administrator accepts them. Scopes limit what the **app** may call; what a person
 can actually read or change is still decided by their own IAM permissions on the environment. A query whose scope

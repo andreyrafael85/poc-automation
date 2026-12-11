@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.9.15 — the fix of 3.9.14, from a code review
+
+- **Secrets in quoted keys:** a secret written as a quoted JSON key (`{"password":"…"}`), with escaped quotes, as JSON
+  inside a string, or cut before its closing quote is redacted in the logs and texts that reach the reports and decks.
+- **Lookups keyed by tenant text** (placeholders, problem categories, service and cloud service types) answer only for
+  their own keys: a value spelled `constructor` or `toString` no longer breaks a cell or a label.
+- **Value chain:** a missing figure says why — still reading, not allowed, not read, or no telemetry — and the Tech
+  Wrapup photographs the chain only once its reads answered.
+- **Triage action:** added straight in Workflows, it saves the trigger's problem id its form shows.
+- **Key discoveries:** a limitation of the review comes after every measured finding, positive ones included.
+
 ## 3.9.14 — the decks answer first; the Lens 0.3.3; a Help page
 
 - **Tech Wrapup decks (App, Auto, Manual):** "In short" opens the decks of real screens (criteria met, the incident, the

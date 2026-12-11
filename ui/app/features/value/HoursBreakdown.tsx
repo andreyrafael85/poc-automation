@@ -4,6 +4,7 @@ import { Text } from '@dynatrace/strato-components/typography';
 import { IdeaIcon } from '@dynatrace/strato-icons';
 
 import type { StringKey } from '../../i18n/strings';
+import { ownKey } from '../../utils/ownKey';
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatHours } from '../../models/cost';
 import type { CategoryHours } from '../../models/problemHours';
@@ -47,7 +48,7 @@ export function averageHours(hours: number, formatDecimal: (value: number, digit
 
 /** A Davis category in the reader's language (ERROR → "Error"); an unknown one verbatim. */
 export function hoursCategoryName(category: string, t: Translate): string {
-  const key = CATEGORY_KEY[category];
+  const key = ownKey(CATEGORY_KEY, category);
   return key === undefined ? category : t(key);
 }
 

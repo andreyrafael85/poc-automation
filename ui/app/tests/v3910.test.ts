@@ -85,9 +85,9 @@ import { textFor } from '../i18n/strings';
 
 describe('3.9.10 — What’s new', () => {
   it('opens on 3.9.10 in three languages and keeps ten', () => {
-    expect(WHATS_NEW[4]).toEqual({ key: 'help.whatsNew.i138', published: '2026-12-08' });
-    expect(WHATS_NEW[3]).toEqual({ key: 'help.whatsNew.i139', published: '2026-12-08' });
-    expect(WHATS_NEW[2]).toEqual({ key: 'help.whatsNew.i140', published: '2026-12-08' }); // 3.9.14 opens it now
+    expect(WHATS_NEW[5]).toEqual({ key: 'help.whatsNew.i138', published: '2026-12-08' });
+    expect(WHATS_NEW[4]).toEqual({ key: 'help.whatsNew.i139', published: '2026-12-08' });
+    expect(WHATS_NEW[3]).toEqual({ key: 'help.whatsNew.i140', published: '2026-12-08' }); // 3.9.15 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i138', locale)).toMatch(/^3\.9\.10 — /);
   });

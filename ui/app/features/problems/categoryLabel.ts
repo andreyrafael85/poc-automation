@@ -1,4 +1,5 @@
 import type { Translation } from '../../i18n/useTranslation';
+import { ownKey } from '../../utils/ownKey';
 
 /**
  * The reader's name for a Davis problem category (3.3.11: shared by AIOps & RCA and Dynatrace
@@ -12,5 +13,5 @@ export function problemCategoryLabel(category: string, t: Translation['t']): str
     RESOURCE_CONTENTION: t('p.rca.cat.resource'),
     CUSTOM_ALERT: t('p.rca.cat.custom'),
   };
-  return map[category] ?? category;
+  return ownKey(map, category) ?? category;
 }

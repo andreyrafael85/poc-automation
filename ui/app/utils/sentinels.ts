@@ -1,4 +1,5 @@
 import type { StringKey } from '../i18n/strings';
+import { ownKey } from './ownKey';
 
 /**
  * English placeholder values that table rows and chart labels carry when a field was
@@ -38,6 +39,6 @@ export function localizeSentinel(
   t: (key: StringKey) => string,
   options: { booleans?: boolean } = {},
 ): string {
-  const key = SENTINEL_KEYS[value] ?? (options.booleans === true ? BOOLEAN_KEYS[value] : undefined);
+  const key = ownKey(SENTINEL_KEYS, value) ?? (options.booleans === true ? ownKey(BOOLEAN_KEYS, value) : undefined);
   return key === undefined ? value : t(key);
 }
