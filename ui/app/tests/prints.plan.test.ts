@@ -693,7 +693,7 @@ describe('custom addresses', () => {
     expect(validateCustomUrl(url, HOST)).toEqual({ ok: true });
     const custom = plan({}, [], { custom: [customShot(url), customShot(url), customShot(`${base}/dynatrace.hub/billing`)] }).slots.filter((slot) => slot.kind === 'custom');
     expect(custom).toHaveLength(1);
-    expect(custom[0]).toMatchObject({ id: `custom--${sha256Hex(url).slice(0, 10)}`, layout: 'free', included: true, probeOnly: false, settleMs: 2500, order: 14 }); // 11 until 3.9.5: the screens of what the PoC created come before the SE's own
+    expect(custom[0]).toMatchObject({ id: `custom--${sha256Hex(url).slice(0, 10)}`, layout: 'free', included: true, probeOnly: false, settleMs: 2500, order: 16 }); // 11 until 3.9.5, 14 until 3.9.14: the screens of what the PoC created come before the SE's own
     expect(custom[0]?.chosen?.evidence).toBe('manual');
   });
 

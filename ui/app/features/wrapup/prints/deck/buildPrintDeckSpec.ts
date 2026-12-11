@@ -1,7 +1,10 @@
 import type { Translation } from '../../../../i18n/useTranslation';
 import { stripControlChars } from '../../../../utils/sanitize';
 import { TYPE } from '../../geometry';
-import { agendaSlideFor, confidentialLine, coverSlideFor, endSlideFor, fit, type CapturePin, type CoverInput, type DeckProfile, type DeckSlide, type DeckSpec } from '../../spec';
+import { decimal } from '../../../../utils/activeLocale';
+import type { WrapupSection } from '../../deck';
+import { mttrComparison, nsToHours, ratioText, type MttrDirection, type MttrPair } from '../../mttrPair';
+import { agendaSlideFor, confidentialLine, coverSlideFor, endSlideFor, fit, sectionSlideFromSection, type CapturePin, type CoverInput, type DeckProfile, type DeckSlide, type DeckSpec } from '../../spec';
 import { printText } from '../text';
 import type { AnalysisContent, MethodologyContent, ShotSlot, StoryContent } from '../types';
 import { PRINT_BUDGET } from './budget';
@@ -101,6 +104,49 @@ export interface PrintDeckLabels {
    * so on the slide itself, so an internal deck shown by mistake still tells the truth.
    */
   notApproved?: string;
+  /** 3.9.14 (the TIP skill, items A1, A3, A4, A6): the words of the summary, scoreboard and findings slides. Without them those slides are left out. */
+  story?: PrintStoryLabels;
+}
+
+/** The words of the deck's story slides (3.9.14), from the dictionary (`prt.brief.*`, `prt.deck.agenda.*`). */
+export interface PrintStoryLabels {
+  briefAgenda: string;
+  objectivesAgenda: string;
+  findingsAgenda: string;
+  /** The action title of the summary: with the criteria and the incident, with one of them, or neither. */
+  briefTitle: (parts: { met?: string; total?: string; id?: string }) => string;
+  briefSubtitle: string;
+  briefMessages: string;
+  briefAsk: string;
+  briefAskLabel: string;
+  kCriteria: string;
+  kIncident: string;
+  kRoot: string;
+  kScreens: string;
+  kBuilt: string;
+  kMttrWith: string;
+  kMttrWithout: string;
+  mttrBars: string;
+  mttrWith: string;
+  mttrWithout: string;
+  /** "Problems with a named root cause closed {x}× faster" / "… {x}× slower" / the counts alone. */
+  mttrLine: (comparison: { faster: MttrDirection; x: string } | null, counts: { named: string; every: string }) => string;
+  assistLabel: string;
+  findingsLabel: string;
+}
+
+/** 3.9.14: what the summary and the scoreboard read beyond the screens — the plan's criteria, the time to close, the incident. */
+export interface PrintDeckExtras {
+  criteria?: { met: number; total: number } | null;
+  /** The scoreboard: the Tech Wrapup's objectives section, built by the tab from the same criteria (`objectivesSection`). */
+  objectives?: WrapupSection | null;
+  mttr?: MttrPair | null;
+  /** The plan's incident: its minutes only once it closed (an open incident has no end to count to). */
+  incident?: { displayId: string; rootName: string | null; minutes: number | null } | null;
+  /** How many items the PoC Builder's register holds (the register, never the screens; `useDeckExtras`). */
+  built?: number | null;
+  /** The findings Dynatrace Intelligence wrote over the deck's facts, the ones the SE ticked (`findingsSection`). */
+  findings?: WrapupSection | null;
 }
 
 export interface PrintDeckShot {
@@ -108,6 +154,11 @@ export interface PrintDeckShot {
   /** Translated; tenant text not yet redacted. */
   title: string;
   headline: string;
+  /**
+   * 3.9.14 (the TIP skill, item A2): the action title built from the facts this screen's evidence read (`actionTitleFor`);
+   * the slide takes it as its title and the screen's name moves to the green line. Null keeps the title of before.
+   */
+  actionTitle?: string | null;
   what: string;
   why: string;
   /** 3.9.5: why the screen matters to the business, one sentence (`prt.biz.<kind>`), translated. */
@@ -161,6 +212,8 @@ export interface PrintDeckBuildInput {
    * (its DQL lines and the print's caption still say where every number came from).
    */
   includeAppendix?: boolean;
+  /** 3.9.14: the summary, the scoreboard and the findings; each slide enters only when its facts were read and `labels.story` is given. */
+  extras?: PrintDeckExtras;
 }
 
 /** Every label of the deck from the dictionary, for the tab (`prt.deck.*`, `prt.meth.dqlPage`, `prt.an.viz.overGoal`). */
@@ -189,6 +242,39 @@ export function printDeckLabels(t: Translation['t']): PrintDeckLabels {
     storyNoPrint: t('prt.deck.storyNoPrint'),
     notApproved: t('prt.deck.notApproved'),
     overGoal: t('prt.an.viz.overGoal'),
+    story: {
+      briefAgenda: t('prt.deck.agenda.brief'),
+      objectivesAgenda: t('prt.deck.agenda.objectives'),
+      findingsAgenda: t('prt.deck.agenda.findings'),
+      briefTitle: (parts) =>
+        parts.met !== undefined && parts.id !== undefined
+          ? t('prt.brief.act.both', { met: parts.met, total: parts.total ?? '', id: parts.id })
+          : parts.met !== undefined
+            ? t('prt.brief.act.criteria', { met: parts.met, total: parts.total ?? '' })
+            : parts.id !== undefined
+              ? t('prt.brief.act.incident', { id: parts.id })
+              : t('prt.brief.act.none'),
+      briefSubtitle: t('prt.brief.subtitle'),
+      briefMessages: t('prt.brief.messages'),
+      briefAsk: t('prt.brief.ask'),
+      briefAskLabel: t('prt.brief.askLabel'),
+      kCriteria: t('prt.brief.k.criteria'),
+      kIncident: t('prt.brief.k.incident'),
+      kRoot: t('prt.brief.k.root'),
+      kScreens: t('prt.brief.k.screens'),
+      kBuilt: t('prt.brief.k.built'),
+      kMttrWith: t('prt.brief.k.mttrWith'),
+      kMttrWithout: t('prt.brief.k.mttrWithout'),
+      mttrBars: t('prt.brief.mttrBars'),
+      mttrWith: t('prt.brief.mttrWith'),
+      mttrWithout: t('prt.brief.mttrWithout'),
+      mttrLine: (comparison, counts) =>
+        comparison === null
+          ? t('prt.brief.mttr.counts', counts)
+          : t(comparison.faster === 'rca' ? 'prt.brief.mttr.faster' : comparison.faster === 'same' ? 'prt.brief.mttr.same' : 'prt.brief.mttr.slower', { x: comparison.x, ...counts }),
+      assistLabel: t('prt.brief.askLabel'),
+      findingsLabel: t('prt.brief.messages'),
+    },
   };
 }
 
@@ -425,12 +511,18 @@ function printSlideFor(entry: PlannedShot, print: ShotPrint, profile: DeckProfil
   const title = printText(shot.title, PRINT_BUDGET.title, profile);
   // 3.9.5: the business sentence, whole, where the legend leaves room for it; never cut.
   const matters = mattersFits(legend.length + notes.length) ? { label: labels.mattersLabel, text: sentence } : null;
+  // 3.9.14 (item A2): an action title built from facts takes the title; the screen's name goes to the green line. A title
+  // the two lines of the placeholder cannot hold whole keeps the neutral one (a cut sentence states nothing).
+  const action = shot.actionTitle == null || shot.actionTitle.trim() === '' ? null : printText(shot.actionTitle, PRINT_BUDGET.slideTitle, profile);
+  const actionLine = action === null ? null : labels.printTitle(number, action);
+  const actionFits = actionLine !== null && !actionLine.endsWith('…') && slideTitle(actionLine) === actionLine;
   return {
     kind: 'print',
     id: shot.slot.id,
+    shotKind: shot.slot.kind,
     number,
-    title: slideTitle(labels.printTitle(number, title)),
-    headline: printText(shot.headline, PRINT_BUDGET.headline, profile),
+    title: actionFits ? actionLine : slideTitle(labels.printTitle(number, title)),
+    headline: printText(actionFits ? title : shot.headline, PRINT_BUDGET.headline, profile),
     whatLabel: labels.whatLabel,
     what: inBox(printText(shot.what, PRINT_BUDGET.what, profile), PRINT_ROOMS.what),
     whyLabel: labels.whyLabel,
@@ -632,7 +724,67 @@ export function unapprovedCaption(caption: string, mark: string | undefined): st
   return wholeFacts(caption === '' ? mark : `${mark} · ${caption}`, PRINT_BUDGET.caption);
 }
 
-/** The real-prints deck, slide by slide: cover, agenda, story?, (print → analysis?) × N, methodology, DQL appendix, end. */
+// ------------------------------------------------------------------ 3.9.14: the story slides (the TIP skill absorbed)
+
+/**
+ * "In short" — the answer first (item A1): the criteria met, the incident with its cause and time, the screens and what the
+ * PoC built as number tiles; the three messages (the action titles of the first screens) as the findings; the time to
+ * close with × without a root cause as the bars (item A3); the ask as the Assist line. Every number is one the deck already
+ * read; a fact not read leaves its tile out. Null when nothing beyond the screens was read.
+ */
+function briefSlideFor(planned: readonly PlannedShot[], extras: PrintDeckExtras, words: PrintStoryLabels, profile: DeckProfile): DeckSlide | null {
+  const criteria = extras.criteria ?? null;
+  const incident = extras.incident ?? null;
+  const mttr = extras.mttr ?? null;
+  if (criteria === null && incident === null && mttr === null) return null;
+  const kpis: NonNullable<WrapupSection['kpis']> = [];
+  if (criteria !== null) kpis.push({ label: words.kCriteria, value: `${criteria.met}/${criteria.total}`, status: criteria.met === criteria.total ? 'good' : criteria.met === 0 ? 'bad' : 'warn' });
+  if (incident !== null && incident.minutes !== null) kpis.push({ label: words.kIncident, value: `${decimal(incident.minutes, 0)} min` });
+  if (incident?.rootName != null) kpis.push({ label: words.kRoot, value: printText(incident.rootName, PRINT_BUDGET.kpiValue, profile) });
+  kpis.push({ label: words.kScreens, value: String(planned.length) });
+  if (extras.built != null && extras.built > 0) kpis.push({ label: words.kBuilt, value: String(extras.built) });
+  if (mttr?.rca.mttrNs != null) {
+    kpis.push({ label: words.kMttrWith, value: `${decimal(Math.round(nsToHours(mttr.rca.mttrNs) * 10) / 10, 1)} h` });
+    if (mttr.without?.mttrNs != null) kpis.push({ label: words.kMttrWithout, value: `${decimal(Math.round(nsToHours(mttr.without.mttrNs) * 10) / 10, 1)} h` });
+  }
+  const messages = planned
+    .map((entry) => entry.shot.actionTitle)
+    .filter((line): line is string => typeof line === 'string' && line.trim() !== '')
+    .slice(0, 3)
+    .map((line) => printText(line, PRINT_BUDGET.finding, profile));
+  const narrative = [...messages];
+  if (mttr !== null && mttr.rca.mttrNs !== null) {
+    const comparison = mttrComparison(mttr);
+    narrative.push(words.mttrLine(comparison === null ? null : { faster: comparison.faster, x: ratioText(comparison.ratio) }, { named: decimal(mttr.rca.problems, 0), every: decimal(mttr.all.problems, 0) }));
+  }
+  const bars: WrapupSection['bars'] =
+    mttr?.rca.mttrNs == null
+      ? undefined
+      : {
+          title: words.mttrBars,
+          items: [
+            { label: words.mttrWith, value: Math.round(nsToHours(mttr.rca.mttrNs) * 100) / 100 },
+            ...(mttr.without?.mttrNs != null ? [{ label: words.mttrWithout, value: Math.round(nsToHours(mttr.without.mttrNs) * 100) / 100 }] : []),
+          ],
+        };
+  const firstReco = planned.map((entry) => slideContentOf(entry)?.reco[0]).find((line): line is string => typeof line === 'string' && line.trim() !== '');
+  const section: WrapupSection = {
+    id: 'brief',
+    title: words.briefAgenda,
+    headline: words.briefTitle({
+      ...(criteria === null ? {} : { met: String(criteria.met), total: String(criteria.total) }),
+      ...(incident === null ? {} : { id: incident.displayId }),
+    }),
+    subtitle: words.briefSubtitle,
+    narrative,
+    kpis,
+    bars,
+    assist: [words.briefAsk, ...(firstReco === undefined ? [] : [printText(firstReco, PRINT_BUDGET.recoLine, profile)])],
+  };
+  return sectionSlideFromSection(section, { assistLabel: words.briefAskLabel, findingsLabel: words.briefMessages });
+}
+
+/** The real-prints deck, slide by slide: cover, agenda, [in short, scoreboard,] story?, (print → analysis?) × N, [findings,] methodology, DQL appendix, end. */
 export function buildPrintDeckSpec(input: PrintDeckBuildInput): DeckSpec {
   const { profile, labels } = input;
   const planned = planPrintDeck(input.shots, profile);
@@ -676,12 +828,32 @@ export function buildPrintDeckSpec(input: PrintDeckBuildInput): DeckSpec {
   const summary = !withAppendix || input.methodology === null ? null : methodologySummary(input.methodology, profile);
   const dqlPages = withAppendix ? appendixFor(appendix, labels) : [];
   const hasMethod = summary !== null || dqlPages.length > 0;
+  // 3.9.14 (the TIP skill absorbed): the answer first, the scoreboard, and the findings after the proof.
+  const words = labels.story;
+  const extras = input.extras ?? {};
+  const brief = words === undefined ? null : briefSlideFor(planned, extras, words, profile);
+  const objectives = words === undefined || extras.objectives == null ? null : sectionSlideFromSection(extras.objectives, { assistLabel: words.assistLabel, findingsLabel: labels.findingsLabel });
+  const findings = words === undefined || extras.findings == null ? null : sectionSlideFromSection(extras.findings, { assistLabel: words.assistLabel, findingsLabel: labels.findingsLabel });
   const agenda = agendaSlideFor(labels.agendaTitle, [
+    ...(brief === null || words === undefined ? [] : [words.briefAgenda]),
+    ...(objectives === null || words === undefined ? [] : [words.objectivesAgenda]),
     ...(story === null ? [] : [labels.storyAgenda]),
     ...planned.map((entry) => printText(entry.shot.title, PRINT_BUDGET.title, profile)),
+    ...(findings === null || words === undefined ? [] : [words.findingsAgenda]),
     ...(hasMethod ? [labels.methodologyAgenda] : []),
   ]);
 
-  const slides: DeckSlide[] = [cover, agenda, ...(story === null ? [] : [story]), ...pairs, ...(summary === null ? [] : [summary]), ...dqlPages, endSlideFor(identity)];
+  const slides: DeckSlide[] = [
+    cover,
+    agenda,
+    ...(brief === null ? [] : [brief]),
+    ...(objectives === null ? [] : [objectives]),
+    ...(story === null ? [] : [story]),
+    ...pairs,
+    ...(findings === null ? [] : [findings]),
+    ...(summary === null ? [] : [summary]),
+    ...dqlPages,
+    endSlideFor(identity),
+  ];
   return { profile, slides, confidential, title: input.coverTitle };
 }

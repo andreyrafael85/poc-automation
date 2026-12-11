@@ -33,6 +33,7 @@ import { LOCALES, LOCALE_LABELS, type StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { TIMEFRAME_PRESETS, hasCostWarning } from '../utils/time';
 import '../engine/shell.css';
+import { HELP_DOCS } from '../config/helpDocs';
 import { HelpPanels, type HelpPanelId } from './HelpPanels';
 import { usePresentation } from '../features/presentation/Presentation';
 
@@ -357,8 +358,11 @@ export const StudioHeader = () => {
           <HelpMenu
             entries={{
               whatsNew: { onSelect: openWhatsNew },
-              getStarted: { onSelect: () => setPanel('guide') },
+              // 3.9.14: "Get started" opens the Help page on its first section; the guides come first under Documentation.
+              getStarted: { onSelect: () => { void navigate('/help#get-started'); } },
               documentation: [
+                { label: t('help.menu.userGuide'), onSelect: () => { void navigate('/help'); } },
+                ...HELP_DOCS.map((doc) => ({ label: t(doc.titleKey), onSelect: () => { void navigate(`/help?doc=${doc.id}`); } })),
                 // Next release: the Pulse Assessment guide is documentation, so it lives here, not in the side menu.
                 { label: t('nav.pulseGuide'), onSelect: () => { void navigate('/pulse/guide'); } },
                 { label: t('help.methodology'), onSelect: () => setPanel('methodology') },

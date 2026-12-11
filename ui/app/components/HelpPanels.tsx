@@ -52,6 +52,7 @@ const GUIDE_STEPS: readonly StringKey[] = [
 export const WHATS_NEW_SHOWN = 10;
 
 export const WHATS_NEW: readonly { key: StringKey; published: string }[] = [
+  { key: 'help.whatsNew.i142', published: '2026-12-11' },
   { key: 'help.whatsNew.i141', published: '2026-12-10' },
   { key: 'help.whatsNew.i140', published: '2026-12-08' },
   { key: 'help.whatsNew.i139', published: '2026-12-08' },
@@ -61,7 +62,6 @@ export const WHATS_NEW: readonly { key: StringKey; published: string }[] = [
   { key: 'help.whatsNew.i135', published: '2026-12-05' },
   { key: 'help.whatsNew.i134', published: '2026-12-04' },
   { key: 'help.whatsNew.i133', published: '2026-12-04' },
-  { key: 'help.whatsNew.i132', published: '2026-12-03' },
 ];
 
 const Steps = ({ keys }: { keys: readonly StringKey[] }) => {

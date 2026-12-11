@@ -182,7 +182,8 @@ export const SE_ONLY_ROUTES: ReadonlySet<string> = new Set(['/licensing', '/cons
  * What a viewer who is not an SE or a partner may open: the executive view of the PoC, read-only.
  * Everything else asks for the partner password.
  */
-export const RESTRICTED_ROUTES: ReadonlySet<string> = new Set(['/', '/executive', '/timeline']);
+// 3.9.14: the Help page is open to every viewer (it shows no figure and no price).
+export const RESTRICTED_ROUTES: ReadonlySet<string> = new Set(['/', '/executive', '/timeline', '/help']);
 
 /** Who is looking: the three things that decide which pages exist for them. */
 export interface NavigationAudience {

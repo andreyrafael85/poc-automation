@@ -53,6 +53,8 @@ export type AnalysisVisual =
 export interface PrintSlide {
   kind: 'print';
   id: string;
+  /** 3.9.14: the screen's kind (`ShotKind`); a `built-*` screen has no analysis slide by design (no evidence pack). */
+  shotKind?: string;
   /** '01'. */
   number: string;
   title: string;

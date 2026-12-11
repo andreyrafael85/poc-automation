@@ -60,6 +60,12 @@
     'plan.none': { en: 'No plan loaded yet.', 'pt-BR': 'Nenhum roteiro carregado ainda.', es: 'Todavía no hay guion cargado.' },
     'plan.screens': { en: '{n} screens', 'pt-BR': '{n} telas', es: '{n} pantallas' },
     'plan.id': { en: 'plan {id}', 'pt-BR': 'roteiro {id}', es: 'guion {id}' },
+    'plan.date': { en: 'generated {date}', 'pt-BR': 'gerado em {date}', es: 'generado el {date}' },
+    'plan.old': {
+      en: '{days} days old — generate it again in the tab before capturing',
+      'pt-BR': 'de {days} dias atrás — gere de novo na guia antes de capturar',
+      es: 'de hace {days} días — vuelva a generarlo en la pestaña antes de capturar',
+    },
     'plan.refused': { en: 'refused', 'pt-BR': 'recusado', es: 'rechazado' },
     'plan.unread': { en: 'not read', 'pt-BR': 'não lido', es: 'no leído' },
 
@@ -154,6 +160,23 @@
       en: '   the screen was still loading when its picture was taken: it waits for a look in the tab',
       'pt-BR': '   a tela ainda carregava quando a foto foi tirada: ela espera uma revisão na guia',
       es: '   la pantalla todavía cargaba cuando se tomó la foto: espera una revisión en la pestaña',
+    },
+    'log.window': { en: '   the screen showed: {window}', 'pt-BR': '   a tela mostrou: {window}', es: '   la pantalla mostró: {window}' },
+    'log.noData': {
+      en: '   a panel showed "No data available": it waits for a look in the tab',
+      'pt-BR': '   um painel mostrou "No data available": ela espera uma revisão na guia',
+      es: '   un panel mostró "No data available": espera una revisión en la pestaña',
+    },
+    'log.notFound': {
+      en: '   the page says it was not found (a plan from before?): it waits for a look — generate the plan again in the tab',
+      'pt-BR': '   a página diz que não foi encontrada (um roteiro antigo?): ela espera uma revisão — gere o roteiro de novo na guia',
+      es: '   la página dice que no se encontró (¿un guion anterior?): espera una revisión — vuelva a generar el guion en la pestaña',
+    },
+    'log.plan': { en: 'plan {id} of {date}', 'pt-BR': 'roteiro {id} de {date}', es: 'guion {id} del {date}' },
+    'log.planOld': {
+      en: 'this plan is {days} days old: generate it again in the tab before capturing, its screens may have changed',
+      'pt-BR': 'este roteiro tem {days} dias: gere de novo na guia antes de capturar, as telas podem ter mudado',
+      es: 'este guion tiene {days} días: vuelva a generarlo en la pestaña antes de capturar, las pantallas pueden haber cambiado',
     },
     'log.openingApp': { en: 'opening the app on the tenant…', 'pt-BR': 'abrindo o app no tenant…', es: 'abriendo la app en el tenant…' },
     'log.diagDone': { en: 'diagnostic done', 'pt-BR': 'diagnóstico pronto', es: 'diagnóstico listo' },

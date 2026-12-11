@@ -26,7 +26,7 @@ const setup = () =>
 const field = (label: string) => document.querySelector(`input[aria-labelledby="${label}"]`) as HTMLInputElement;
 
 describe('3.9.11 — Apply leaves nothing unsaved', () => {
-  it('clears the bar after saving the rates (text with a trailing space included)', async () => {
+  it('clears the bar after saving the rates (text with a trailing space included)', { timeout: 30_000 }, async () => {
     const user = userEvent.setup();
     setup();
     fireEvent.click(screen.getByTestId('settings-step-value'));

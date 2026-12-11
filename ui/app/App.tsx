@@ -62,6 +62,8 @@ const SeReport = lazy(async () => ({
 }));
 const Topology = lazy(async () => ({ default: (await import('./pages/Topology')).Topology }));
 const PocBuilder = lazy(async () => ({ default: (await import('./pages/PocBuilder')).PocBuilder }));
+// 3.9.14: the Help page — the (?) menu's "Get started" and the guides under "Documentation".
+const Help = lazy(async () => ({ default: (await import('./pages/Help')).Help }));
 const ServicesAndTracing = lazy(async () => ({
   default: (await import('./pages/ServicesAndTracing')).ServicesAndTracing,
 }));
@@ -297,6 +299,7 @@ const Shell = () => {
                   <Route path="/settings" element={<SettingsRoute />} />
                   <Route path="/data" element={<BringYourData />} />
                   <Route path="/builder" element={<PocBuilder />} />
+                  <Route path="/help" element={<Help />} />
                   <Route path="/pulse/*" element={<PulseAssessment />} />
                   {/* 3.3.0: an address this app does not have renders a page that says so, instead
                       of an empty content area that looks like a page that failed to load. */}

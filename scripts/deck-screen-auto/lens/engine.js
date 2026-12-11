@@ -1,5 +1,5 @@
 /**
- * PoC Automation Lens — the capture engine (engine 1.5.0, lens 0.3.1), for the "Tech Wrapup Auto" tab ("Deck Screen Auto" until 3.9.8). No DOM of its own:
+ * PoC Automation Lens — the capture engine (engine 1.5.1, lens 0.3.2), for the "Tech Wrapup Auto" tab ("Deck Screen Auto" until 3.9.8). No DOM of its own:
  * the lens page (manual mode) and the service worker (the app asks, Fase 1) both run it. `globalThis.PvsLens` is its API.
  *
  * Runs in the SE's (or the partner's) own browser, where they already signed in to the tenant: no VM, no second sign-in,
@@ -21,7 +21,7 @@
 
 'use strict';
 
-const VERSION = '1.5.0';
+const VERSION = '1.5.2';
 /**
  * The log's words when the page gives none (0.2.3): English. The lens page passes `hooks.t(key, vars)` with the same keys
  * in the language chosen on its bar (`i18n.js`). Only the words change; nothing here decides anything from them.
@@ -37,6 +37,11 @@ const LOG_WORDS = {
   'log.placementNone': '   no window position was painted in the background: the rest is taken in front',
   'log.gaveUp': '   a background picture took too long: from here on the screens are taken in front',
   'log.loading': '   the screen was still loading when its picture was taken: it waits for a look in the tab',
+  'log.window': '   the screen showed: {window}',
+  'log.noData': '   a panel showed "No data available": it waits for a look in the tab',
+  'log.notFound': '   the page says it was not found (a plan from before?): it waits for a look — generate the plan again in the tab',
+  'log.plan': 'plan {id} of {date}',
+  'log.planOld': 'this plan is {days} days old: generate it again in the tab before capturing, its screens may have changed',
   'log.openingApp': 'opening the app on the tenant…',
   'log.diagDone': 'diagnostic done',
 };
@@ -48,6 +53,12 @@ const logWords = (hooks) =>
 const LABEL_SCAN_MAX = 12;
 /** How many hits of one label the package keeps — the import's rule (`hit` 0..2): those in the label's zone first. */
 const LABEL_KEEP = 3;
+/** 1.5.1: the warning on a screen whose page showed an empty panel; the tab keeps such a screen waiting. */
+const NO_DATA_WARNING = 'no_data';
+/** 1.5.2 (0.3.3): the page is the platform's "not found" page (a dashboard or document a plan from before still names). */
+const NOT_FOUND_WARNING = 'not_found';
+/** 1.5.2: a plan older than this many days is flagged on the lens page and in the log (its screens may have changed). */
+const PLAN_OLD_DAYS = 7;
 /** The picture the import keeps as is: 1720 × 1080 of content. The window is sized so the content is exactly that wide. */
 const CONTENT = { width: 1720, height: 1080 };
 const VIEWPORT = { width: 1920, height: 1080 };
@@ -363,7 +374,7 @@ const numericTokens = (text) =>
 
 /** One frame's reading: busy or not, the plan's labels it shows (boxes in this frame's viewport), mask boxes, the timeframe. */
 function frameRead(opts) {
-  const out = { href: location.href, ready: document.readyState, visibility: document.visibilityState, busy: false, loaders: { progress: 0, skeleton: 0 }, area: innerWidth * innerHeight, bigFrames: 0, hits: [], masks: [], timeframeLabel: null, lang: document.documentElement.lang || null, textNodes: 0 };
+  const out = { href: location.href, ready: document.readyState, visibility: document.visibilityState, busy: false, loaders: { progress: 0, skeleton: 0 }, area: innerWidth * innerHeight, bigFrames: 0, hits: [], masks: [], timeframeLabel: null, lang: document.documentElement.lang || null, textNodes: 0, noData: 0, notFound: 0 };
   if (!document.body) return out;
   const vw = innerWidth;
   const vh = innerHeight;
@@ -423,6 +434,13 @@ function frameRead(opts) {
     const r = range.getBoundingClientRect();
     if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.right <= 0 || r.top >= vh || r.left >= vw) continue;
     out.textNodes += 1;
+    // 1.5.1: a platform panel with nothing to draw says so ("No data available"); the picture would show an empty chart
+    // beside every label the plan asked for, so the screen is marked and the tab keeps it for a look. Same walk, no cost.
+    // (The words are written here, not in a constant of this file: this function runs serialised inside the page.)
+    if (/^no data available$/i.test(text)) out.noData += 1;
+    // 1.5.2 (0.3.3; the owner's run of 2026-12-11 photographed "Dashboard not found" and it arrived as ok): the platform's own
+    // not-found pages, whole sentences only, so a table cell that merely holds "not found" never marks a screen.
+    if (/^(?:(?:dashboard|notebook|launchpad|document|page|app|problem|workflow|service|entity) not found|can['’]t load (?:dashboard|notebook|launchpad|document) with requested id.*|we can['’]t find this page\.?|(?:this|the) (?:page|document) (?:doesn['’]t|does not) exist\.?)$/i.test(text)) out.notFound += 1;
     if (out.timeframeLabel === null && text.length <= 40 && timeframe.test(text)) out.timeframeLabel = text;
     const lower = text.toLowerCase();
     for (const want of wanted) {
@@ -458,13 +476,15 @@ function frameRead(opts) {
   return out;
 }
 
-/** In the top frame: where the platform's content starts (its left navigation is 200 px wide), and the iframes' boxes. */
+/** In the top frame: where the platform's content starts (its left navigation 200 px wide, or its 48 px rail), and the iframes' boxes. */
 function topLayout() {
   const vw = innerWidth;
   const vh = innerHeight;
   const candidates = [...document.querySelectorAll('div, iframe, main')]
     .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > vw * 0.6 && r.height > vh * 0.6 && r.x > 100 && r.x < 300)
+    // 1.5.1 (the owner's run of 2026-12-11): the platform's navigation collapsed to its 48 px rail puts the content at x = 48,
+    // which the 100 px floor refused — every screen was cropped at 200 px, 152 px of content gone. The floor is 40 now.
+    .filter((r) => r.width > vw * 0.6 && r.height > vh * 0.6 && r.x > 40 && r.x < 300)
     .sort((a, b) => a.width * a.height - b.width * b.height);
   const frames = [...document.querySelectorAll('iframe')].map((el) => {
     const r = el.getBoundingClientRect();
@@ -1088,6 +1108,10 @@ async function shootOne(session, shot, index, plan, files, diagnostics) {
 
   // Every hit of every label, in page order, in crop pixels; then per label the ones in its zone first (0.2.2), 3 kept.
   const candidates = [];
+  diag.noData = readings.reduce((sum, { reading }) => sum + (reading.noData || 0), 0);
+  if (diag.noData > 0 && !entry.warnings.includes(NO_DATA_WARNING)) entry.warnings.push(NO_DATA_WARNING);
+  diag.notFound = readings.reduce((sum, { reading }) => sum + (reading.notFound || 0), 0);
+  if (diag.notFound > 0 && !entry.warnings.includes(NOT_FOUND_WARNING)) entry.warnings.push(NOT_FOUND_WARNING);
   for (const { reading, offset } of readings) {
     for (const hit of reading.hits) {
       const x = Math.round(hit.x + offset.x - clip.x);
@@ -1139,6 +1163,13 @@ async function shootOne(session, shot, index, plan, files, diagnostics) {
  * the diagnostics and the ZIP (a Blob). `hooks.log(text)`, `hooks.t(key, vars)` (the log's words) and `hooks.row({ index, total, id, title, status, found, wanted, ms })`
  * report as it goes; `hooks.onWindow(id)` gets the window, so a caller can close it if it is stopped.
  */
+/** 1.5.2: the plan's age in whole days from its `generatedAt`, or null when it has none (or a time in the future). */
+function planAgeDays(plan, now = Date.now()) {
+  const at = typeof plan?.generatedAt === 'string' ? Date.parse(plan.generatedAt) : NaN;
+  if (!Number.isFinite(at) || at > now + 60_000) return null;
+  return Math.floor((now - at) / 86_400_000);
+}
+
 async function runBatch(plan, only = null, hooks = {}) {
   const log = hooks.log ?? (() => undefined);
   const say = logWords(hooks);
@@ -1149,7 +1180,11 @@ async function runBatch(plan, only = null, hooks = {}) {
   const shots = wantedIds === null ? plan.shots : plan.shots.filter((shot) => wantedIds.has(shot.id));
   if (shots.length === 0) throw new Error('no screen of the plan was asked for');
   const files = [];
-  const diagnostics = { lens: VERSION, userAgent: navigator.userAgent, startedAt: new Date().toISOString(), focusedWindow: false, mode, shots: [], loading: [] };
+  // 1.5.2: which plan, and how old — a plan kept from days before names screens the environment may no longer have.
+  const age = planAgeDays(plan);
+  log(say('log.plan', { id: typeof plan.planId === 'string' ? plan.planId.slice(0, 16) : '—', date: typeof plan.generatedAt === 'string' ? plan.generatedAt.slice(0, 16).replace('T', ' ') : '—' }));
+  if (age !== null && age > PLAN_OLD_DAYS) log(say('log.planOld', { days: String(age) }));
+  const diagnostics = { lens: VERSION, userAgent: navigator.userAgent, startedAt: new Date().toISOString(), focusedWindow: false, mode, shots: [], loading: [], planAgeDays: age };
   const manifest = {
     schema: 'pvs.capture.manifest.v1',
     tenantHost: plan.tenantHost.toLowerCase(),
@@ -1229,6 +1264,10 @@ async function runBatch(plan, only = null, hooks = {}) {
       const found = new Set(entry.anchors.map((a) => a.key)).size;
       hooks.row?.({ index, total: shots.length, id: shot.id, title: shot.title ?? shot.id, status: entry.status, found, wanted, ms: Math.round(performance.now() - t0) });
       log(say('log.result', { status: entry.status, found, wanted, masks: entry.maskSuggestions.length }));
+      // 1.5.2: what the screen showed, said at once in the log — its window, an empty panel, a not-found page.
+      if (typeof entry.timeframeLabel === 'string' && entry.timeframeLabel !== '') log(say('log.window', { window: entry.timeframeLabel }));
+      if (entry.warnings.includes(NO_DATA_WARNING)) log(say('log.noData'));
+      if (entry.warnings.includes(NOT_FOUND_WARNING)) log(say('log.notFound'));
       if (entry.status === 'session_lost') {
         manifest.stopReason = 'session_lost';
         log(say('log.sessionLost'));
@@ -1464,5 +1503,5 @@ async function diagnoseApp(tenantHost, hooks = {}) {
   return report;
 }
 
-globalThis.PvsLens = { VERSION, MASK_PATTERNS, checkPlan, runBatch, diagnoseApp, envOfOrigin, senderProblem, senderVerdict, classifyLanding, pickHits, zoneOf, isBlockedTenant, fixtureMode };
+globalThis.PvsLens = { VERSION, MASK_PATTERNS, PLAN_OLD_DAYS, planAgeDays, checkPlan, runBatch, diagnoseApp, envOfOrigin, senderProblem, senderVerdict, classifyLanding, pickHits, zoneOf, isBlockedTenant, fixtureMode };
 

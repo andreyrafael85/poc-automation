@@ -9,6 +9,9 @@ import { DownloadIcon, PrintIcon } from '@dynatrace/strato-icons';
 import { Cluster, Stack } from '../../../../engine';
 import { useTranslation } from '../../../../i18n/useTranslation';
 import { DeckPreview } from '../../DeckPreview';
+import { DeckQaNote } from '../../DeckQaNote';
+import { IntelligencePanel } from '../../intelligence/IntelligencePanel';
+import type { IntelligenceControls } from '../../intelligence/useIntelligenceFindings';
 import type { DeckProfile } from '../../spec';
 import { useTemplateArt } from '../../templateArt';
 import { formatBytes } from '../analysis/methodology';
@@ -39,9 +42,11 @@ export interface PrintDeckPanelProps {
   readingScreens?: number;
   /** 3.9.8: the word in the file name — "Prints" (Real proof, the default) or "Screens" (Deck Screen Auto). */
   fileKind?: 'Prints' | 'Screens';
+  /** 3.9.14 (item A6): the findings asked of Dynatrace Intelligence over the deck's figures, on a click. */
+  intelligence?: IntelligenceControls;
 }
 
-export const PrintDeckPanel = ({ model, identity, profile, includeAppendix = false, onIncludeAppendix, readingScreens = 0, fileKind = 'Prints' }: PrintDeckPanelProps) => {
+export const PrintDeckPanel = ({ model, identity, profile, includeAppendix = false, onIncludeAppendix, readingScreens = 0, fileKind = 'Prints', intelligence }: PrintDeckPanelProps) => {
   const { t, locale } = useTranslation();
   const art = useTemplateArt();
   const { state, download } = useDeckDownload();
@@ -120,6 +125,15 @@ export const PrintDeckPanel = ({ model, identity, profile, includeAppendix = fal
             </MessageContainer>
           )}
         </Stack>
+      </div>
+
+      {intelligence !== undefined && (
+        <div data-wrap-hide>
+          <IntelligencePanel controls={intelligence} profile={profile} testId="prt-intel" />
+        </div>
+      )}
+      <div data-wrap-hide>
+        <DeckQaNote spec={model.spec} testId="prt-qa" />
       </div>
 
       <Stack gap="group">

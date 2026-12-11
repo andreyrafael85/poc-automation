@@ -1,0 +1,215 @@
+/* 3.9.14: the Help page — a table of contents beside the content; tokens only, weights ≤ 600, text ≥ 12 px. */
+.pvs-help {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--dt-spacings-size-24);
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .pvs-help {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pvs-help__toc {
+  position: sticky;
+  top: var(--dt-spacings-size-16);
+  display: grid;
+  gap: var(--dt-spacings-size-8);
+  padding: var(--dt-spacings-size-12) 0;
+}
+
+@media (max-width: 760px) {
+  .pvs-help__toc {
+    position: static;
+  }
+
+  /* On a phone the contents sit above the text: the links flow as a compact wrap instead of a column. */
+  .pvs-help__toc ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--dt-spacings-size-4) var(--dt-spacings-size-8);
+  }
+}
+
+.pvs-help__toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--dt-spacings-size-4);
+}
+
+.pvs-help__toc-head {
+  font-size: var(--dt-typography-text-small-default-size);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dt-colors-text-neutral-subdued);
+}
+
+.pvs-help__toc a {
+  display: block;
+  padding: var(--dt-spacings-size-4) var(--dt-spacings-size-8);
+  border-radius: var(--dt-borders-radius-container-default);
+  color: var(--dt-colors-text-primary-default);
+  text-decoration: none;
+}
+
+.pvs-help__toc a:hover,
+.pvs-help__toc a[aria-current] {
+  background: var(--dt-colors-background-container-neutral-subdued);
+  color: var(--dt-colors-text-neutral-default);
+}
+
+.pvs-help__toc a:focus-visible {
+  outline: 2px solid var(--dt-colors-border-primary-default);
+  outline-offset: 1px;
+}
+
+.pvs-help__section {
+  display: grid;
+  gap: var(--dt-spacings-size-12);
+  scroll-margin-top: var(--dt-spacings-size-16);
+}
+
+.pvs-help__steps {
+  display: grid;
+  gap: var(--dt-spacings-size-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pvs-help__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--dt-spacings-size-12);
+  align-items: start;
+}
+
+.pvs-help__tick {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  color: var(--dt-colors-text-neutral-default);
+  font-size: var(--dt-typography-text-small-default-size);
+  font-weight: 600;
+}
+
+.pvs-help__step[data-done='true'] .pvs-help__tick {
+  border-color: var(--dt-colors-border-success-default);
+  background: var(--dt-colors-background-container-success-default);
+  color: var(--dt-colors-text-success-default);
+}
+
+.pvs-help__step-body {
+  display: grid;
+  gap: var(--dt-spacings-size-4);
+  padding-top: 4px;
+}
+
+.pvs-help__step-link,
+.pvs-help__back {
+  color: var(--dt-colors-text-primary-default);
+}
+
+.pvs-help__step-link {
+  font-weight: 600;
+}
+
+.pvs-help__step-link:focus-visible,
+.pvs-help__back:focus-visible {
+  outline: 2px solid var(--dt-colors-border-primary-default);
+  outline-offset: 1px;
+}
+
+.pvs-help__dl {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+  gap: var(--dt-spacings-size-8) var(--dt-spacings-size-16);
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .pvs-help__dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pvs-help__dl dt {
+  font-weight: 600;
+}
+
+.pvs-help__dl dd {
+  margin: 0;
+}
+
+.pvs-help__list,
+.pvs-help__stages {
+  display: grid;
+  gap: var(--dt-spacings-size-8);
+  margin: 0;
+  padding-left: var(--dt-spacings-size-20);
+}
+
+.pvs-help__stages li {
+  display: grid;
+  gap: var(--dt-spacings-size-2);
+}
+
+.pvs-help__keys {
+  border-collapse: collapse;
+}
+
+.pvs-help__keys td {
+  padding: var(--dt-spacings-size-4) var(--dt-spacings-size-16) var(--dt-spacings-size-4) 0;
+  vertical-align: top;
+}
+
+.pvs-help__keys kbd {
+  display: inline-block;
+  padding: 1px var(--dt-spacings-size-6);
+  border: 1px solid var(--dt-colors-border-neutral-default);
+  border-radius: var(--dt-borders-radius-container-default);
+  font-family: var(--dt-typography-code-base-default-family);
+  font-size: var(--dt-typography-text-small-default-size);
+  white-space: nowrap;
+}
+
+.pvs-help__scroll {
+  overflow-x: auto;
+}
+
+.pvs-help__table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+}
+
+.pvs-help__table th,
+.pvs-help__table td {
+  padding: var(--dt-spacings-size-8) var(--dt-spacings-size-12);
+  border-bottom: 1px solid var(--dt-colors-border-neutral-default);
+  text-align: left;
+  vertical-align: top;
+}
+
+.pvs-help__table thead th {
+  font-size: var(--dt-typography-text-small-default-size);
+  color: var(--dt-colors-text-neutral-subdued);
+  font-weight: 600;
+}
+
+.pvs-help__table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pvs-help__back {
+  justify-self: start;
+}

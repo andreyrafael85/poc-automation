@@ -53,7 +53,7 @@ describe('the lens 0.2.8 waits for the page', () => {
     const engine = lens('engine.js');
     expect(engine).toContain("const STILL_LOADING = 'still_loading';");
     expect(engine).toMatch(/if \(look\.state\.busy \|\| !look\.state\.content\) \{[\s\S]*?entry\.warnings\.push\(STILL_LOADING\);\s*diagnostics\.loading\.push\(shot\.id\);\s*hooksLog\(session, 'log\.loading', \{\}\);/);
-    expect(engine).toContain('shots: [], loading: [] };');
+    expect(engine).toContain('shots: [], loading: [], planAgeDays: age };');
     // Each check kept for the next run on the owner's machine: [phase, ms, progress bars, skeletons, texts, content].
     expect(engine).toContain('diag.rounds.push([phase,');
     expect(STILL_LOADING_WARNING).toBe('still_loading');
@@ -64,11 +64,11 @@ describe('the lens 0.2.8 waits for the page', () => {
     expect(block).toMatch(/es: '/);
   });
 
-  it('is the lens 0.3.1 on engine 1.5.0 (0.2.8’s wait and 0.2.9’s pace kept), with the same permissions and DevTools commands', () => {
+  it('is the lens 0.3.3 on engine 1.5.2 (0.2.8’s wait and 0.2.9’s pace kept), with the same permissions and DevTools commands', () => {
     const manifest = JSON.parse(lens('manifest.json')) as { version: string; permissions: string[] };
-    expect(manifest.version).toBe('0.3.1');
+    expect(manifest.version).toBe('0.3.3');
     expect(manifest.permissions).toEqual(['debugger', 'storage']);
-    expect(lens('engine.js')).toContain("const VERSION = '1.5.0';");
+    expect(lens('engine.js')).toContain("const VERSION = '1.5.2';");
   });
 });
 

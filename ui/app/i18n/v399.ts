@@ -164,6 +164,10 @@ export const v399Strings = {
   'fdw.legendCategory': { en: 'Category', 'pt-BR': 'Categoria', es: 'Categoría' },
   'fdw.legendCount': { en: 'Problems', 'pt-BR': 'Problemas', es: 'Problemas' },
   'fdw.legendShare': { en: 'Share', 'pt-BR': 'Parte', es: 'Parte' },
+  // 3.9.14: the plan's target beside the figure the report read (the operator and the target as agreed).
+  'fdw.targetMet': { en: 'Target {op} {target} · reached', 'pt-BR': 'Meta {op} {target} · atingida', es: 'Meta {op} {target} · alcanzada' },
+  'fdw.targetNotYet': { en: 'Target {op} {target} · not yet', 'pt-BR': 'Meta {op} {target} · ainda não', es: 'Meta {op} {target} · aún no' },
+  'fdw.targetHours': { en: '{n} h', 'pt-BR': '{n} h', es: '{n} h' },
   'fdw.kpiProblemsNone': { en: 'a stable 24 hours, under watch', 'pt-BR': '24 horas estáveis, sob observação', es: '24 horas estables, bajo observación' },
   'fdw.kpiTech': { en: 'Technologies recognised', 'pt-BR': 'Tecnologias reconhecidas', es: 'Tecnologías reconocidas' },
   'fdw.kpiTechSub': { en: 'with no manual set-up', 'pt-BR': 'sem configuração manual', es: 'sin configuración manual' },

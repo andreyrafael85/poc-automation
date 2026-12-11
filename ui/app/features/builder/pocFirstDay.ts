@@ -2,6 +2,31 @@ import { getQuery } from '../../queries/catalog';
 import { IMPACT_PDF_SOURCE, pdfWidthsSource } from './impactPdf';
 import type { ScheduleTrigger, WorkflowBody } from './pocAutomation';
 import { IMPACT_PDF_TYPE, safeDocumentName } from './pocImpact';
+import type { SuccessCriterion } from '../../models/pocPlan';
+
+/**
+ * 3.9.14 (decision D3 of the v14 proposal, phase 2): the plan's success criteria whose metric the first-day report already
+ * reads, each drawn beside its figure as "Target >= 95 % · reached" / "· not yet" — a comparison of the agreed target with
+ * the number the workflow itself read, never an estimate. Fixed when the workflow is saved, as the setup lines are.
+ */
+export const FIRSTDAY_TARGET_METRICS = ['problems.closed', 'problems.open', 'problems.mttr', 'services.traced', 'security.critical'] as const;
+export type FirstDayTargetMetric = (typeof FIRSTDAY_TARGET_METRICS)[number];
+export interface FirstDayTarget {
+  metric: FirstDayTargetMetric;
+  operator: '>=' | '<=';
+  /** In the metric's own unit: % for the closed share, hours for the time to close, a count for the others. */
+  target: number;
+}
+
+/** The first criterion of each metric the report reads, with a numeric target. Pure. */
+export function firstDayTargets(criteria: readonly SuccessCriterion[]): FirstDayTarget[] {
+  const out: FirstDayTarget[] = [];
+  for (const metric of FIRSTDAY_TARGET_METRICS) {
+    const criterion = criteria.find((item) => item.metric === metric && typeof item.target === 'number' && Number.isFinite(item.target));
+    if (criterion !== undefined && criterion.target !== null) out.push({ metric, operator: criterion.operator, target: criterion.target });
+  }
+  return out;
+}
 
 /**
  * 3.9.9 — the PoC Builder's "First day of the PoC" report (the owner's order of 2026-12-07: "precisamos ter um workflow muito
@@ -334,7 +359,19 @@ function fdHeading(doc, text, next) {
   doc.y += 25;
 }
 // A figure card: the label, the value, an optional bar of a part of a whole (share 0-100, from two numbers read) and a context line.
-function fdCard(doc, x, y, w, h, label, value, sub, colour, share) {
+// 3.9.14: the plan's target for a figure (CFG.targets, fixed when the workflow was saved), and its line beside the figure read.
+function fdTarget(cfg, metric) {
+  var list = cfg.targets || [];
+  for (var i = 0; i < list.length; i++) if (list[i].metric === metric) return list[i];
+  return null;
+}
+function fdTargetLine(w, cfg, t, value, unit) {
+  if (!t || value === null || value === undefined) return null;
+  var met = t.operator === "<=" ? value <= t.target : value >= t.target;
+  var shown = unit === "%" ? fdDec(t.target, t.target % 1 === 0 ? 0 : 1, cfg) + "%" : unit === "h" ? fill(w.targetHours, { n: fdDec(t.target, t.target % 1 === 0 ? 0 : 1, cfg) }) : fmt(t.target, cfg);
+  return fill(met ? w.targetMet : w.targetNotYet, { op: t.operator, target: shown });
+}
+function fdCard(doc, x, y, w, h, label, value, sub, colour, share, tick, targetLine) {
   doc.rect(x, y, w, h, "#ffffff", PDF_C.line, 6);
   doc.rect(x, y + 8, 3, h - 16, colour, null, 1.5);
   var labelLines = pdfWrap([{ t: label, f: "R" }], 8, w - 22);
@@ -344,8 +381,14 @@ function fdCard(doc, x, y, w, h, label, value, sub, colour, share) {
   while (size > 11 && pdfWidth(codes, "B", size) > w - 24) size -= 1;
   doc.text(x + 12, y + 40, codes, "B", size, PDF_C.ink);
   var subY = y + 48;
-  if (share !== undefined && share !== null) { fdMeter(doc, x + 12, y + 45, w - 24, 3, share, colour); subY = y + 52; }
+  if (share !== undefined && share !== null) {
+    fdMeter(doc, x + 12, y + 45, w - 24, 3, share, colour);
+    // 3.9.14: the agreed target as a tick on the bar.
+    if (tick !== undefined && tick !== null) { var tx = x + 12 + (w - 24) * Math.max(0, Math.min(100, tick)) / 100; doc.line(tx, y + 42.5, tx, y + 50.5, PDF_C.ink, 1); }
+    subY = y + 52;
+  }
   if (sub) pdfDraw(doc, x + 12, subY, pdfMax(pdfWrap([{ t: sub, f: "R" }], 7, w - 22), 2), 7, 8.5, PDF_C.soft);
+  if (targetLine) doc.text(x + 12, y + h - 8, pdfCodes(clip(targetLine, 60)), "B", 6.5, PDF_C.ink);
 }
 // 3.9.13: the PoC's day, from the plan's dates fixed when the workflow was saved: a strip under the band with the day and a bar to the end.
 function fdPocStrip(doc, d, cfg) {
@@ -437,17 +480,24 @@ function firstDayPdf(d, cfg) {
   var cards = [];
   if (d.inventory) cards.push({ l: w.kpiEntities, v: fmt(d.inventory.total, cfg), s: w.kpiEntitiesSub, c: PDF_C.accent });
   if (d.traffic) cards.push({ l: w.kpiRequests, v: fmt(d.traffic.requests, cfg), s: fill(w.kpiRequestsSub, { pct: fdPct(d.traffic.requests - d.traffic.failures, d.traffic.requests, cfg) }), c: PDF_C.blue, share: d.traffic.requests > 0 ? ((d.traffic.requests - d.traffic.failures) / d.traffic.requests) * 100 : null });
-  if (d.problems) cards.push({ l: w.kpiProblems, v: fmt(d.problems.total, cfg), s: d.problems.total > 0 ? fill(w.kpiProblemsClosed, { closed: fmt(d.problems.closed, cfg), open: fmt(d.problems.active, cfg) }) : w.kpiProblemsNone, c: PDF_C.orange, share: d.problems.total > 0 ? (d.problems.closed / d.problems.total) * 100 : null });
+  if (d.problems) {
+    var closedShare = d.problems.total > 0 ? (d.problems.closed / d.problems.total) * 100 : null, closedT = fdTarget(cfg, "problems.closed"), openT = fdTarget(cfg, "problems.open");
+    cards.push({ l: w.kpiProblems, v: fmt(d.problems.total, cfg), s: d.problems.total > 0 ? fill(w.kpiProblemsClosed, { closed: fmt(d.problems.closed, cfg), open: fmt(d.problems.active, cfg) }) : w.kpiProblemsNone, c: PDF_C.orange, share: closedShare,
+      tick: closedT && closedShare !== null ? closedT.target : null,
+      target: closedT && closedShare !== null ? fdTargetLine(w, cfg, closedT, closedShare, "%") : openT ? fdTargetLine(w, cfg, openT, d.problems.active, "n") : null });
+  }
   if (d.technologies) cards.push({ l: w.kpiTech, v: fmt(d.technologies.count, cfg), s: w.kpiTechSub, c: PDF_C.green });
   if (cards.length) {
-    var cw = (W - gap * (cards.length - 1)) / cards.length, kh = 72;
-    cards.forEach(function (c, i) { fdCard(doc, X + i * (cw + gap), doc.y, cw, kh, c.l, c.v, c.s, c.c, c.share); });
+    var anyTarget = cards.some(function (c) { return !!c.target; });
+    var cw = (W - gap * (cards.length - 1)) / cards.length, kh = anyTarget ? 82 : 72;
+    cards.forEach(function (c, i) { fdCard(doc, X + i * (cw + gap), doc.y, cw, kh, c.l, c.v, c.s, c.c, c.share, c.tick, c.target); });
     doc.y += kh + 14;
   }
   // What Dynatrace already sees.
   if (d.inventory) {
     var inv = d.inventory;
-    var tiles = [[w.invHosts, inv.hosts], [w.invServices, inv.services], [w.invProcesses, inv.processes], [w.invClusters, inv.clusters], [w.invWorkloads, inv.workloads],
+    var svcT = fdTarget(cfg, "services.traced"), svcLine = svcT ? fdTargetLine(w, cfg, svcT, inv.services, "n") : null;
+    var tiles = [[w.invHosts, inv.hosts], [svcLine ? w.invServices + " · " + svcLine : w.invServices, inv.services], [w.invProcesses, inv.processes], [w.invClusters, inv.clusters], [w.invWorkloads, inv.workloads],
       [w.invWebApps, inv.webApps], [w.invMobile, inv.mobileApps], [w.invSynthetic, inv.synthetic], [w.invRelations, d.relations || null]].filter(function (t) { return t[1] !== null && t[1] > 0; });
     if (tiles.length) {
       var per = Math.min(4, tiles.length), tw = (W - gap * (per - 1)) / per, th = 40, rows = Math.ceil(tiles.length / per);
@@ -518,17 +568,23 @@ function firstDayPdf(d, cfg) {
     } else {
       var stats = [[w.aiDetected, fmt(p.total, cfg)], [w.aiRooted, fmt(p.rooted, cfg)], [w.aiClosed, fmt(p.closed, cfg)]];
       if (d.events) stats.unshift([w.aiEvents, fmt(d.events, cfg)]);
-      if (p.active > 0) stats.push([w.aiOpen, fmt(p.active, cfg)]);
+      // 3.9.14: a target sits on a line of its own under its stat (beside the value it ran into the figure).
+      var openT = fdTarget(cfg, "problems.open"), mttrT = fdTarget(cfg, "problems.mttr");
+      if (p.active > 0 || openT) stats.push([w.aiOpen, fmt(p.active, cfg), openT ? fdTargetLine(w, cfg, openT, p.active, "n") : null]);
       if (p.withUsers > 0) stats.push([w.aiUsers, fmt(p.withUsers, cfg)]);
-      if (p.mttrNs !== null) stats.push([w.aiMttr, fdDuration(p.mttrNs, cfg)]);
-      var cats = p.categories.slice(0, 5), catRow = 13, donutR = 27, aiH = 16 + Math.max(stats.length * 17, 14 + cats.length * catRow, donutR * 2 + 4) + 8;
+      if (p.mttrNs !== null) stats.push([w.aiMttr, fdDuration(p.mttrNs, cfg), mttrT ? fdTargetLine(w, cfg, mttrT, p.mttrNs / 3.6e12, "h") : null]);
+      var statsH = stats.reduce(function (sum, s) { return sum + 17 + (s[2] ? 9 : 0); }, 0);
+      var cats = p.categories.slice(0, 5), catRow = 13, donutR = 27, aiH = 16 + Math.max(statsH, 14 + cats.length * catRow, donutR * 2 + 4) + 8;
       var aiLead = pdfMax(pdfWrap([{ t: w.aiLead, f: "R" }], 9.5, W), 3);
       fdHeading(doc, w.secAi, aiLead.length * 13.5 + aiH + 16);
       doc.y += pdfDraw(doc, X, doc.y, aiLead, 9.5, 13.5, PDF_C.ink) + 8;
       doc.rect(X, doc.y, W, aiH, "#ffffff", PDF_C.line, 6);
-      stats.forEach(function (s, i) {
-        doc.text(X + 14, doc.y + 22 + i * 17, pdfCodes(s[0]), "R", 8.5, PDF_C.soft);
-        doc.textAt(X + W * 0.44, doc.y + 22 + i * 17, pdfCodes(s[1]), "B", 10, PDF_C.ink, "right");
+      var sy = doc.y + 22;
+      stats.forEach(function (s) {
+        doc.text(X + 14, sy, pdfCodes(s[0]), "R", 8.5, PDF_C.soft);
+        doc.textAt(X + W * 0.44, sy, pdfCodes(s[1]), "B", 10, PDF_C.ink, "right");
+        if (s[2]) { doc.text(X + 14, sy + 9, pdfCodes(clip(s[2], 60)), "B", 6.5, PDF_C.ink); sy += 9; }
+        sy += 17;
       });
       // 3.9.13: the categories as a donut of the whole (every problem is in one category) with a table legend: name, count, share.
       var bx = X + W * 0.47, bwid = W * 0.53 - 14, catSum = cats.reduce(function (s, c) { return s + c.n; }, 0);
@@ -594,7 +650,10 @@ function firstDayPdf(d, cfg) {
   if (d.rum) more.push({ l: w.boxRum, v: fill(w.boxRumValue, { n: fmt(d.rum.actions, cfg) }), s: fill(w.boxRumSub, { pct: fdPct(d.rum.satisfied, d.rum.actions, cfg), apps: fmt(d.rum.apps, cfg) }), c: PDF_C.blue });
   if (d.logs) more.push({ l: w.boxLogs, v: fill(w.boxLogsValue, { gib: fdDec(d.logs.bytes / 1073741824, 1, cfg) }), s: w.boxLogsSub, c: PDF_C.green });
   if (d.cloud) more.push({ l: w.boxCloud, v: fill(w.boxCloudValue, { n: fmt(d.cloud.hosts, cfg) }), s: d.cloud.providers.map(function (c) { return c.name + " " + fmt(c.hosts, cfg); }).join(" · "), c: PDF_C.accent });
-  if (d.security) more.push({ l: w.boxSec, v: fill(w.boxSecValue, { n: fmt(d.security.total, cfg) }), s: fill(w.boxSecSub, { critical: fmt(d.security.critical, cfg), high: fmt(d.security.high, cfg) }), c: PDF_C.orange });
+  if (d.security) {
+    var secT = fdTarget(cfg, "security.critical"), secLine = secT ? fdTargetLine(w, cfg, secT, d.security.critical, "n") : null;
+    more.push({ l: w.boxSec, v: fill(w.boxSecValue, { n: fmt(d.security.total, cfg) }), s: fill(w.boxSecSub, { critical: fmt(d.security.critical, cfg), high: fmt(d.security.high, cfg) }) + (secLine ? " · " + secLine : ""), c: PDF_C.orange });
+  }
   if (more.length) {
     var mper = more.length === 1 ? 1 : more.length === 3 ? 3 : 2, mw = (W - gap * (mper - 1)) / mper, mh = 72, mrows = Math.ceil(more.length / mper);
     fdHeading(doc, w.secMore, mh + 10);
@@ -655,6 +714,9 @@ export interface FirstDayWords {
   legendCategory: string;
   legendCount: string;
   legendShare: string;
+  targetMet: string;
+  targetNotYet: string;
+  targetHours: string;
   kpiTech: string;
   kpiTechSub: string;
   secSees: string;
@@ -780,6 +842,9 @@ export const FIRSTDAY_EXTRA_WORDS = [
   'legendCategory',
   'legendCount',
   'legendShare',
+  'targetMet',
+  'targetNotYet',
+  'targetHours',
   'stateOpen',
   'stateClosed',
   'colEntity',
@@ -806,6 +871,8 @@ export interface FirstDayChoice {
   start?: string | null;
   /** 3.9.13: the PoC's planned end (`YYYY-MM-DD`), for the day strip "PoC · day n of N"; left out, the strip says only the day. */
   end?: string | null;
+  /** 3.9.14: the plan's targets the report can compare with what it reads (`firstDayTargets`). */
+  targets?: readonly FirstDayTarget[];
 }
 
 const WORKFLOW_ONLY = ['title', 'description', 'reportTask', 'sendTask', 'pdfName', 'customer'] as const;
@@ -818,7 +885,7 @@ export function firstDayReportWords(words: FirstDayWords): Omit<FirstDayWords, (
 }
 
 /** The report task's script: the reads, the PDF kept as one document, the e-mail's subject and Markdown. Pure. */
-export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice, 'shared' | 'thousands' | 'setup' | 'start' | 'end'>): string {
+export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice, 'shared' | 'thousands' | 'setup' | 'start' | 'end' | 'targets'>): string {
   const cfg = {
     words: firstDayReportWords(words),
     customer: words.customer,
@@ -829,6 +896,7 @@ export function firstDayScript(words: FirstDayWords, choice: Pick<FirstDayChoice
     setup: choice.setup.map((line) => line.slice(0, 240)).slice(0, 12),
     start: /^\d{4}-\d{2}-\d{2}$/.test(choice.start ?? '') ? choice.start : null,
     end: /^\d{4}-\d{2}-\d{2}$/.test(choice.end ?? '') ? choice.end : null,
+    targets: (choice.targets ?? []).slice(0, FIRSTDAY_TARGET_METRICS.length).map((item) => ({ metric: item.metric, operator: item.operator === '<=' ? '<=' : '>=', target: Number(item.target) })),
     pdfName: safeDocumentName(words.pdfName),
     pdfType: IMPACT_PDF_TYPE,
     maxBytes: 240 * 1024,

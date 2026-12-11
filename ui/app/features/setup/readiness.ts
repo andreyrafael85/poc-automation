@@ -114,7 +114,7 @@ export const STEP_WHY: Record<ReadinessKey, StringKey> = {
 };
 
 /** Routes the SE and the partner may open while the PoC is being prepared (where the steps are done). */
-export const SETUP_OPEN_ROUTES: readonly string[] = ['/settings', '/data', '/builder'];
+export const SETUP_OPEN_ROUTES: readonly string[] = ['/settings', '/data', '/builder', '/help'];
 
 /** The translated label of a step. */
 export function useStepLabel(): (key: ReadinessKey) => string {

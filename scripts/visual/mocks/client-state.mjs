@@ -73,6 +73,14 @@ const SEEDED_SHARED = {
       { id: 'c5', metric: 'manual', operator: '>=', target: null, text: 'Root cause found without a war room', origin: 'Kick-off', manualStatus: 'met', pillar: 'agility' },
     ],
     dashboard: null,
+    // 3.9.14: the PoC Builder's dashboards the seeded PoC created, so the Tech Wrapup Auto plan shows its top three
+    // (overview, sre, experience — the seeded tenant has real users; kubernetes stays as the alternate).
+    specialtyDashboards: {
+      overview: { id: 'dash-seed-overview', name: 'Environment health and SLOs', createdAt: '2026-11-03T10:00:00.000Z', createdBy: null, shared: true },
+      sre: { id: 'dash-seed-sre', name: 'Operation and reliability', createdAt: '2026-11-04T10:00:00.000Z', createdBy: null, shared: true },
+      experience: { id: 'dash-seed-experience', name: 'Digital experience and business', createdAt: '2026-11-05T10:00:00.000Z', createdBy: null, shared: true },
+      kubernetes: { id: 'dash-seed-k8s', name: 'Kubernetes and containers', createdAt: '2026-11-06T10:00:00.000Z', createdBy: null, shared: true },
+    },
     // 3.8.1: the service user that runs the detectors is a preparation step; the seeded PoC has one (a made-up id), so it
     // keeps six of its eight steps and opens in full.
     detectorActor: '00000000-1111-4222-8333-444455556666', detectorActorName: 'poc-automation-detectors',

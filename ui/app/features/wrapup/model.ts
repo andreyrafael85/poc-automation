@@ -32,6 +32,7 @@ import {
 } from '../../models/cost';
 import { isDynatraceTechnology, num, parseTechnology, str, type GrailRecord } from '../../utils/records';
 import { formatBytes, formatNanos } from '../../utils/time';
+import { mttrPairFrom, mttrSection } from './mttrPair';
 import type { WrapupModel, WrapupSection, WrapupKpi, KpiStatus } from './deck';
 import { PRODUCT_LOGOS } from './productLogos';
 import { problemCategoryLabel } from '../problems/categoryLabel';
@@ -327,6 +328,11 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
 
     technical.push({
       id: 'problems',
+      headline: closurePct !== null && totalProblems !== null
+        ? overallMttrNs !== null
+          ? t('tw.act.problems', { pct: `${closurePct}%`, total: formatNumber(totalProblems), mttr: formatNanos(overallMttrNs) })
+          : t('tw.act.problemsNoMttr', { pct: `${closurePct}%`, total: formatNumber(totalProblems) })
+        : undefined,
       title: t('tw.problems.title'),
       subtitle: t('tw.problems.subtitle'),
       logo: PRODUCT_LOGOS.davis,
@@ -337,6 +343,10 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
       assist: assist.length > 0 ? assist : undefined,
     });
   }
+
+  // 3.9.14 (the TIP skill absorbed, item A3): the time to close with a root cause named × without, from the two reads above.
+  const mttrSlide = mttrSection(mttrPairFrom(mttx, mttxRca), { t, formatNumber, formatDuration: formatNanos });
+  if (mttrSlide !== null) technical.push({ ...mttrSlide, id: 'mttr' });
 
   // 1b. Root-cause analysis — the single deepest incident, taken to its cause.
   const rca = summariseRca(results['rca.top']?.records ?? [], [], [], 15);
@@ -361,6 +371,7 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
     rcaAssist.push(t('tw.rca.a3'));
     technical.push({
       id: 'rca',
+      headline: inc.rootCauseName === null ? undefined : t('tw.act.rca', { id: inc.displayId, root: inc.rootCauseName, affected: formatNumber(inc.affectedCount) }),
       title: t('tw.rca.title'),
       subtitle: t('tw.rca.subtitle'),
       logo: PRODUCT_LOGOS.davis,
@@ -428,6 +439,11 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
     infraAssist.push(t('tw.infra.assist.baseline'));
     technical.push({
       id: 'infrastructure',
+      headline: hosts === null
+        ? undefined
+        : capSummary?.memoryUtilisationPct != null
+          ? t('tw.act.infrastructure', { hosts: formatNumber(hosts), pct: `${Math.round(capSummary.memoryUtilisationPct)}%` })
+          : t('tw.act.infrastructureHosts', { hosts: formatNumber(hosts) }),
       title: t('tw.infra.title'),
       subtitle: t('tw.infra.subtitle'),
       logo: PRODUCT_LOGOS.infra,
@@ -542,6 +558,9 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
       .map((row) => ({ label: row.workload, value: row.total }));
     technical.push({
       id: 'kubernetes',
+      headline: totalRestarts > 0
+        ? t('tw.act.kubernetes', { clusters: nfmt(clusters), workloads: nfmt(workloads), restarts: formatNumber(totalRestarts) })
+        : t('tw.act.kubernetesQuiet', { clusters: nfmt(clusters), workloads: nfmt(workloads) }),
       title: t('tw.k8s.title'),
       subtitle: t('tw.k8s.subtitle'),
       logo: PRODUCT_LOGOS.platform,
@@ -613,6 +632,9 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
     svcAssist.push(t('tw.svc.assist.slo'));
     technical.push({
       id: 'services',
+      headline: servicesCount !== null && failureRate !== null && requests !== null
+        ? t('tw.act.services', { services: formatNumber(servicesCount), rate: `${decimal(failureRate, 2)}%`, requests: formatNumber(requests) })
+        : undefined,
       title: t('tw.svc.title'),
       subtitle: t('tw.svc.subtitle'),
       logo: PRODUCT_LOGOS.purepath,
@@ -704,6 +726,11 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
       logAssist.push(t('tw.logs.assist.route'));
       technical.push({
         id: 'logs',
+        headline: ingested > 0
+          ? errorLogs > 0
+            ? t('tw.act.logs', { ingested: formatBytes(ingested), errors: formatNumber(errorLogs) })
+            : t('tw.act.logsNoErrors', { ingested: formatBytes(ingested) })
+          : undefined,
         title: t('tw.logs.title'),
         subtitle: t('tw.logs.subtitle'),
         logo: PRODUCT_LOGOS.loganalytics,
@@ -786,6 +813,7 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
     };
     technical.push({
       id: 'security',
+      headline: t('tw.act.security', { open: formatNumber(vuln.total), critical: formatNumber(vuln.bySeverity.CRITICAL) }),
       title: t('tw.sec.title'),
       subtitle: t('tw.sec.subtitle'),
       logo: PRODUCT_LOGOS.appsec,
@@ -850,6 +878,7 @@ export function buildWrapupModel(results: WrapupResults, ctx: WrapupContext): Wr
         : undefined;
     technical.push({
       id: 'experience',
+      headline: rum.overallErrorRatePct === null ? undefined : t('tw.act.experience', { actions: formatNumber(rum.totalActions), rate: `${rum.overallErrorRatePct}%` }),
       title: t('tw.dx.title'),
       subtitle: t('tw.dx.subtitle'),
       logo: PRODUCT_LOGOS.dex,
@@ -1080,6 +1109,8 @@ export const DECK_SECTION_IDS = [
   // 3.9.5 (proposal v10, D6): the executive summary opens the deck, after the agenda (`pocSections.ts`).
   'summary',
   'problems',
+  // 3.9.14 (the TIP skill, item A3): the time to close with × without a root cause, right after the problems.
+  'mttr',
   'rca',
   'infrastructure',
   'cloud',
@@ -1110,7 +1141,7 @@ export const DECK_SECTION_IDS = [
  * 3.9.5: the sections drawn from what the PoC planned, built and read — no panel of the app is photographed for them, so
  * they have no capture of their own (`tests/captureRegistry.test.tsx`).
  */
-export const TEXT_SECTION_IDS: readonly (typeof DECK_SECTION_IDS)[number][] = ['summary', 'road', 'built', 'slos', 'pulse', 'plan'];
+export const TEXT_SECTION_IDS: readonly (typeof DECK_SECTION_IDS)[number][] = ['summary', 'mttr', 'road', 'built', 'slos', 'pulse', 'plan'];
 
 /**
  * The sections that are commercial as a whole: they appear only in the SE profile, and no capture of

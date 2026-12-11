@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.9.13-1496ff)
+![Version](https://img.shields.io/badge/version-3.9.14-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.19-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,18 +27,23 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview, in the menu's Follow-up group (fictitious company ACME Corp, synthetic data).</em></p>
 
-> **What's new in 3.9.13** — the two PDFs the workflows write were redesigned after a dashboard model: a strip with
-> the PoC's day under the band, figure cards with a bar of the part of a whole, thinner hour bars with the peak marked,
-> the problems by category as a donut with a table legend, the busiest services with a bar and a success chip, the
-> day's problem groups at a glance and the SRE Agent's hypotheses right under each group — nothing new is counted or
-> estimated. Also: the PoC Builder's Register recovers what the Builder created when the app is reinstalled and its
-> register starts empty (SLOs, guardians, detectors, pipeline, documents found on the environment); the First-day and
-> impact PDFs are readable by every user whatever the workflow's privacy (the e-mail's link opens for everyone); after
-> the first day the report is "The first days of the PoC"; the response-time detector watches the mean response time
-> (a percentile never let Dynatrace Intelligence finish training) and "Update" rewrites the detectors already created;
-> an address typed without `https://` is read as https; the SE Report prints in A4 landscape with no card or heading
-> split; the Tech Wrapup Auto opens the root-cause service on the incident's window. The ready-to-install app is in
-> [`release/`](release) — `poc-automation-app-3.9.13.zip`, Hub → Manage → Upload app ([how](#install-from-hub-no-terminal)).
+> **What's new in 3.9.14** — the three Tech Wrapup decks (App, Auto and Manual) now tell the story answer first:
+> "In short" with the criteria met, the incident explained, the time to close with × without a root cause named and the
+> three messages, then the scoreboard of the plan's criteria; every slide carries an action title built from the facts
+> it read; a slide compares the time to close with and without a named root cause; a deck QA lists what to check before
+> presenting; and, on a click, Dynatrace Intelligence writes up to three findings over the deck's figures — each kept only
+> when it cites a figure the app read, with that figure's own numbers. The Tech Wrapup Auto brings the PoC Builder's best
+> three dashboards (environment health and SLOs, operation and reliability, digital experience when there are real users),
+> each only when the data the plan reads shows it has data and it still exists; the deck keeps up to 14 screens. The
+> PoC Automation Lens 0.3.3 reads a collapsed platform navigation as the content's edge, marks a screen that shows
+> "No data available" or the platform's "not found" page, and says in its log which plan ran and how old it is. Also: a
+> Help page with six guides, the First-day report with the plan's targets, the SE Report's PDF with no heading stranded
+> at a page's foot, and "Recover the register" finding documents whose name carries a kit's name anywhere. The
+> ready-to-install app is in [`release/`](release) — `poc-automation-app-3.9.14.zip`, Hub → Manage → Upload app
+> ([how](#install-from-hub-no-terminal)).
+>
+> **In 3.9.13** the two PDFs the workflows write were redesigned (cards with progress bars, a donut, rankings), the
+> register is recovered from the environment after a reinstall, and the response-time detector watches the mean.
 >
 > **In 3.9.12** AI Observability started reading the traces (agents, tools and models), the header shows the customer as
 > a card with its logo and the PoC's day, and Settings says when a change is saved.
@@ -242,7 +247,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 The quickest way, for SEs and partners alike — only a browser and permission to install apps on the environment:
 
-1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.13.zip` (its SHA-256 is beside it).
+1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.14.zip` (its SHA-256 is beside it).
 2. In Dynatrace open **Hub → Manage** (`https://<your-environment-id>.apps.dynatrace.com/ui/apps/dynatrace.hub/manage`)
    and click **Upload app**.
 3. Choose the .zip and confirm with **Install**; accept the app's permissions.
@@ -325,7 +330,7 @@ The manifest (`app.config.json`) declares **29 scopes**, each with a comment. De
 | `settings:objects:write` | Create and remove the anomaly detectors and the OpenPipeline pipeline, and write the PoC's route in the logs routing |
 | `settings:objects:read` | Read the logs routing, so that only the PoC's route is added or removed, the service users already running detectors, and the alerting profiles and problem notifications (the Automation page) |
 | `iam:service-users:use` | Write the anomaly detectors with the service user set in Settings as their actor |
-| `davis-copilot:conversations:execute` | The embedded Pulse Assessment's AI reading of its own results |
+| `davis-copilot:conversations:execute` | The embedded Pulse Assessment's AI reading of its own results; since 3.9.14, the Tech Wrapup decks' findings, asked on a click |
 | `app-engine:apps:run` | The embedded Pulse Assessment reads which Dynatrace apps are in use |
 
 The app declares no `automation:*` scope: workflows are handed to the Workflows app and saved there with the
@@ -335,11 +340,11 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.9.13 |
+| Gate | Command | Result for 3.9.14 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,511 passed**, 178 test files |
+| Unit and component tests | `npm test` | **2,548 passed**, 180 test files |
 | Query catalog | `npm run docs:catalog` | 133 queries |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |

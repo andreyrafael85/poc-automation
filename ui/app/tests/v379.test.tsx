@@ -130,9 +130,9 @@ describe('What’s new', () => {
   it('keeps 3.9.3 first and ten, the 3.7.9 entry kept in its fragment', () => {
     // 3.9.1 (on 3.8.8): 3.8.0–3.8.8 and 3.9.1 fill the ten; 3.7.9 left the list, its text stays.
     // 3.9.6 opens the list (tests/v396.test.tsx), then 3.9.5 and 3.9.3.
-    expect(WHATS_NEW[8]?.key).toBe('help.whatsNew.i133');
+    expect(WHATS_NEW[9]?.key).toBe('help.whatsNew.i133'); // 3.9.14 opens it now
     expect(entryFor('help.whatsNew.i133').en).toMatch(/^3\.9\.5 — /);
-    expect(WHATS_NEW[9]?.key).toBe('help.whatsNew.i132');
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i132')).toBe(false);
     expect(entryFor('help.whatsNew.i131').en).toMatch(/^3\.9\.2 — /);
     expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i121')).toBe(false);
     expect(WHATS_NEW).toHaveLength(10);

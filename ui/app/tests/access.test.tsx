@@ -364,7 +364,9 @@ describe('what each audience is shown', () => {
 
   it('shows a viewer without access the executive pages and nothing else', () => {
     const visible = storyRoutes({ ...open, restricted: true });
-    expect(new Set(visible)).toEqual(RESTRICTED_ROUTES);
+    // 3.9.14: the Help page (not a story route) is open to that viewer too.
+    expect(new Set(visible)).toEqual(new Set([...RESTRICTED_ROUTES].filter((route) => route !== '/help')));
+    expect(RESTRICTED_ROUTES.has('/help')).toBe(true);
     expect(isRouteBlocked('/settings', { commercialVisible: false, restricted: true })).toBe(true);
     expect(isRouteBlocked('/report', { commercialVisible: true, restricted: true })).toBe(true);
   });

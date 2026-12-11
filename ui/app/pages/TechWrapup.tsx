@@ -26,6 +26,10 @@ import { buildTemplateDeck, loadBrandTemplate } from '../features/wrapup/pptxTem
 import { buildDeckSpec, type DeckCapture } from '../features/wrapup/spec';
 import { useTemplateArt } from '../features/wrapup/templateArt';
 import { useWrapupViewModel } from '../features/wrapup/useWrapupViewModel';
+import { DeckQaNote } from '../features/wrapup/DeckQaNote';
+import { factsOfModel, findingsSection } from '../features/wrapup/intelligence/findings';
+import { IntelligencePanel } from '../features/wrapup/intelligence/IntelligencePanel';
+import { useIntelligenceFindings } from '../features/wrapup/intelligence/useIntelligenceFindings';
 import type { StringKey } from '../i18n/strings';
 import { useTranslation } from '../i18n/useTranslation';
 import { DECK_VALUE_SECTIONS } from '../i18n/v333deck';
@@ -79,6 +83,9 @@ const NOTE_QUESTION_IDS = [
   'end',
   'summary',
   'problems',
+  // 3.9.14: the time to close with × without a root cause, and the findings by Dynatrace Intelligence.
+  'mttr',
+  'findings',
   'rca',
   'infrastructure',
   'cloud',
@@ -179,7 +186,18 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
   const customer = viewModel.customerName.trim();
   const coverTitle = customer !== '' ? `TIP - ${customer} - Tech Wrapup` : t('twt.coverTitle');
   const valueLines = Object.fromEntries(DECK_VALUE_SECTIONS.map((id) => [id, [t(`deck.value.${id}.a`), t(`deck.value.${id}.b`)]]));
-  const spec = buildDeckSpec(viewModel, {
+  // 3.9.14 (the TIP skill absorbed, item A6): the findings Dynatrace Intelligence wrote over the deck's figures, the ones the
+  // SE ticked, as the last section of the business part. Asked only on the click in the panel below.
+  const facts = useMemo(() => factsOfModel(viewModel), [viewModel]);
+  const intelligence = useIntelligenceFindings({ facts, locale, profile });
+  const findings = findingsSection(intelligence.kept, {
+    title: t('tw.intel.title'),
+    subtitle: t('tw.intel.subtitle'),
+    line: (finding) => t('tw.intel.line', { text: finding.text, label: finding.label, value: finding.value }),
+    mark: t('tw.intel.mark'),
+  });
+  const deckModel = findings === null ? viewModel : { ...viewModel, business: [...viewModel.business, findings], agenda: [...viewModel.agenda, findings.title] };
+  const spec = buildDeckSpec(deckModel, {
     profile,
     captures: deckCaptures,
     executive,
@@ -337,6 +355,15 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
           </Panel>
         </div>
       )}
+
+      <div data-wrap-hide>
+        <Panel pad="roomy" as="section" aria-label={t('deck.intel.title')}>
+          <Stack gap="group">
+            <IntelligencePanel controls={intelligence} profile={profile} testId="deck-intel" />
+            <DeckQaNote spec={spec} testId="deck-qa" />
+          </Stack>
+        </Panel>
+      </div>
 
       <Cluster data-wrap-hide gap="group">
         <Button variant="accent" color="primary" onClick={() => void downloadPptx()} disabled={download.phase === 'busy' || running}>

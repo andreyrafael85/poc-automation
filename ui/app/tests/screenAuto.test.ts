@@ -421,7 +421,7 @@ describe('the lens speaks the app’s three languages (0.2.3)', () => {
     for (const status of statuses) used.add(`status.${status}`);
     const engine = read('engine.js');
     const logWords = Object.fromEntries([...(/const LOG_WORDS = \{([\s\S]*?)\n\};/.exec(engine)?.[1] ?? '').matchAll(/'(log\.\w+)': '([^']*)'/g)].map((match) => [match[1] ?? '', match[2] ?? '']));
-    expect(Object.keys(logWords)).toHaveLength(12); // 0.2.6: log.discreet; 0.2.7: log.placement, log.placementNone, log.gaveUp; 0.2.8: log.loading
+    expect(Object.keys(logWords)).toHaveLength(17); // 0.2.6: log.discreet; 0.2.7: log.placement, log.placementNone, log.gaveUp; 0.2.8: log.loading; 0.3.3: log.window, log.noData, log.notFound, log.plan, log.planOld
     for (const [key, english] of Object.entries(logWords)) {
       used.add(key);
       expect(i18n.STRINGS[key]?.en, key).toBe(english);
@@ -557,7 +557,7 @@ describe('What’s new (3.9.7)', () => {
   it('opens on 3.9.7, dated the deploy day, in three languages, and keeps ten', async () => {
     const { WHATS_NEW } = await import('../components/HelpPanels');
     const { textFor } = await import('../i18n/strings');
-    expect(WHATS_NEW[6]).toEqual({ key: 'help.whatsNew.i135', published: '2026-12-05' }); // 3.9.13 opens it now
+    expect(WHATS_NEW[7]).toEqual({ key: 'help.whatsNew.i135', published: '2026-12-05' }); // 3.9.14 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i135', locale)).toMatch(/^3\.9\.7 — /);
   });

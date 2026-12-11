@@ -90,7 +90,7 @@ describe('the kit that fits its window', () => {
 describe('the lens 0.3.1', () => {
   it('carries the tab’s new name, and a stop ends the run even when the engine does not come back', () => {
     const lens = (file: string) => readFileSync(join(__dirname, '..', '..', '..', 'scripts', 'deck-screen-auto', 'lens', file), 'utf8');
-    expect((JSON.parse(lens('manifest.json')) as { version: string; permissions: string[] }).version).toBe('0.3.1');
+    expect((JSON.parse(lens('manifest.json')) as { version: string; permissions: string[] }).version).toBe('0.3.3');
     expect((JSON.parse(lens('manifest.json')) as { permissions: string[] }).permissions.sort()).toEqual(['debugger', 'storage']);
     expect(lens('i18n.js')).not.toContain('Deck Screen Auto');
     expect(lens('lens.html')).toContain('Tech Wrapup Auto');
@@ -105,7 +105,7 @@ describe('the lens 0.3.1', () => {
 
 describe('What’s new', () => {
   it('opens on 3.9.9, in three languages, and keeps ten', () => {
-    expect(WHATS_NEW[4]?.key).toBe('help.whatsNew.i137'); // 3.9.13 opens it now
+    expect(WHATS_NEW[5]?.key).toBe('help.whatsNew.i137'); // 3.9.14 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i137', locale)).toMatch(/^3\.9\.9 — /);
   });

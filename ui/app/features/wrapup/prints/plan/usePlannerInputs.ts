@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { documentsClient } from '@dynatrace-sdk/client-document';
 
 import { useQueryScope, useStudio } from '../../../../config/StudioContext';
 import { useCatalogQuery, type QueryOutcome } from '../../../../hooks/useCatalogQuery';
@@ -79,21 +81,32 @@ export interface PlannerInputs {
 
 /** What the PoC Builder's register holds, as the planner needs it (3.9.5). */
 export interface BuiltScreens {
-  /** The dashboards the PoC created, the environment overview first, then by creation. */
-  dashboards: { id: string; name: string; createdAt: string }[];
+  /**
+   * The dashboards the PoC created, the environment overview first, then by creation. 3.9.14: each with the kit it came
+   * from (`specialty`: the register's key — overview, sre, experience… — or 'poc' for the older "Value of the PoC"), so the
+   * planner ranks them (`rankBuiltDashboards`).
+   */
+  dashboards: { id: string; name: string; createdAt: string; specialty: string }[];
   /** How many SLOs the PoC created. */
   slos: number;
   /** Whether the PoC Builder created anything at all (its workflows are handed to Workflows and never registered). */
   any: boolean;
 }
 
-/** The register's screens, from the PoC plan (pure). */
-export function builtScreensOf(plan: PocPlan): BuiltScreens {
+/**
+ * The register's screens, from the PoC plan (pure). 3.9.14: `missing` holds the ids of dashboards the Document service no
+ * longer has (`useMissingDashboards`): the register and the tenant can disagree — the owner's lab held a register entry
+ * for a dashboard that had been removed, and the Lens photographed "Dashboard not found" — so such a dashboard never
+ * enters the plan.
+ */
+export function builtScreensOf(plan: PocPlan, missing: ReadonlySet<string> = new Set()): BuiltScreens {
   const specialty = Object.entries(plan.specialtyDashboards ?? {})
     .filter((entry): entry is [string, PocDashboardRef] => entry[1] !== undefined)
     .sort(([a, refA], [b, refB]) => (a === 'overview' ? -1 : b === 'overview' ? 1 : refA.createdAt.localeCompare(refB.createdAt)))
-    .map(([, ref]) => ref);
-  const dashboards = [...specialty, ...(plan.dashboard === null ? [] : [plan.dashboard])].map((ref) => ({ id: ref.id, name: ref.name, createdAt: ref.createdAt }));
+    .map(([key, ref]) => ({ id: ref.id, name: ref.name, createdAt: ref.createdAt, specialty: key }));
+  const dashboards = [...specialty, ...(plan.dashboard === null ? [] : [{ id: plan.dashboard.id, name: plan.dashboard.name, createdAt: plan.dashboard.createdAt, specialty: 'poc' }])].filter(
+    (dashboard) => !missing.has(dashboard.id),
+  );
   const slos = plan.slos?.length ?? 0;
   const any =
     dashboards.length > 0 ||
@@ -302,10 +315,57 @@ export function midSentence(label: string, locale: string): string {
  * root-caused problem of the 15 days ("Trocar entidade" on the problem slot): the root cause, its
  * callers and W follow it.
  */
+/** The ids the register holds for dashboards (the kits' and the older one). */
+export function registeredDashboardIds(plan: PocPlan): string[] {
+  return [...Object.values(plan.specialtyDashboards ?? {}).filter((ref): ref is PocDashboardRef => ref !== undefined).map((ref) => ref.id), ...(plan.dashboard === null ? [] : [plan.dashboard.id])];
+}
+
+const notFound = (error: unknown): boolean => {
+  const e = error as { response?: { status?: number }; name?: string } | null;
+  return e?.response?.status === 404 || e?.name === 'NotFound';
+};
+
+/**
+ * 3.9.14: which of the register's dashboards the Document service no longer holds — one metadata read per id, once per
+ * id (`document:documents:read`, declared since 3.6.7; no Grail). Only a 404 marks a dashboard missing: a refused or
+ * failed read keeps it in the plan, where the capture's own guards (the Lens's "No data available", the tab's checks)
+ * still apply.
+ */
+export function useMissingDashboards(plan: PocPlan): ReadonlySet<string> {
+  const ids = registeredDashboardIds(plan);
+  const key = ids.join('|');
+  const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
+  const checked = useRef(new Map<string, boolean>());
+  useEffect(() => {
+    let alive = true;
+    const pending = ids.filter((id) => !checked.current.has(id));
+    if (pending.length === 0) return undefined;
+    void (async () => {
+      for (const id of pending) {
+        let gone = false;
+        try {
+          await documentsClient.getDocumentMetadata({ id });
+        } catch (error) {
+          gone = notFound(error);
+        }
+        checked.current.set(id, gone);
+      }
+      if (!alive) return;
+      setMissing(new Set([...checked.current.entries()].filter(([, gone]) => gone).map(([id]) => id)));
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids are compared by their key
+  }, [key]);
+  return missing;
+}
+
 export function usePlannerInputs(preferredIncident: string | null = null): PlannerInputs {
   const scope = useQueryScope();
   const { pocPlan } = useStudio();
-  const built = useMemo(() => builtScreensOf(pocPlan), [pocPlan]);
+  const missing = useMissingDashboards(pocPlan);
+  const built = useMemo(() => builtScreensOf(pocPlan, missing), [pocPlan, missing]);
   const { locale, tWindow } = useTranslation();
   const rca = useCatalogQuery('rca.top', scope);
   const ranking = useCatalogQuery('svc.ranking', scope);

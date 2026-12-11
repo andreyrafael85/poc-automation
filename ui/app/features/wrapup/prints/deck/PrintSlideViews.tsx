@@ -593,6 +593,7 @@ export const PrintDeckSlideView = ({ slide, kit }: { slide: PrintDeckSlide; kit:
   return (
     <div
       data-print-deck-slide={slide.kind}
+      data-shot-kind={slide.kind === 'print' ? slide.shotKind : undefined}
       data-analysis-variant={slide.kind === 'analysis' ? slide.variant : undefined}
       data-methodology-part={slide.kind === 'methodology' ? slide.part : undefined}
       style={{ position: 'absolute', inset: 0 }}

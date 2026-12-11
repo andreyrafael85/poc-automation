@@ -1,0 +1,425 @@
+import { type Entry } from './locales';
+
+/**
+ * 3.9.14 — the Help page (`/help`, the (?) menu's "Get started" and the guides under "Documentation"), at the owner's order of
+ * 2026-12-11: complete, step by step, intuitive, modelled on the help page of another app installed on the lab (read as the
+ * base only). Every sentence is a key here, in en, pt-BR and es; nothing is counted or estimated — the "Get started" ticks
+ * come from what is saved on the environment (the readiness steps). Merged in `strings.ts`.
+ */
+export const helpStrings = {
+  'help.page.title': { en: 'Help', 'pt-BR': 'Ajuda', es: 'Ayuda' },
+  'help.page.lead': {
+    en: 'How PoC Automation 3.0 turns the telemetry of a proof of concept into a traceable story of value — and how to use it, step by step.',
+    'pt-BR': 'Como o PoC Automation 3.0 transforma a telemetria de uma prova de conceito numa história de valor rastreável — e como usá-lo, passo a passo.',
+    es: 'Cómo PoC Automation 3.0 convierte la telemetría de una prueba de concepto en una historia de valor rastreable — y cómo usarlo, paso a paso.',
+  },
+  'help.toc.overview': { en: 'Overview', 'pt-BR': 'Visão geral', es: 'Visión general' },
+  'help.toc.guides': { en: 'Guides', 'pt-BR': 'Guias', es: 'Guías' },
+  'help.toc.aria': { en: 'Help contents', 'pt-BR': 'Conteúdo da ajuda', es: 'Contenido de la ayuda' },
+  'help.back': { en: 'Back to the overview', 'pt-BR': 'Voltar à visão geral', es: 'Volver a la visión general' },
+
+  // ---- the overview's sections
+  'help.sec.start': { en: 'Get started', 'pt-BR': 'Primeiros passos', es: 'Primeros pasos' },
+  'help.sec.concepts': { en: 'Concepts', 'pt-BR': 'Conceitos', es: 'Conceptos' },
+  'help.sec.path': { en: 'The path of the PoC', 'pt-BR': 'O caminho da PoC', es: 'El camino de la PoC' },
+  'help.sec.daily': { en: 'Day to day', 'pt-BR': 'No dia a dia', es: 'En el día a día' },
+  'help.sec.writes': { en: 'What the app writes', 'pt-BR': 'O que o app grava', es: 'Qué escribe la app' },
+  'help.sec.shortcuts': { en: 'Keyboard shortcuts', 'pt-BR': 'Atalhos de teclado', es: 'Atajos de teclado' },
+  'help.sec.trouble': { en: 'Troubleshooting', 'pt-BR': 'Solução de problemas', es: 'Solución de problemas' },
+  'help.sec.privacy': { en: 'Privacy', 'pt-BR': 'Privacidade', es: 'Privacidad' },
+
+  // ---- Get started
+  'help.start.lead': {
+    en: 'The {n} steps of the preparation, as Settings lists them. The ones already done are checked from what is saved on this environment; each one opens where it is done.',
+    'pt-BR': 'Os {n} passos da preparação, como Configurações os lista. Os já feitos aparecem marcados a partir do que está salvo neste ambiente; cada um abre onde é feito.',
+    es: 'Los {n} pasos de la preparación, como los lista Configuración. Los ya hechos aparecen marcados a partir de lo guardado en este entorno; cada uno abre donde se hace.',
+  },
+  'help.start.progress': { en: '{done} of {total} done', 'pt-BR': '{done} de {total} feitos', es: '{done} de {total} hechos' },
+  'help.start.next': { en: 'What comes next', 'pt-BR': 'O que vem a seguir', es: 'Qué viene después' },
+  'help.start.done': { en: 'done', 'pt-BR': 'feito', es: 'hecho' },
+  'help.start.todo': { en: 'to do', 'pt-BR': 'a fazer', es: 'pendiente' },
+  'help.start.s.overview': {
+    en: 'Open the Overview and follow the story in the left menu, from Preparation to Next steps — each page starts with the question it answers.',
+    'pt-BR': 'Abra a Visão geral e siga a história no menu à esquerda, de Preparação a Próximos passos — cada página começa pela pergunta que responde.',
+    es: 'Abra la Visión general y siga la historia en el menú de la izquierda, de Preparación a Próximos pasos — cada página empieza por la pregunta que responde.',
+  },
+  'help.start.s.overview.why': {
+    en: 'Every figure on the pages is read from the environment over the window chosen in the header.',
+    'pt-BR': 'Todo número das páginas é lido do ambiente sobre a janela escolhida no cabeçalho.',
+    es: 'Cada cifra de las páginas se lee del entorno sobre la ventana elegida en la cabecera.',
+  },
+  'help.start.s.report': {
+    en: 'Open the SE Report and print it (Ctrl+P, A4 landscape): the deliverable for the customer, with every number traceable to its query.',
+    'pt-BR': 'Abra o Relatório SE e imprima-o (Ctrl+P, A4 paisagem): o entregável para o cliente, com todo número rastreável à sua consulta.',
+    es: 'Abra el Informe del SE e imprímalo (Ctrl+P, A4 apaisado): el entregable para el cliente, con cada cifra rastreable a su consulta.',
+  },
+  'help.start.s.report.why': {
+    en: 'It also holds the First day and the Tech Wrapup tabs — the closing deck in three ways: App, Auto and Manual.',
+    'pt-BR': 'Ele também traz as guias Primeiro dia e Tech Wrapup — o deck de encerramento de três maneiras: App, Auto e Manual.',
+    es: 'También contiene las pestañas Primer día y Tech Wrapup — el deck de cierre de tres maneras: App, Auto y Manual.',
+  },
+
+  // ---- Concepts
+  'help.c.poc.t': { en: 'PoC', 'pt-BR': 'PoC', es: 'PoC' },
+  'help.c.poc.d': {
+    en: 'One proof of concept on one Dynatrace environment: its customer, dates and success criteria (Settings), what the PoC Builder created (the register) and each person’s readings. Everything the app keeps lives in this environment’s App State; the telemetry is never changed.',
+    'pt-BR': 'Uma prova de conceito num ambiente Dynatrace: o cliente, as datas e os critérios de sucesso (Configurações), o que o PoC Builder criou (o registro) e as leituras de cada pessoa. Tudo o que o app guarda vive no App State deste ambiente; a telemetria nunca é alterada.',
+    es: 'Una prueba de concepto en un entorno Dynatrace: su cliente, fechas y criterios de éxito (Configuración), lo que creó el PoC Builder (el registro) y las lecturas de cada persona. Todo lo que la app guarda vive en el App State de este entorno; la telemetría nunca se modifica.',
+  },
+  'help.c.window.t': { en: 'Window', 'pt-BR': 'Janela', es: 'Ventana' },
+  'help.c.window.d': {
+    en: 'The period every page reads, chosen in the header (last 24 hours by default). It is fixed until you press Refresh, so a number does not move while it is being discussed. The problem figures of the 7-day queries say so beside the figure.',
+    'pt-BR': 'O período que toda página lê, escolhido no cabeçalho (últimas 24 horas por padrão). Fica fixo até você usar Atualizar, para um número não mudar enquanto é discutido. Os números de problemas lidos em 7 dias dizem isso ao lado do valor.',
+    es: 'El período que lee cada página, elegido en la cabecera (últimas 24 horas por defecto). Queda fijo hasta que pulse Actualizar, para que una cifra no cambie mientras se discute. Las cifras de problemas leídas en 7 días lo dicen junto al valor.',
+  },
+  'help.c.evidence.t': { en: 'Evidence', 'pt-BR': 'Evidência', es: 'Evidencia' },
+  'help.c.evidence.d': {
+    en: 'Every figure carries its class — Observed (read verbatim), Derived (arithmetic over observed figures, with the formula) or Projection (an estimate, labelled as such) — plus the query behind it and the time it was read. Open the badge beside the figure to see them; “Queries behind this section” shows the exact DQL. A figure that could not be read shows a dash and the reason, never a zero.',
+    'pt-BR': 'Todo número traz a sua classe — Observado (lido literalmente), Derivado (aritmética sobre números observados, com a fórmula) ou Projeção (uma estimativa, rotulada como tal) —, a consulta por trás dele e a hora da leitura. Abra o selo ao lado do número para vê-los; “Consultas por trás desta seção” mostra a DQL exata. Um número que não pôde ser lido mostra um traço e o motivo, nunca um zero.',
+    es: 'Cada cifra lleva su clase — Observada (leída literalmente), Derivada (aritmética sobre cifras observadas, con la fórmula) o Proyección (una estimación, etiquetada como tal) —, la consulta que la respalda y la hora de la lectura. Abra la insignia junto a la cifra para verlas; “Consultas detrás de esta sección” muestra el DQL exacto. Una cifra que no pudo leerse muestra un guion y el motivo, nunca un cero.',
+  },
+  'help.c.criteria.t': { en: 'Success criteria', 'pt-BR': 'Critérios de sucesso', es: 'Criterios de éxito' },
+  'help.c.criteria.d': {
+    en: 'What was agreed with the customer, in Settings → PoC plan: a measured criterion names a figure the app already reads and a target (for example problems closed ≥ 95 %); a manual one is assessed by people. The PoC timeline, the SE Report and the First-day report compare each one with the number read, never with an estimate.',
+    'pt-BR': 'O que foi combinado com o cliente, em Configurações → Plano da PoC: um critério medido nomeia um número que o app já lê e uma meta (por exemplo problemas encerrados ≥ 95 %); um manual é avaliado por pessoas. A linha do tempo, o Relatório SE e o relatório do Primeiro dia comparam cada um com o número lido, nunca com uma estimativa.',
+    es: 'Lo acordado con el cliente, en Configuración → Plan de la PoC: un criterio medido nombra una cifra que la app ya lee y una meta (por ejemplo problemas cerrados ≥ 95 %); uno manual lo evalúan personas. La línea de tiempo, el Informe del SE y el informe del Primer día comparan cada uno con la cifra leída, nunca con una estimación.',
+  },
+  'help.c.kits.t': { en: 'Kits', 'pt-BR': 'Kits', es: 'Kits' },
+  'help.c.kits.d': {
+    en: 'What the PoC Builder can create on the environment, one page per Dynatrace feature: dashboards, a notebook and a launchpad, SLOs, synthetic monitors, anomaly detectors, Site Reliability Guardians, an OpenPipeline pipeline, and workflows handed to the Workflows app. Nothing is created without your click and its confirmation.',
+    'pt-BR': 'O que o PoC Builder pode criar no ambiente, uma página por recurso da Dynatrace: dashboards, um notebook e um launchpad, SLOs, monitores sintéticos, detectores de anomalia, Site Reliability Guardians, um pipeline do OpenPipeline e workflows entregues ao app Workflows. Nada é criado sem o seu clique e a confirmação.',
+    es: 'Lo que el PoC Builder puede crear en el entorno, una página por función de Dynatrace: dashboards, un notebook y un launchpad, SLO, monitores sintéticos, detectores de anomalías, Site Reliability Guardians, un pipeline de OpenPipeline y workflows entregados a la app Workflows. Nada se crea sin su clic y su confirmación.',
+  },
+  'help.c.register.t': { en: 'Register', 'pt-BR': 'Registro', es: 'Registro' },
+  'help.c.register.d': {
+    en: 'The list of everything this PoC created on the environment, with a link to each item. The clean-up at the end removes only what the register holds; “Recover the register” finds what the Builder created when the app was reinstalled and the register started empty.',
+    'pt-BR': 'A lista de tudo o que esta PoC criou no ambiente, com um link para cada item. A limpeza no fim remove só o que o registro guarda; “Recuperar o registro” encontra o que o Builder criou quando o app foi reinstalado e o registro começou vazio.',
+    es: 'La lista de todo lo que esta PoC creó en el entorno, con un enlace a cada elemento. La limpieza al final elimina solo lo que el registro guarda; “Recuperar el registro” encuentra lo que el Builder creó cuando la app se reinstaló y el registro empezó vacío.',
+  },
+  'help.c.access.t': { en: 'Who sees what', 'pt-BR': 'Quem vê o quê', es: 'Quién ve qué' },
+  'help.c.access.d': {
+    en: 'A Dynatrace SE (an @dynatrace.com account) works with everything. A partner enters with the PoC’s password set by the SE, or with the master password, and works with everything but prices. Anyone else sees the read-only customer view: the Overview, the Executive summary and the PoC timeline. Prices and cost appear only for the SE, inside Licensing.',
+    'pt-BR': 'Um SE da Dynatrace (conta @dynatrace.com) trabalha com tudo. Um parceiro entra com a senha da PoC definida pelo SE, ou com a senha mestra, e trabalha com tudo menos preços. Qualquer outra pessoa vê a visão do cliente, só leitura: a Visão geral, o Resumo executivo e a Linha do tempo. Preços e custo só aparecem para o SE, dentro de Licenciamento.',
+    es: 'Un SE de Dynatrace (una cuenta @dynatrace.com) trabaja con todo. Un partner entra con la contraseña de la PoC definida por el SE, o con la contraseña maestra, y trabaja con todo menos los precios. Cualquier otra persona ve la vista del cliente, solo lectura: la Visión general, el Resumen ejecutivo y la Línea de tiempo. Los precios y el costo solo aparecen para el SE, dentro de Licenciamiento.',
+  },
+  'help.c.executive.t': { en: 'Executive mode', 'pt-BR': 'Modo executivo', es: 'Modo ejecutivo' },
+  'help.c.executive.d': {
+    en: 'The switch in the header: hides the technical pages, the DQL and the commercial data for a business audience. Nothing is deleted; switch it off to return to the full story.',
+    'pt-BR': 'O interruptor no cabeçalho: oculta as páginas técnicas, a DQL e os dados comerciais para um público de negócio. Nada é apagado; desative para voltar à história completa.',
+    es: 'El interruptor en la cabecera: oculta las páginas técnicas, el DQL y los datos comerciales para un público de negocio. Nada se borra; desactívelo para volver a la historia completa.',
+  },
+  'help.c.lens.t': { en: 'PoC Automation Lens', 'pt-BR': 'PoC Automation Lens', es: 'PoC Automation Lens' },
+  'help.c.lens.d': {
+    en: 'A small Chrome or Edge extension the Tech Wrapup Auto tab hands you. It opens the planned Dynatrace screens in your own browser, where you are already signed in, photographs them and brings them back to the tab, which checks each one and builds the deck. It reads and photographs; it never changes anything.',
+    'pt-BR': 'Uma pequena extensão para Chrome ou Edge que a guia Tech Wrapup Auto entrega. Ela abre as telas planejadas da Dynatrace no seu próprio navegador, onde você já está logado, fotografa cada uma e as traz de volta à guia, que confere cada tela e monta o deck. Ela lê e fotografa; nunca altera nada.',
+    es: 'Una pequeña extensión para Chrome o Edge que entrega la pestaña Tech Wrapup Auto. Abre las pantallas planificadas de Dynatrace en su propio navegador, donde ya inició sesión, las fotografía y las devuelve a la pestaña, que revisa cada una y arma el deck. Lee y fotografía; nunca cambia nada.',
+  },
+
+  // ---- The path of the PoC
+  'help.path.lead': {
+    en: 'The left menu tells the PoC as a story in {n} stages — the preparation, the follow-up, the six stages of the Autonomous Value Cycle, the tracks, the result and the next steps. Each page says which question it answers; the Overview’s story map shows them all at once.',
+    'pt-BR': 'O menu à esquerda conta a PoC como uma história em {n} etapas — a preparação, o acompanhamento, as seis etapas do Ciclo de Valor Autônomo, as trilhas, o resultado e os próximos passos. Cada página diz qual pergunta responde; o mapa da história na Visão geral mostra todas de uma vez.',
+    es: 'El menú de la izquierda cuenta la PoC como una historia en {n} etapas — la preparación, el seguimiento, las seis etapas del Ciclo de Valor Autónomo, las pistas, el resultado y los próximos pasos. Cada página dice qué pregunta responde; el mapa de la historia en la Visión general las muestra todas a la vez.',
+  },
+
+  // ---- Day to day
+  'help.d.window': {
+    en: 'The window: choose it in the header (clock icon). Refresh moves it to the present and shows the time of the read; the ⓘ beside it names the exact window.',
+    'pt-BR': 'A janela: escolha-a no cabeçalho (ícone de relógio). Atualizar move-a ao presente e mostra a hora da leitura; o ⓘ ao lado nomeia a janela exata.',
+    es: 'La ventana: elíjala en la cabecera (icono de reloj). Actualizar la mueve al presente y muestra la hora de la lectura; el ⓘ de al lado nombra la ventana exacta.',
+  },
+  'help.d.language': {
+    en: 'The language: the globe in the header — English, Português or Español. Everything the app writes on the environment (dashboards, notebooks, workflows, PDFs) comes out in the language of the screen at that moment.',
+    'pt-BR': 'O idioma: o globo no cabeçalho — English, Português ou Español. Tudo o que o app grava no ambiente (dashboards, notebooks, workflows, PDFs) sai no idioma da tela naquele momento.',
+    es: 'El idioma: el globo en la cabecera — English, Português o Español. Todo lo que la app escribe en el entorno (dashboards, notebooks, workflows, PDF) sale en el idioma de la pantalla en ese momento.',
+  },
+  'help.d.evidence': {
+    en: 'A figure’s evidence: the badge beside it opens its class, its query and its window; “Queries behind this section” at the foot of a section shows the DQL to copy.',
+    'pt-BR': 'A evidência de um número: o selo ao lado dele abre a classe, a consulta e a janela; “Consultas por trás desta seção”, no pé de uma seção, mostra a DQL para copiar.',
+    es: 'La evidencia de una cifra: la insignia de al lado abre su clase, su consulta y su ventana; “Consultas detrás de esta sección”, al pie de una sección, muestra el DQL para copiar.',
+  },
+  'help.d.present': {
+    en: 'Presentation: “Presentation mode” in the Help menu walks the page panel by panel with a bar at the foot (arrows, the panel’s name, n of N); the others fade. Esc leaves it.',
+    'pt-BR': 'Apresentação: “Modo apresentação”, no menu Ajuda, percorre a página painel a painel com uma barra no rodapé (setas, o nome do painel, n de N); os outros esmaecem. Esc sai.',
+    es: 'Presentación: “Modo presentación”, en el menú Ayuda, recorre la página panel a panel con una barra al pie (flechas, el nombre del panel, n de N); los demás se atenúan. Esc sale.',
+  },
+  'help.d.customer': {
+    en: 'The customer card in the header shows the logo, the name and the PoC’s day (“PoC · day n of N”), from Settings.',
+    'pt-BR': 'O cartão do cliente no cabeçalho mostra a logo, o nome e o dia da PoC (“PoC · dia n de N”), vindos de Configurações.',
+    es: 'La tarjeta del cliente en la cabecera muestra el logo, el nombre y el día de la PoC (“PoC · día n de N”), tomados de Configuración.',
+  },
+  'help.d.whatsNew': {
+    en: 'What’s new, in the Help menu, lists the last ten releases with the day each reached this environment.',
+    'pt-BR': 'Novidades, no menu Ajuda, lista as últimas dez releases com o dia em que cada uma chegou a este ambiente.',
+    es: 'Novedades, en el menú Ayuda, lista las últimas diez versiones con el día en que cada una llegó a este entorno.',
+  },
+
+  // ---- What the app writes
+  'help.w.state': {
+    en: 'The App State of this environment: the PoC’s configuration (customer, dates, criteria, logo, partner access), the register of what the Builder created and each person’s kept readings. Readable by every user of the app; “Move this PoC” in Settings exports and imports it.',
+    'pt-BR': 'O App State deste ambiente: a configuração da PoC (cliente, datas, critérios, logo, acesso de parceiros), o registro do que o Builder criou e as leituras guardadas de cada pessoa. Legível por todo usuário do app; “Mover esta PoC”, em Configurações, exporta e importa tudo isso.',
+    es: 'El App State de este entorno: la configuración de la PoC (cliente, fechas, criterios, logo, acceso de partners), el registro de lo que creó el Builder y las lecturas guardadas de cada persona. Legible por todo usuario de la app; “Mover esta PoC”, en Configuración, lo exporta e importa.',
+  },
+  'help.w.kits': {
+    en: 'On the environment, only what a kit creates after your click and its confirmation — and the clean-up removes only what the register holds.',
+    'pt-BR': 'No ambiente, só o que um kit cria depois do seu clique e da confirmação — e a limpeza remove só o que o registro guarda.',
+    es: 'En el entorno, solo lo que un kit crea tras su clic y su confirmación — y la limpieza elimina solo lo que guarda el registro.',
+  },
+  'help.w.workflows': {
+    en: 'Workflows are never written by the app: each kit builds the workflow and opens it in the Workflows app, ready to save, or downloads it as .json to import. Its PDFs, dashboards and e-mails are written by the workflow when it runs.',
+    'pt-BR': 'Workflows nunca são gravados pelo app: cada kit monta o workflow e o abre no app Workflows, pronto para salvar, ou baixa-o como .json para importar. Os PDFs, dashboards e e-mails dele são escritos pelo workflow quando roda.',
+    es: 'Los workflows nunca los escribe la app: cada kit arma el workflow y lo abre en la app Workflows, listo para guardar, o lo descarga como .json para importar. Sus PDF, dashboards y correos los escribe el workflow cuando se ejecuta.',
+  },
+  'help.w.never': {
+    en: 'Never the telemetry: the app reads your environment through DQL with read scopes and changes nothing in it.',
+    'pt-BR': 'Nunca a telemetria: o app lê o seu ambiente por DQL com escopos de leitura e não altera nada nele.',
+    es: 'Nunca la telemetría: la app lee su entorno con DQL con permisos de lectura y no cambia nada en él.',
+  },
+
+  // ---- Keyboard shortcuts (presentation mode)
+  'help.k.lead': {
+    en: 'In presentation mode only (“Presentation mode” in the Help menu). Everywhere, Tab reaches every control and the first Tab offers “Skip to content”.',
+    'pt-BR': 'Só no modo apresentação (“Modo apresentação” no menu Ajuda). Em toda parte, Tab alcança cada controle e o primeiro Tab oferece “Pular para o conteúdo”.',
+    es: 'Solo en el modo presentación (“Modo presentación” en el menú Ayuda). En todas partes, Tab alcanza cada control y el primer Tab ofrece “Saltar al contenido”.',
+  },
+  'help.k.next': { en: 'Next panel (past the last one, the next page of the story)', 'pt-BR': 'Próximo painel (depois do último, a próxima página da história)', es: 'Siguiente panel (tras el último, la siguiente página de la historia)' },
+  'help.k.prev': { en: 'Previous panel', 'pt-BR': 'Painel anterior', es: 'Panel anterior' },
+  'help.k.exit': { en: 'Leave the presentation', 'pt-BR': 'Sair da apresentação', es: 'Salir de la presentación' },
+
+  // ---- Troubleshooting
+  'help.t.unreadable.t': { en: 'A figure reads “not readable here” or shows a dash', 'pt-BR': 'Um número diz “não legível aqui” ou mostra um traço', es: 'Una cifra dice “no legible aquí” o muestra un guion' },
+  'help.t.unreadable.d': {
+    en: 'The query did not answer for the signed-in identity — a permission the environment did not grant (security events and user sessions degrade by design), a failed read or a bucket this identity cannot read. The badge names the reason; the Value cycle page lists the sources not readable.',
+    'pt-BR': 'A consulta não respondeu para a identidade logada — uma permissão que o ambiente não concedeu (eventos de segurança e sessões de usuário degradam por desenho), uma leitura que falhou ou um bucket que esta identidade não lê. O selo diz o motivo; a página Ciclo de valor lista as fontes não legíveis.',
+    es: 'La consulta no respondió para la identidad conectada — un permiso que el entorno no concedió (los eventos de seguridad y las sesiones de usuario degradan por diseño), una lectura fallida o un bucket que esta identidad no lee. La insignia dice el motivo; la página Ciclo de valor lista las fuentes no legibles.',
+  },
+  'help.t.wizard.t': { en: 'The app opens on a preparation guide instead of the pages', 'pt-BR': 'O app abre num guia de preparação em vez das páginas', es: 'La app abre en una guía de preparación en vez de las páginas' },
+  'help.t.wizard.d': {
+    en: 'Fewer than the required share of the preparation steps (about five of every seven; six of the SE’s eight) are saved on this environment. Settings, Bring your data, the PoC Builder and this Help stay open; once the share is saved the app opens in full with its menu.',
+    'pt-BR': 'Menos que a parte exigida dos passos da preparação (cerca de cinco a cada sete; seis dos oito do SE) está salva neste ambiente. Configurações, Traga seus dados, o PoC Builder e esta Ajuda ficam abertos; com essa parte salva o app abre inteiro, com o menu.',
+    es: 'Hay guardados menos pasos de preparación que la parte exigida (unos cinco de cada siete; seis de los ocho del SE). Configuración, Traiga sus datos, el PoC Builder y esta Ayuda siguen abiertos; con esa parte guardada la app abre completa, con su menú.',
+  },
+  'help.t.partner.t': { en: 'A partner reads “the tenant did not answer” at the gate', 'pt-BR': 'Um parceiro lê “o tenant não respondeu” na entrada', es: 'Un partner lee “el tenant no respondió” en la entrada' },
+  'help.t.partner.d': {
+    en: 'The partner’s own account lacks the permission to read the app’s state on this environment (state:app-states:read). Ask the environment’s administrator for it; the SE sets the PoC’s password in Settings → Partner & access.',
+    'pt-BR': 'A conta do parceiro não tem a permissão de ler o estado do app neste ambiente (state:app-states:read). Peça-a ao administrador do ambiente; o SE define a senha da PoC em Configurações → Parceiro e acesso.',
+    es: 'La cuenta del partner no tiene el permiso de leer el estado de la app en este entorno (state:app-states:read). Pídalo al administrador del entorno; el SE define la contraseña de la PoC en Configuración → Partner y acceso.',
+  },
+  'help.t.hub.t': { en: 'After an update through Hub the PoC is gone', 'pt-BR': 'Depois de uma atualização pelo Hub a PoC sumiu', es: 'Tras una actualización por Hub la PoC desapareció' },
+  'help.t.hub.d': {
+    en: 'A Hub upload over an installed app uninstalls and installs it anew, which erases its App State; what the PoC created on the environment stays. Before a Hub upload, export the PoC (Settings → Move this PoC) and import it after; “Recover the register” on the PoC Builder brings the register back from the environment. An update from the terminal (npx dt-app deploy) keeps the state.',
+    'pt-BR': 'Um upload pelo Hub sobre um app instalado desinstala e instala de novo, o que apaga o App State; o que a PoC criou no ambiente permanece. Antes de um upload pelo Hub, exporte a PoC (Configurações → Mover esta PoC) e importe depois; “Recuperar o registro”, no PoC Builder, traz o registro de volta do ambiente. Uma atualização pelo terminal (npx dt-app deploy) mantém o estado.',
+    es: 'Una carga por Hub sobre una app instalada la desinstala e instala de nuevo, lo que borra su App State; lo que la PoC creó en el entorno permanece. Antes de una carga por Hub, exporte la PoC (Configuración → Mover esta PoC) e impórtela después; “Recuperar el registro”, en el PoC Builder, recupera el registro desde el entorno. Una actualización desde la terminal (npx dt-app deploy) conserva el estado.',
+  },
+  'help.t.pdf.t': { en: 'A report’s PDF link answers 403 “Document not accessible”', 'pt-BR': 'O link do PDF de um relatório responde 403 “Document not accessible”', es: 'El enlace del PDF de un informe responde 403 “Document not accessible”' },
+  'help.t.pdf.d': {
+    en: 'The workflow was saved by an older version, whose PDF was private to its actor. Open the kit again on the PoC Builder and save the workflow anew: its PDFs are now readable by every user of the environment.',
+    'pt-BR': 'O workflow foi salvo por uma versão antiga, cujo PDF era privado do ator. Abra o kit de novo no PoC Builder e salve o workflow outra vez: os PDFs passam a ser legíveis por todo usuário do ambiente.',
+    es: 'El workflow lo guardó una versión antigua, cuyo PDF era privado de su actor. Abra el kit otra vez en el PoC Builder y guarde el workflow de nuevo: sus PDF pasan a ser legibles por todo usuario del entorno.',
+  },
+  'help.t.detector.t': { en: 'An anomaly detector logs “Query does not return 1-minutes interval”', 'pt-BR': 'Um detector de anomalia registra “Query does not return 1-minutes interval”', es: 'Un detector de anomalías registra “Query does not return 1-minutes interval”' },
+  'help.t.detector.d': {
+    en: 'A detector created by an older version read a percentile, which never let the model finish training. On the Anomaly detection page press “Update N detector(s)”: the query is rewritten on the mean response time, keeping the detector, its actor and its events.',
+    'pt-BR': 'Um detector criado por uma versão antiga lia um percentil, que nunca deixava o modelo terminar de treinar. Na página Detecção de anomalias use “Atualizar N detector(es)”: a consulta é reescrita sobre o tempo de resposta médio, mantendo o detector, o ator e os eventos.',
+    es: 'Un detector creado por una versión antigua leía un percentil, que nunca dejaba al modelo terminar de entrenarse. En la página Detección de anomalías pulse “Actualizar N detector(es)”: la consulta se reescribe sobre el tiempo de respuesta medio, manteniendo el detector, su actor y sus eventos.',
+  },
+  'help.t.lens.t': { en: 'The Lens is busy, outdated, or the screens come back waiting for a look', 'pt-BR': 'A Lente está ocupada, desatualizada, ou as telas voltam aguardando conferência', es: 'La Lente está ocupada, desactualizada, o las pantallas vuelven esperando revisión' },
+  'help.t.lens.d': {
+    en: 'Busy: a capture is still running (or ended seconds ago) — wait, or press “Stop the capture”. Outdated: download the lens again from the tab and load it in chrome://extensions. A screen waits for a look when a label was not found, its page was still loading, a panel showed “No data available”, the page was the platform’s “not found” page (a plan from before naming what no longer exists — generate the plan again), or the picture was cut on the left by a lens older than 0.3.2 with the platform’s navigation collapsed: the row says why.',
+    'pt-BR': 'Ocupada: uma captura ainda roda (ou acabou segundos atrás) — espere, ou use “Parar a captura”. Desatualizada: baixe a Lente de novo pela guia e carregue-a em chrome://extensions. Uma tela aguarda conferência quando um rótulo não foi achado, a página ainda carregava, um painel mostrou “No data available”, a página era a de “não encontrado” da plataforma (um roteiro antigo nomeando o que não existe mais — gere o roteiro de novo), ou a foto foi cortada à esquerda por uma Lente anterior à 0.3.2 com o menu da plataforma recolhido: a linha diz o motivo.',
+    es: 'Ocupada: una captura sigue en curso (o terminó hace segundos) — espere, o pulse “Detener la captura”. Desactualizada: descargue la Lente de nuevo desde la pestaña y cárguela en chrome://extensions. Una pantalla espera revisión cuando no se halló una etiqueta, su página seguía cargando, un panel mostró “No data available”, la página era la de “no encontrado” de la plataforma (un guion anterior que nombra lo que ya no existe — vuelva a generar el guion), o la foto quedó cortada a la izquierda por una Lente anterior a la 0.3.2 con el menú de la plataforma plegado: la fila dice por qué.',
+  },
+  'help.t.url.t': { en: 'An address typed in Settings or in a synthetic kit is refused', 'pt-BR': 'Um endereço digitado em Configurações ou num kit sintético é recusado', es: 'Una dirección escrita en Configuración o en un kit sintético es rechazada' },
+  'help.t.url.d': {
+    en: 'Only https addresses are kept. An address without a scheme (www.example.com) is read as https; http://, javascript: and the like are refused, and the field says why.',
+    'pt-BR': 'Só endereços https são guardados. Um endereço sem esquema (www.exemplo.com) é lido como https; http://, javascript: e afins são recusados, e o campo diz por quê.',
+    es: 'Solo se guardan direcciones https. Una dirección sin esquema (www.ejemplo.com) se lee como https; http://, javascript: y similares se rechazan, y el campo dice por qué.',
+  },
+
+  // ---- Privacy
+  'help.p.state': {
+    en: 'The app stores the customer’s name, logo and addresses, the PoC’s dates and criteria, the partner roster, the register of what it created and each person’s kept readings — all in this environment’s App State, readable by every user of the app. No telemetry is copied.',
+    'pt-BR': 'O app guarda o nome, a logo e os endereços do cliente, as datas e os critérios da PoC, a lista de parceiros, o registro do que criou e as leituras guardadas de cada pessoa — tudo no App State deste ambiente, legível por todo usuário do app. Nenhuma telemetria é copiada.',
+    es: 'La app guarda el nombre, el logo y las direcciones del cliente, las fechas y los criterios de la PoC, la lista de partners, el registro de lo que creó y las lecturas guardadas de cada persona — todo en el App State de este entorno, legible por todo usuario de la app. No se copia telemetría.',
+  },
+  'help.p.passwords': {
+    en: 'The PoC’s partner password is stored only as a hash; the master password is never stored. No credential, token or secret is ever read or kept.',
+    'pt-BR': 'A senha de parceiro da PoC é guardada só como hash; a senha mestra nunca é guardada. Nenhuma credencial, token ou segredo é lido ou guardado.',
+    es: 'La contraseña de partner de la PoC se guarda solo como hash; la contraseña maestra nunca se guarda. Ninguna credencial, token o secreto se lee ni se guarda.',
+  },
+  'help.p.captures': {
+    en: 'The Tech Wrapup Auto captures stay in your browser: the Lens brings the pictures to the tab, the tab masks e-mails, IPs and ids word by word before approving, and nothing leaves except the deck you download. The customer profile of the decks hides host names and the environment.',
+    'pt-BR': 'As capturas do Tech Wrapup Auto ficam no seu navegador: a Lente traz as fotos à guia, a guia mascara e-mails, IPs e ids palavra a palavra antes de aprovar, e nada sai além do deck que você baixa. O perfil cliente dos decks oculta nomes de host e o ambiente.',
+    es: 'Las capturas de Tech Wrapup Auto quedan en su navegador: la Lente trae las fotos a la pestaña, la pestaña enmascara correos, IP e ids palabra por palabra antes de aprobar, y nada sale salvo el deck que descarga. El perfil cliente de los decks oculta nombres de host y el entorno.',
+  },
+  'help.p.money': {
+    en: 'Money appears only for a Dynatrace SE, inside Licensing, and only with the public rate card switched on; a partner sees sizing, never a price; a customer never sees either.',
+    'pt-BR': 'Dinheiro só aparece para um SE da Dynatrace, dentro de Licenciamento, e só com a tabela pública ligada; um parceiro vê dimensionamento, nunca preço; um cliente não vê nenhum dos dois.',
+    es: 'El dinero solo aparece para un SE de Dynatrace, dentro de Licenciamiento, y solo con la tarifa pública activada; un partner ve dimensionamiento, nunca un precio; un cliente no ve ninguno de los dos.',
+  },
+
+  // ---- the guides
+  'help.g.settings.t': { en: 'Settings, step by step', 'pt-BR': 'Configurações, passo a passo', es: 'Configuración, paso a paso' },
+  'help.g.settings.lead': {
+    en: 'Five steps and a page of tools, in the order the preparation asks for them. Each step saves with “Apply all changes” at its foot; the bar says when it was saved on the environment.',
+    'pt-BR': 'Cinco passos e uma página de ferramentas, na ordem em que a preparação os pede. Cada passo salva com “Aplicar todas as alterações” no pé; a barra diz quando foi salvo no ambiente.',
+    es: 'Cinco pasos y una página de herramientas, en el orden en que la preparación los pide. Cada paso se guarda con “Aplicar todos los cambios” al pie; la barra dice cuándo se guardó en el entorno.',
+  },
+  'help.col.step': { en: 'Step', 'pt-BR': 'Passo', es: 'Paso' },
+  'help.col.what': { en: 'What you fill in', 'pt-BR': 'O que você preenche', es: 'Qué completa' },
+  'help.col.why': { en: 'Why it matters', 'pt-BR': 'Por que importa', es: 'Por qué importa' },
+  'help.col.item': { en: 'Item', 'pt-BR': 'Item', es: 'Elemento' },
+  'help.col.creates': { en: 'What it creates', 'pt-BR': 'O que cria', es: 'Qué crea' },
+  'help.col.needs': { en: 'What has to be ready', 'pt-BR': 'O que precisa estar pronto', es: 'Qué debe estar listo' },
+  'help.col.contains': { en: 'What it contains', 'pt-BR': 'O que contém', es: 'Qué contiene' },
+  'help.col.for': { en: 'For whom', 'pt-BR': 'Para quem', es: 'Para quién' },
+  'help.col.does': { en: 'What it does', 'pt-BR': 'O que faz', es: 'Qué hace' },
+  'help.col.actor': { en: 'Who runs it and what it needs', 'pt-BR': 'Quem o roda e o que precisa', es: 'Quién lo ejecuta y qué necesita' },
+  'help.col.can': { en: 'What they can do', 'pt-BR': 'O que pode fazer', es: 'Qué puede hacer' },
+  'help.gs.customer.s': { en: '1 · Customer & engagement', 'pt-BR': '1 · Cliente e engajamento', es: '1 · Cliente y engagement' },
+  'help.gs.customer.w': { en: 'The customer’s name, its main web address (https), the brand tone, the logo (PNG, JPEG or WebP up to 256 kB), what the PoC is about and its scope.', 'pt-BR': 'O nome do cliente, o endereço web principal (https), o tom da marca, a logo (PNG, JPEG ou WebP até 256 kB), do que trata a PoC e o escopo.', es: 'El nombre del cliente, su dirección web principal (https), el tono de la marca, el logo (PNG, JPEG o WebP hasta 256 kB), de qué trata la PoC y su alcance.' },
+  'help.gs.customer.y': { en: 'The header, every report and deck, the dashboards’ banners and the synthetic kits read them from here.', 'pt-BR': 'O cabeçalho, todo relatório e deck, os banners dos dashboards e os kits sintéticos leem isso daqui.', es: 'La cabecera, cada informe y deck, los banners de los dashboards y los kits sintéticos lo leen de aquí.' },
+  'help.gs.plan.s': { en: '2 · PoC plan', 'pt-BR': '2 · Plano da PoC', es: '2 · Plan de la PoC' },
+  'help.gs.plan.w': { en: 'The start and end dates and the success criteria — a measured figure with a target, or a manual one assessed by people.', 'pt-BR': 'As datas de início e fim e os critérios de sucesso — um número medido com meta, ou um manual avaliado por pessoas.', es: 'Las fechas de inicio y fin y los criterios de éxito — una cifra medida con meta, o uno manual evaluado por personas.' },
+  'help.gs.plan.y': { en: 'The PoC’s day in the header, the road of the PoC, “Objectives × what was proven”, and the targets on the First-day report.', 'pt-BR': 'O dia da PoC no cabeçalho, a estrada da PoC, “Objetivos × o que foi provado” e as metas no relatório do Primeiro dia.', es: 'El día de la PoC en la cabecera, el camino de la PoC, “Objetivos × lo probado” y las metas del informe del Primer día.' },
+  'help.gs.automation.s': { en: '3 · Automation', 'pt-BR': '3 · Automação', es: '3 · Automatización' },
+  'help.gs.automation.w': { en: 'The account UUID (a link to its service users) and the service user that runs the anomaly detectors and the workflows, checked with the platform by “Check and use” — with the least policy to paste in Account Management.', 'pt-BR': 'O UUID da conta (um link para os usuários de serviço) e o usuário de serviço que roda os detectores de anomalia e os workflows, conferido com a plataforma por “Conferir e usar” — com a política mínima para colar no Account Management.', es: 'El UUID de la cuenta (un enlace a sus usuarios de servicio) y el usuario de servicio que ejecuta los detectores de anomalías y los workflows, comprobado con la plataforma con “Comprobar y usar” — con la política mínima para pegar en Account Management.' },
+  'help.gs.automation.y': { en: 'A person’s own account is refused as a detector’s actor; the workflows run with the actor’s permissions, not the app’s.', 'pt-BR': 'A conta de uma pessoa é recusada como ator de um detector; os workflows rodam com as permissões do ator, não as do app.', es: 'La cuenta de una persona se rechaza como actor de un detector; los workflows se ejecutan con los permisos del actor, no los de la app.' },
+  'help.gs.value.s': { en: '4 · Value & commercial (SE only)', 'pt-BR': '4 · Valor e comercial (só SE)', es: '4 · Valor y comercial (solo SE)' },
+  'help.gs.value.w': { en: 'The team’s hourly cost and the downtime rate, and the public rate card for Licensing.', 'pt-BR': 'O custo por hora da equipe e a taxa de indisponibilidade, e a tabela pública para Licenciamento.', es: 'El costo por hora del equipo y la tarifa de indisponibilidad, y la tarifa pública para Licenciamiento.' },
+  'help.gs.value.y': { en: 'Without them no money is shown anywhere; with them, only in Licensing and in the value figures, always with the arithmetic visible.', 'pt-BR': 'Sem eles nenhum dinheiro aparece; com eles, só em Licenciamento e nos números de valor, sempre com a conta à vista.', es: 'Sin ellos no aparece dinero en ninguna parte; con ellos, solo en Licenciamiento y en las cifras de valor, siempre con la cuenta visible.' },
+  'help.gs.partner.s': { en: '5 · Partner & access', 'pt-BR': '5 · Parceiro e acesso', es: '5 · Partner y acceso' },
+  'help.gs.partner.w': { en: 'The PoC’s partner password and its expiry, and the roster of who entered.', 'pt-BR': 'A senha de parceiro da PoC e a validade, e a lista de quem entrou.', es: 'La contraseña de partner de la PoC y su vencimiento, y la lista de quién entró.' },
+  'help.gs.partner.y': { en: 'A partner who enters works with everything but prices; the SE revokes by changing the password.', 'pt-BR': 'Um parceiro que entra trabalha com tudo menos preços; o SE revoga trocando a senha.', es: 'Un partner que entra trabaja con todo menos los precios; el SE revoca cambiando la contraseña.' },
+  'help.gs.tools.s': { en: 'Tools', 'pt-BR': 'Ferramentas', es: 'Herramientas' },
+  'help.gs.tools.w': { en: 'The assumptions register (every convention the app uses, editable), the read budget, “Move this PoC” (export and import) and “New PoC”. The Prerequisites guide, with its PDF for the customer’s teams, is on the Bring your data page.', 'pt-BR': 'O registro de premissas (toda convenção que o app usa, editável), o orçamento de leitura, “Mover esta PoC” (exportar e importar) e “Nova PoC”. O guia de Pré-requisitos, com o PDF para as equipes do cliente, fica na página Traga seus dados.', es: 'El registro de supuestos (toda convención que usa la app, editable), el presupuesto de lectura, “Mover esta PoC” (exportar e importar) y “Nueva PoC”. La guía de Prerrequisitos, con su PDF para los equipos del cliente, está en la página Traiga sus datos.' },
+  'help.gs.tools.y': { en: 'Export the PoC before any update through Hub; the read budget warns at 80 % and turns the economy mode on at 100 %.', 'pt-BR': 'Exporte a PoC antes de qualquer atualização pelo Hub; o orçamento de leitura avisa aos 80 % e liga o modo econômico aos 100 %.', es: 'Exporte la PoC antes de cualquier actualización por Hub; el presupuesto de lectura avisa al 80 % y activa el modo económico al 100 %.' },
+
+  'help.g.builder.t': { en: 'The PoC Builder', 'pt-BR': 'O PoC Builder', es: 'El PoC Builder' },
+  'help.g.builder.lead': {
+    en: 'One page per Dynatrace feature, each kit on a page of its own with its form and “About this kit”. The overview shows what the plan tracks and “Pick up where you left off”. The SE and the partner create; nothing is created without a click and its confirmation.',
+    'pt-BR': 'Uma página por recurso da Dynatrace, cada kit numa página própria com o formulário e “Sobre este kit”. A visão geral mostra o que o plano acompanha e “Continue de onde parou”. O SE e o parceiro criam; nada é criado sem um clique e a confirmação.',
+    es: 'Una página por función de Dynatrace, cada kit en una página propia con su formulario y “Sobre este kit”. La visión general muestra lo que el plan sigue y “Continúe donde lo dejó”. El SE y el partner crean; nada se crea sin un clic y su confirmación.',
+  },
+  'help.gb.dash.s': { en: 'Dashboards', 'pt-BR': 'Dashboards', es: 'Dashboards' },
+  'help.gb.dash.w': { en: 'Ten dashboards — environment health and SLOs, SRE, infrastructure, digital experience, runtime security, logs, Kubernetes, databases, AIOps, cloud — with the customer’s logo and brand colour; the starter pack creates four at once; “Update” rewrites one already created.', 'pt-BR': 'Dez dashboards — saúde do ambiente e SLOs, SRE, infraestrutura, experiência digital, segurança em runtime, logs, Kubernetes, bancos de dados, AIOps, nuvem — com a logo e a cor do cliente; o pacote inicial cria quatro de uma vez; “Atualizar” reescreve um já criado.', es: 'Diez dashboards — salud del entorno y SLO, SRE, infraestructura, experiencia digital, seguridad en runtime, logs, Kubernetes, bases de datos, AIOps, nube — con el logo y el color del cliente; el paquete inicial crea cuatro a la vez; “Actualizar” reescribe uno ya creado.' },
+  'help.gb.dash.n': { en: 'The customer step of Settings (the logo and tone are read from it).', 'pt-BR': 'O passo Cliente de Configurações (a logo e o tom vêm dele).', es: 'El paso Cliente de Configuración (el logo y el tono vienen de ahí).' },
+  'help.gb.docs.s': { en: 'Notebook and launchpad', 'pt-BR': 'Notebook e launchpad', es: 'Notebook y launchpad' },
+  'help.gb.docs.w': { en: 'An investigation notebook on the golden signals, with its charts already drawn, and a launchpad listing the PoC’s dashboards, the notebook and the app’s pages.', 'pt-BR': 'Um notebook de investigação nos golden signals, com os gráficos já desenhados, e um launchpad que lista os dashboards da PoC, o notebook e as páginas do app.', es: 'Un notebook de investigación sobre las señales doradas, con sus gráficos ya dibujados, y un launchpad que lista los dashboards de la PoC, el notebook y las páginas de la app.' },
+  'help.gb.docs.n': { en: 'Nothing beyond the app’s own permissions.', 'pt-BR': 'Nada além das permissões do próprio app.', es: 'Nada más allá de los permisos de la propia app.' },
+  'help.gb.slos.s': { en: 'SLOs', 'pt-BR': 'SLOs', es: 'SLO' },
+  'help.gb.slos.w': { en: 'Availability and performance SLOs per service (the busiest offered), and three for the whole fleet: host CPU, host memory and Kubernetes workloads without restarts.', 'pt-BR': 'SLOs de disponibilidade e desempenho por serviço (os mais acionados são oferecidos) e três para toda a frota: CPU dos hosts, memória dos hosts e workloads Kubernetes sem reinícios.', es: 'SLO de disponibilidad y rendimiento por servicio (se ofrecen los más solicitados) y tres para toda la flota: CPU de los hosts, memoria de los hosts y workloads de Kubernetes sin reinicios.' },
+  'help.gb.slos.n': { en: 'Services with traffic in the window.', 'pt-BR': 'Serviços com tráfego na janela.', es: 'Servicios con tráfico en la ventana.' },
+  'help.gb.wf.s': { en: 'Workflows', 'pt-BR': 'Workflows', es: 'Workflows' },
+  'help.gb.wf.w': { en: 'Seven kits handed to the Workflows app: problem triage, weekly summary, SRE Agent, daily problem-impact report, First day of the PoC, predictive capacity and the token security agent (see the Workflows guide).', 'pt-BR': 'Sete kits entregues ao app Workflows: triagem de problemas, resumo semanal, Agente SRE, relatório diário de impacto, Primeiro dia da PoC, capacidade preditiva e o agente de segurança de tokens (veja o guia de Workflows).', es: 'Siete kits entregados a la app Workflows: triaje de problemas, resumen semanal, Agente SRE, informe diario de impacto, Primer día de la PoC, capacidad predictiva y el agente de seguridad de tokens (vea la guía de Workflows).' },
+  'help.gb.wf.n': { en: 'The service user of Settings → Automation with the policy the kit shows; you save the workflow in Workflows.', 'pt-BR': 'O usuário de serviço de Configurações → Automação com a política que o kit mostra; você salva o workflow no Workflows.', es: 'El usuario de servicio de Configuración → Automatización con la política que muestra el kit; usted guarda el workflow en Workflows.' },
+  'help.gb.syn.s': { en: 'Synthetic', 'pt-BR': 'Sintéticos', es: 'Sintéticos' },
+  'help.gb.syn.w': { en: 'Browser and HTTP monitors of the customer’s addresses, from a public location, every 5 to 60 minutes.', 'pt-BR': 'Monitores Browser e HTTP dos endereços do cliente, de uma localidade pública, a cada 5 a 60 minutos.', es: 'Monitores Browser y HTTP de las direcciones del cliente, desde una ubicación pública, cada 5 a 60 minutos.' },
+  'help.gb.syn.n': { en: 'The customer’s https address in Settings; each run is synthetic consumption (the confirmation says so).', 'pt-BR': 'O endereço https do cliente em Configurações; cada execução é consumo sintético (a confirmação diz isso).', es: 'La dirección https del cliente en Configuración; cada ejecución es consumo sintético (la confirmación lo dice).' },
+  'help.gb.ad.s': { en: 'Anomaly detection', 'pt-BR': 'Detecção de anomalias', es: 'Detección de anomalías' },
+  'help.gb.ad.w': { en: 'Dynatrace Intelligence detectors on the golden signals — failure rate, mean response time, traffic drop — for every service or one per service ticked; “Update” rewrites the ones already created.', 'pt-BR': 'Detectores da Dynatrace Intelligence nos golden signals — taxa de falha, tempo de resposta médio, queda de tráfego — para todos os serviços ou um por serviço marcado; “Atualizar” reescreve os já criados.', es: 'Detectores de Dynatrace Intelligence sobre las señales doradas — tasa de fallos, tiempo de respuesta medio, caída de tráfico — para todos los servicios o uno por servicio marcado; “Actualizar” reescribe los ya creados.' },
+  'help.gb.ad.n': { en: 'The service user of Settings → Automation, accepted by the platform (the kit shows “Ready”).', 'pt-BR': 'O usuário de serviço de Configurações → Automação, aceito pela plataforma (o kit mostra “Pronto”).', es: 'El usuario de servicio de Configuración → Automatización, aceptado por la plataforma (el kit muestra “Listo”).' },
+  'help.gb.grd.s': { en: 'Site Reliability Guardian', 'pt-BR': 'Site Reliability Guardian', es: 'Site Reliability Guardian' },
+  'help.gb.grd.w': { en: 'Five guardians — SLOs, infrastructure, services, applications, security — with objectives you tune in the Guardian app, and a daily validation workflow; “Update” rewrites the guardians with the current objectives.', 'pt-BR': 'Cinco guardians — SLOs, infraestrutura, serviços, aplicações, segurança — com objetivos que você ajusta no app Guardian, e um workflow diário de validação; “Atualizar” reescreve os guardians com os objetivos atuais.', es: 'Cinco guardians — SLO, infraestructura, servicios, aplicaciones, seguridad — con objetivos que usted ajusta en la app Guardian, y un workflow diario de validación; “Actualizar” reescribe los guardians con los objetivos actuales.' },
+  'help.gb.grd.n': { en: 'The PoC’s SLOs, for the SLO guardian.', 'pt-BR': 'Os SLOs da PoC, para o guardian de SLOs.', es: 'Los SLO de la PoC, para el guardian de SLO.' },
+  'help.gb.op.s': { en: 'OpenPipeline', 'pt-BR': 'OpenPipeline', es: 'OpenPipeline' },
+  'help.gb.op.w': { en: 'A logs pipeline that gives a level to the records that come without one, and a route sending the sources you tick through it (one route at the top of the logs routing; the others untouched).', 'pt-BR': 'Um pipeline de logs que dá nível aos registros que chegam sem um, e uma rota que envia por ele as fontes que você marcar (uma rota no topo do roteamento de logs; as outras intocadas).', es: 'Un pipeline de logs que da nivel a los registros que llegan sin uno, y una ruta que envía por él las fuentes que usted marque (una ruta arriba del enrutamiento de logs; las demás intactas).' },
+  'help.gb.op.n': { en: 'Logs arriving; the preview shows the share without a level before anything is created.', 'pt-BR': 'Logs chegando; a prévia mostra a parte sem nível antes de criar qualquer coisa.', es: 'Logs llegando; la vista previa muestra la parte sin nivel antes de crear nada.' },
+  'help.gb.reg.s': { en: 'Register', 'pt-BR': 'Registro', es: 'Registro' },
+  'help.gb.reg.w': { en: 'Everything the PoC created, with its link; “Recover the register” after a reinstall; the end-of-PoC clean-up removes what you tick.', 'pt-BR': 'Tudo o que a PoC criou, com o link; “Recuperar o registro” depois de uma reinstalação; a limpeza de fim de PoC remove o que você marcar.', es: 'Todo lo que la PoC creó, con su enlace; “Recuperar el registro” tras una reinstalación; la limpieza de fin de PoC elimina lo que marque.' },
+  'help.gb.reg.n': { en: 'Nothing; the clean-up asks for a confirmation.', 'pt-BR': 'Nada; a limpeza pede confirmação.', es: 'Nada; la limpieza pide confirmación.' },
+
+  'help.g.reports.t': { en: 'Reports and decks', 'pt-BR': 'Relatórios e decks', es: 'Informes y decks' },
+  'help.g.reports.lead': {
+    en: 'What leaves the app for the customer and for the closing meeting. Every number in them is a figure of the pages, with its query; nothing is estimated for a deliverable.',
+    'pt-BR': 'O que sai do app para o cliente e para a reunião de encerramento. Todo número neles é um número das páginas, com a sua consulta; nada é estimado para um entregável.',
+    es: 'Lo que sale de la app para el cliente y para la reunión de cierre. Cada cifra en ellos es una cifra de las páginas, con su consulta; nada se estima para un entregable.',
+  },
+  'help.gr.se.s': { en: 'SE Report (PDF)', 'pt-BR': 'Relatório SE (PDF)', es: 'Informe del SE (PDF)' },
+  'help.gr.se.w': { en: 'The value chain, the pillars and the objectives, the inventory, services and infrastructure, how problems behave, the root cause found by Dynatrace Intelligence, the technologies, security, real users and the recommendations — printed from the browser on A4 landscape.', 'pt-BR': 'A cadeia de valor, os pilares e os objetivos, o inventário, serviços e infraestrutura, como os problemas se comportam, a causa raiz encontrada pela Dynatrace Intelligence, as tecnologias, segurança, usuários reais e as recomendações — impresso pelo navegador em A4 paisagem.', es: 'La cadena de valor, los pilares y los objetivos, el inventario, servicios e infraestructura, cómo se comportan los problemas, la causa raíz hallada por Dynatrace Intelligence, las tecnologías, seguridad, usuarios reales y las recomendaciones — impreso desde el navegador en A4 apaisado.' },
+  'help.gr.se.f': { en: 'The customer; the SE profile adds the internal view.', 'pt-BR': 'O cliente; o perfil SE acrescenta a visão interna.', es: 'El cliente; el perfil SE añade la vista interna.' },
+  'help.gr.cov.s': { en: 'Value cycle (PDF)', 'pt-BR': 'Ciclo de valor (PDF)', es: 'Ciclo de valor (PDF)' },
+  'help.gr.cov.w': { en: 'What Dynatrace covers and maps, the value cycle, the depth map, the findings and the agreed action plan — “Download as PDF” on the Value cycle page.', 'pt-BR': 'O que a Dynatrace cobre e mapeia, o ciclo de valor, o mapa de profundidade, os achados e o plano de ação combinado — “Baixar como PDF” na página Ciclo de valor.', es: 'Lo que Dynatrace cubre y mapea, el ciclo de valor, el mapa de profundidad, los hallazgos y el plan de acción acordado — “Descargar como PDF” en la página Ciclo de valor.' },
+  'help.gr.cov.f': { en: 'The SE and the partner, with the customer’s teams.', 'pt-BR': 'O SE e o parceiro, com as equipes do cliente.', es: 'El SE y el partner, con los equipos del cliente.' },
+  'help.gr.app.s': { en: 'Tech Wrapup App (.pptx)', 'pt-BR': 'Tech Wrapup App (.pptx)', es: 'Tech Wrapup App (.pptx)' },
+  'help.gr.app.w': { en: 'The closing deck built from this app’s own pages — the pages of the Autonomous Value Cycle and of the AI Observability and Security tracks — with speaker notes on every slide and captures of the app’s panels. Each slide opens on an action title built from its facts, the time to close with × without a root cause has a slide of its own, a deck QA lists what to look at, and three findings by Dynatrace Intelligence can be asked for on a click.', 'pt-BR': 'O deck de encerramento montado das páginas deste app — as páginas do Ciclo de Valor Autônomo e das trilhas de Observabilidade de IA e Segurança — com notas do apresentador em todo slide e capturas dos painéis do app. Cada slide abre num título de ação montado dos seus fatos, o tempo até encerrar com × sem causa raiz tem um slide próprio, um QA do deck lista o que conferir, e três achados da Dynatrace Intelligence podem ser pedidos num clique.', es: 'El deck de cierre armado a partir de las páginas de esta app — las páginas del Ciclo de Valor Autónomo y de las pistas de Observabilidad de IA y Seguridad — con notas del presentador en cada diapositiva y capturas de los paneles de la app. Cada diapositiva abre con un título de acción armado de sus hechos, el tiempo hasta cerrar con × sin causa raíz tiene su propia diapositiva, un QA del deck lista qué revisar, y tres hallazgos de Dynatrace Intelligence pueden pedirse con un clic.' },
+  'help.gr.app.f': { en: 'The closing meeting; the customer profile hides what is internal.', 'pt-BR': 'A reunião de encerramento; o perfil cliente oculta o que é interno.', es: 'La reunión de cierre; el perfil cliente oculta lo interno.' },
+  'help.gr.auto.s': { en: 'Tech Wrapup Auto (.pptx)', 'pt-BR': 'Tech Wrapup Auto (.pptx)', es: 'Tech Wrapup Auto (.pptx)' },
+  'help.gr.auto.w': { en: 'The real Dynatrace screens of the PoC’s incident — the problem, the root cause on its window, the failing service, Kubernetes, Smartscape, logs, vulnerabilities and what the Builder created — captured by the Lens, checked and pinned by the tab, in a deck (see the Lens guide). The deck opens on “In short” (the criteria met, the incident explained, the time to close with × without a root cause, the three messages) and the scoreboard of the plan’s criteria; each screen carries an action title built from its facts.', 'pt-BR': 'As telas reais da Dynatrace do incidente da PoC — o problema, a causa raiz na janela dele, o serviço que falha, Kubernetes, Smartscape, logs, vulnerabilidades e o que o Builder criou — capturadas pela Lente, conferidas e marcadas pela guia, num deck (veja o guia da Lente). O deck abre em “Em resumo” (os critérios atendidos, o incidente explicado, o tempo até encerrar com × sem causa raiz, as três mensagens) e no placar dos critérios do plano; cada tela traz um título de ação montado dos seus fatos.', es: 'Las pantallas reales de Dynatrace del incidente de la PoC — el problema, la causa raíz en su ventana, el servicio que falla, Kubernetes, Smartscape, logs, vulnerabilidades y lo que creó el Builder — capturadas por la Lente, revisadas y marcadas por la pestaña, en un deck (vea la guía de la Lente). El deck abre con “En resumen” (los criterios cumplidos, el incidente explicado, el tiempo hasta cerrar con × sin causa raíz, los tres mensajes) y el marcador de los criterios del plan; cada pantalla lleva un título de acción armado de sus hechos.' },
+  'help.gr.auto.f': { en: 'The SE and the partner; the SE profile is for internal use only.', 'pt-BR': 'O SE e o parceiro; o perfil SE é só de uso interno.', es: 'El SE y el partner; el perfil SE es solo de uso interno.' },
+  'help.gr.manual.s': { en: 'Tech Wrapup Manual', 'pt-BR': 'Tech Wrapup Manual', es: 'Tech Wrapup Manual' },
+  'help.gr.manual.w': { en: 'The same deck from screens you add by hand (screenshots); the app reads each screen’s labels and places the pins. Optional: the Auto tab does it in one click.', 'pt-BR': 'O mesmo deck a partir de telas que você adiciona à mão (prints); o app lê os rótulos de cada tela e posiciona os pins. Opcional: a guia Auto faz isso num clique.', es: 'El mismo deck a partir de pantallas que usted añade a mano (capturas); la app lee las etiquetas de cada pantalla y coloca los pins. Opcional: la pestaña Auto lo hace con un clic.' },
+  'help.gr.manual.f': { en: 'The SE and the partner.', 'pt-BR': 'O SE e o parceiro.', es: 'El SE y el partner.' },
+  'help.gr.first.s': { en: 'First day of the PoC (PDF, by workflow)', 'pt-BR': 'Primeiro dia da PoC (PDF, por workflow)', es: 'Primer día de la PoC (PDF, por workflow)' },
+  'help.gr.first.w': { en: 'The last 24 hours as Dynatrace already sees them — inventory, traffic, problems, technologies, the busiest services, relations, events, real users, logs, cloud, security — with the PoC’s day and the plan’s targets; written by its workflow and e-mailed with its link.', 'pt-BR': 'As últimas 24 horas como a Dynatrace já as vê — inventário, tráfego, problemas, tecnologias, serviços mais acionados, relações, eventos, usuários reais, logs, nuvem, segurança — com o dia da PoC e as metas do plano; escrito pelo workflow e enviado por e-mail com o link.', es: 'Las últimas 24 horas como ya las ve Dynatrace — inventario, tráfico, problemas, tecnologías, servicios más solicitados, relaciones, eventos, usuarios reales, logs, nube, seguridad — con el día de la PoC y las metas del plan; escrito por su workflow y enviado por correo con su enlace.' },
+  'help.gr.first.f': { en: 'The customer, on the first days.', 'pt-BR': 'O cliente, nos primeiros dias.', es: 'El cliente, en los primeros días.' },
+  'help.gr.impact.s': { en: 'Problem impact report (PDF and dashboard, by workflow)', 'pt-BR': 'Relatório de impacto dos problemas (PDF e dashboard, por workflow)', es: 'Informe de impacto de los problemas (PDF y dashboard, por workflow)' },
+  'help.gr.impact.w': { en: 'Every day at 08:00: the problems of the last 24 hours grouped by kind and entity, the groups analysed by the SRE Agent with its hypotheses, who must fix what, the figures against the day before — a PDF, a dashboard and an e-mail with the links.', 'pt-BR': 'Todo dia às 08:00: os problemas das últimas 24 horas agrupados por tipo e entidade, os grupos analisados pelo Agente SRE com as hipóteses, quem deve corrigir o quê, os números contra o dia anterior — um PDF, um dashboard e um e-mail com os links.', es: 'Cada día a las 08:00: los problemas de las últimas 24 horas agrupados por tipo y entidad, los grupos analizados por el Agente SRE con sus hipótesis, quién debe corregir qué, las cifras frente al día anterior — un PDF, un dashboard y un correo con los enlaces.' },
+  'help.gr.impact.f': { en: 'The customer’s operations team.', 'pt-BR': 'A equipe de operações do cliente.', es: 'El equipo de operaciones del cliente.' },
+
+  'help.g.workflows.t': { en: 'Workflows and e-mails', 'pt-BR': 'Workflows e e-mails', es: 'Workflows y correos' },
+  'help.g.workflows.lead': {
+    en: 'Each kit opens the workflow in the Workflows app, ready to save (or downloads its .json). The workflow runs as its actor — the service user of Settings → Automation, or whoever saves it — so the permissions it needs are the actor’s, listed in each kit. Dynatrace’s e-mail action carries no attachment: the e-mails link the PDFs.',
+    'pt-BR': 'Cada kit abre o workflow no app Workflows, pronto para salvar (ou baixa o .json). O workflow roda como o seu ator — o usuário de serviço de Configurações → Automação, ou quem o salva —, então as permissões de que precisa são as do ator, listadas em cada kit. A ação de e-mail da Dynatrace não anexa arquivos: os e-mails linkam os PDFs.',
+    es: 'Cada kit abre el workflow en la app Workflows, listo para guardar (o descarga su .json). El workflow se ejecuta como su actor — el usuario de servicio de Configuración → Automatización, o quien lo guarda —, así que los permisos que necesita son los del actor, listados en cada kit. La acción de correo de Dynatrace no adjunta archivos: los correos enlazan los PDF.',
+  },
+  'help.gw.triage.s': { en: 'Problem triage', 'pt-BR': 'Triagem de problemas', es: 'Triaje de problemas' },
+  'help.gw.triage.w': { en: 'On every new problem with a root cause: the app’s own action reads the problem, its logs and who calls the root cause; Dynatrace Assist reads it; an e-mail with the facts, the reading and the links.', 'pt-BR': 'A cada problema novo com causa raiz: a ação do próprio app lê o problema, os logs e quem chama a causa raiz; o Dynatrace Assist faz a leitura; um e-mail com os fatos, a leitura e os links.', es: 'Ante cada problema nuevo con causa raíz: la acción propia de la app lee el problema, sus logs y quién llama a la causa raíz; Dynatrace Assist lo lee; un correo con los hechos, la lectura y los enlaces.' },
+  'help.gw.triage.a': { en: 'Read of events, logs, metrics and entities.', 'pt-BR': 'Leitura de eventos, logs, métricas e entidades.', es: 'Lectura de eventos, logs, métricas y entidades.' },
+  'help.gw.weekly.s': { en: 'Weekly summary', 'pt-BR': 'Resumo semanal', es: 'Resumen semanal' },
+  'help.gw.weekly.w': { en: 'Every Monday at 09:00: the week against the week before — problems, MTTR, root causes, what repeated, the services failing most — as an e-mail and a report notebook with the platform’s charts.', 'pt-BR': 'Toda segunda às 09:00: a semana contra a anterior — problemas, MTTR, causas raiz, o que se repetiu, os serviços que mais falham — como e-mail e um notebook de relatório com os gráficos da plataforma.', es: 'Cada lunes a las 09:00: la semana frente a la anterior — problemas, MTTR, causas raíz, lo que se repitió, los servicios que más fallan — como correo y un notebook de informe con los gráficos de la plataforma.' },
+  'help.gw.weekly.a': { en: 'Reads plus writing documents.', 'pt-BR': 'Leituras e a escrita de documentos.', es: 'Lecturas y la escritura de documentos.' },
+  'help.gw.sre.s': { en: 'SRE Agent', 'pt-BR': 'Agente SRE', es: 'Agente SRE' },
+  'help.gw.sre.w': { en: 'On a new problem: annotates it, runs the triage, asks the platform’s SRE Agent for the root-cause analysis, annotates the result and e-mails it.', 'pt-BR': 'A cada problema novo: anota-o, roda a triagem, pede ao Agente SRE da plataforma a análise de causa raiz, anota o resultado e o envia por e-mail.', es: 'Ante un problema nuevo: lo anota, ejecuta el triaje, pide al Agente SRE de la plataforma el análisis de causa raíz, anota el resultado y lo envía por correo.' },
+  'help.gw.sre.a': { en: 'The actor needs ai:operator:execute and the read permissions; the kit shows the policy.', 'pt-BR': 'O ator precisa de ai:operator:execute e das permissões de leitura; o kit mostra a política.', es: 'El actor necesita ai:operator:execute y los permisos de lectura; el kit muestra la política.' },
+  'help.gw.impact.s': { en: 'Daily problem-impact report', 'pt-BR': 'Relatório diário de impacto', es: 'Informe diario de impacto' },
+  'help.gw.impact.w': { en: 'Every day at 08:00: the groups of problems, the SRE Agent on each, the PDF, the dashboard and the e-mail with the links.', 'pt-BR': 'Todo dia às 08:00: os grupos de problemas, o Agente SRE em cada um, o PDF, o dashboard e o e-mail com os links.', es: 'Cada día a las 08:00: los grupos de problemas, el Agente SRE en cada uno, el PDF, el dashboard y el correo con los enlaces.' },
+  'help.gw.impact.a': { en: 'The SRE Agent’s permissions, workflows read, documents read and write, spans read.', 'pt-BR': 'As permissões do Agente SRE, leitura de workflows, leitura e escrita de documentos, leitura de spans.', es: 'Los permisos del Agente SRE, lectura de workflows, lectura y escritura de documentos, lectura de spans.' },
+  'help.gw.first.s': { en: 'First day of the PoC', 'pt-BR': 'Primeiro dia da PoC', es: 'Primer día de la PoC' },
+  'help.gw.first.w': { en: 'Saved turned off; press Run at the end of the first day (and whenever you want the report again): the PDF of the last 24 hours and its e-mail.', 'pt-BR': 'Salvo desligado; use Executar no fim do primeiro dia (e sempre que quiser o relatório de novo): o PDF das últimas 24 horas e o e-mail.', es: 'Guardado apagado; pulse Ejecutar al final del primer día (y siempre que quiera el informe de nuevo): el PDF de las últimas 24 horas y su correo.' },
+  'help.gw.first.a': { en: 'Reads, documents read and write, system and security events read; with the Pulse reading it runs as whoever saves it.', 'pt-BR': 'Leituras, leitura e escrita de documentos, eventos de sistema e de segurança; com a leitura do Pulse roda como quem o salva.', es: 'Lecturas, lectura y escritura de documentos, eventos de sistema y de seguridad; con la lectura de Pulse se ejecuta como quien lo guarda.' },
+  'help.gw.cap.s': { en: 'Predictive capacity', 'pt-BR': 'Capacidade preditiva', es: 'Capacidad predictiva' },
+  'help.gw.cap.w': { en: 'Four daily workflows at 07:00 — disk, host memory, host CPU, Kubernetes memory — with a Dynatrace Intelligence forecast 7 or 14 days ahead, an e-mail and an event per series at risk.', 'pt-BR': 'Quatro workflows diários às 07:00 — disco, memória dos hosts, CPU dos hosts, memória do Kubernetes — com a previsão da Dynatrace Intelligence para 7 ou 14 dias, um e-mail e um evento por série em risco.', es: 'Cuatro workflows diarios a las 07:00 — disco, memoria de los hosts, CPU de los hosts, memoria de Kubernetes — con el pronóstico de Dynatrace Intelligence a 7 o 14 días, un correo y un evento por serie en riesgo.' },
+  'help.gw.cap.a': { en: 'Metrics read and the forecast analyzer, as the actor.', 'pt-BR': 'Leitura de métricas e o analisador de previsão, como o ator.', es: 'Lectura de métricas y el analizador de pronóstico, como el actor.' },
+  'help.gw.token.s': { en: 'Token security agent', 'pt-BR': 'Agente de segurança de tokens', es: 'Agente de seguridad de tokens' },
+  'help.gw.token.w': { en: 'Every day at 07:30: the environment’s API and ActiveGate tokens and the credential vault, metadata only — without expiry, expiring, unused, high privilege — with a recommendation each, read by Dynatrace Assist, e-mailed. It never disables or deletes anything.', 'pt-BR': 'Todo dia às 07:30: os tokens de API e de ActiveGate do ambiente e o cofre de credenciais, só metadados — sem validade, vencendo, sem uso, privilégio alto — com uma recomendação para cada, lidos pelo Dynatrace Assist, por e-mail. Nunca desativa nem apaga nada.', es: 'Cada día a las 07:30: los tokens de API y de ActiveGate del entorno y la bóveda de credenciales, solo metadatos — sin vencimiento, por vencer, sin uso, privilegio alto — con una recomendación para cada uno, leídos por Dynatrace Assist, por correo. Nunca desactiva ni borra nada.' },
+  'help.gw.token.a': { en: 'The actor reads API tokens, ActiveGate tokens and credentials.', 'pt-BR': 'O ator lê tokens de API, tokens de ActiveGate e credenciais.', es: 'El actor lee tokens de API, tokens de ActiveGate y credenciales.' },
+
+  'help.g.lens.t': { en: 'Tech Wrapup Auto and the Lens', 'pt-BR': 'Tech Wrapup Auto e a Lente', es: 'Tech Wrapup Auto y la Lente' },
+  'help.g.lens.lead': {
+    en: 'The closing deck with the real screens of the PoC, captured in your own browser in one click. Chrome or Edge only; nothing is installed on the environment.',
+    'pt-BR': 'O deck de encerramento com as telas reais da PoC, capturadas no seu próprio navegador num clique. Só Chrome ou Edge; nada é instalado no ambiente.',
+    es: 'El deck de cierre con las pantallas reales de la PoC, capturadas en su propio navegador con un clic. Solo Chrome o Edge; nada se instala en el entorno.',
+  },
+  'help.gl.1': { en: 'Install the Lens once: in SE Report → Tech Wrapup Auto press “Download the lens”, unzip it, open chrome://extensions, switch on Developer mode and “Load unpacked” on the folder. The tab finds it by itself and says when a newer one exists.', 'pt-BR': 'Instale a Lente uma vez: em Relatório SE → Tech Wrapup Auto use “Baixar a Lente”, descompacte, abra chrome://extensions, ligue o Modo do desenvolvedor e “Carregar sem compactação” na pasta. A guia a encontra sozinha e avisa quando existe uma mais nova.', es: 'Instale la Lente una vez: en Informe del SE → Tech Wrapup Auto pulse “Descargar la Lente”, descomprímala, abra chrome://extensions, active el Modo de desarrollador y “Cargar descomprimida” en la carpeta. La pestaña la encuentra sola y avisa cuando existe una más nueva.' },
+  'help.gl.2': { en: 'Read the plan: the tab lists the screens it will capture — the incident of the window, its root cause on the incident’s own window, the failing service, Kubernetes, Smartscape, logs, vulnerabilities and what the Builder created. Choose the discreet capture (the window works behind yours) or the live one.', 'pt-BR': 'Leia o plano: a guia lista as telas que vai capturar — o incidente da janela, a causa raiz na janela do próprio incidente, o serviço que falha, Kubernetes, Smartscape, logs, vulnerabilidades e o que o Builder criou. Escolha a captura discreta (a janela trabalha atrás da sua) ou ao vivo.', es: 'Lea el plan: la pestaña lista las pantallas que capturará — el incidente de la ventana, su causa raíz en la ventana del propio incidente, el servicio que falla, Kubernetes, Smartscape, logs, vulnerabilidades y lo que creó el Builder. Elija la captura discreta (la ventana trabaja detrás de la suya) o en vivo.' },
+  'help.gl.3': { en: 'Press “Capture” and allow it in the Lens’s window (once, or for this app and environment). The progress shows each screen as it comes back; “Stop the capture” ends it and keeps what came.', 'pt-BR': 'Use “Capturar” e permita na janela da Lente (uma vez, ou para este app e ambiente). O progresso mostra cada tela ao chegar; “Parar a captura” encerra e guarda o que veio.', es: 'Pulse “Capturar” y permítalo en la ventana de la Lente (una vez, o para esta app y entorno). El progreso muestra cada pantalla al llegar; “Detener la captura” la termina y conserva lo que llegó.' },
+  'help.gl.4': { en: 'Review: a screen whose labels were all found is approved by itself, with its masks applied word by word; one that waits says why (a label missing, still loading, “No data available”, cut by an older lens). “Download the package” keeps the pictures and the diagnostics.', 'pt-BR': 'Confira: uma tela com todos os rótulos achados é aprovada sozinha, com as máscaras aplicadas palavra a palavra; uma que aguarda diz por quê (rótulo faltando, ainda carregando, “No data available”, cortada por uma Lente antiga). “Baixar o pacote” guarda as fotos e o diagnóstico.', es: 'Revise: una pantalla con todas las etiquetas halladas se aprueba sola, con sus máscaras aplicadas palabra por palabra; una que espera dice por qué (falta una etiqueta, seguía cargando, “No data available”, cortada por una Lente antigua). “Descargar el paquete” conserva las fotos y el diagnóstico.' },
+  'help.gl.5': { en: 'Build the deck: choose the profile (customer, or SE for internal use), download the .pptx or print it as PDF. Each screen slide carries its pins, “Why it matters” and a technical sheet read from the screen’s evidence.', 'pt-BR': 'Monte o deck: escolha o perfil (cliente, ou SE para uso interno), baixe o .pptx ou imprima em PDF. Cada slide de tela traz os pins, “Por que importa” e uma ficha técnica lida da evidência da tela.', es: 'Arme el deck: elija el perfil (cliente, o SE para uso interno), descargue el .pptx o imprímalo en PDF. Cada diapositiva de pantalla lleva sus pins, “Por qué importa” y una ficha técnica leída de la evidencia de la pantalla.' },
+
+  'help.g.access.t': { en: 'Access and permissions', 'pt-BR': 'Acesso e permissões', es: 'Acceso y permisos' },
+  'help.g.access.lead': {
+    en: 'Who may do what, and what the app itself is allowed to read. The app declares its scopes in its manifest; what a workflow or a detector needs is its actor’s, not the app’s.',
+    'pt-BR': 'Quem pode fazer o quê, e o que o próprio app pode ler. O app declara os escopos no manifesto; o que um workflow ou um detector precisa é do ator, não do app.',
+    es: 'Quién puede hacer qué, y qué puede leer la propia app. La app declara sus permisos en su manifiesto; lo que necesita un workflow o un detector es de su actor, no de la app.',
+  },
+  'help.ga.se.s': { en: 'Dynatrace SE (an @dynatrace.com account)', 'pt-BR': 'SE da Dynatrace (conta @dynatrace.com)', es: 'SE de Dynatrace (cuenta @dynatrace.com)' },
+  'help.ga.se.c': { en: 'Everything: Settings, the PoC Builder, every report and deck, prices in Licensing, the partner password and “Move this PoC”.', 'pt-BR': 'Tudo: Configurações, o PoC Builder, todo relatório e deck, preços em Licenciamento, a senha de parceiro e “Mover esta PoC”.', es: 'Todo: Configuración, el PoC Builder, cada informe y deck, precios en Licenciamiento, la contraseña de partner y “Mover esta PoC”.' },
+  'help.ga.partner.s': { en: 'Partner (the PoC’s password or the master password)', 'pt-BR': 'Parceiro (a senha da PoC ou a senha mestra)', es: 'Partner (la contraseña de la PoC o la contraseña maestra)' },
+  'help.ga.partner.c': { en: 'Settings, the PoC Builder (every kit, with their own permissions on the environment), every report and deck, sizing in Licensing — never a price. The SE profile of the screen decks is internal use.', 'pt-BR': 'Configurações, o PoC Builder (todo kit, com as próprias permissões no ambiente), todo relatório e deck, dimensionamento em Licenciamento — nunca um preço. O perfil SE dos decks de telas é de uso interno.', es: 'Configuración, el PoC Builder (cada kit, con sus propios permisos en el entorno), cada informe y deck, dimensionamiento en Licenciamiento — nunca un precio. El perfil SE de los decks de pantallas es de uso interno.' },
+  'help.ga.customer.s': { en: 'Customer view (anyone else)', 'pt-BR': 'Visão do cliente (qualquer outra pessoa)', es: 'Vista del cliente (cualquier otra persona)' },
+  'help.ga.customer.c': { en: 'Read-only: the Overview, the Executive summary and the PoC timeline. No settings, no DQL, no money.', 'pt-BR': 'Só leitura: a Visão geral, o Resumo executivo e a Linha do tempo. Sem configurações, sem DQL, sem dinheiro.', es: 'Solo lectura: la Visión general, el Resumen ejecutivo y la Línea de tiempo. Sin configuración, sin DQL, sin dinero.' },
+  'help.ga.scopes': {
+    en: 'The app reads with storage read scopes (entities, events, metrics, logs, business events, system and security events, spans, buckets, user sessions) and writes only its own App State, the documents and settings objects the kits create (dashboards, notebooks, launchpads, SLOs, detectors, guardians, the pipeline and its route, synthetic monitors). The full list, with what each scope is for, is in the app’s manifest and its PERMISSIONS document.',
+    'pt-BR': 'O app lê com escopos de leitura de armazenamento (entidades, eventos, métricas, logs, eventos de negócio, eventos de sistema e de segurança, spans, buckets, sessões de usuário) e grava só o próprio App State, os documentos e objetos de settings que os kits criam (dashboards, notebooks, launchpads, SLOs, detectores, guardians, o pipeline e a rota, monitores sintéticos). A lista completa, com o uso de cada escopo, está no manifesto do app e no documento PERMISSIONS.',
+    es: 'La app lee con permisos de lectura de almacenamiento (entidades, eventos, métricas, logs, eventos de negocio, eventos de sistema y de seguridad, spans, buckets, sesiones de usuario) y escribe solo su propio App State, los documentos y objetos de settings que crean los kits (dashboards, notebooks, launchpads, SLO, detectores, guardians, el pipeline y su ruta, monitores sintéticos). La lista completa, con el uso de cada permiso, está en el manifiesto de la app y en su documento PERMISSIONS.',
+  },
+  'help.ga.update': {
+    en: 'Updating the app: from a terminal (npx dt-app deploy) keeps the PoC; through Hub → Upload app it is reinstalled and the PoC must be exported before and imported after (Settings → Move this PoC).',
+    'pt-BR': 'Atualizar o app: pelo terminal (npx dt-app deploy) mantém a PoC; pelo Hub → Upload app ele é reinstalado e a PoC precisa ser exportada antes e importada depois (Configurações → Mover esta PoC).',
+    es: 'Actualizar la app: desde una terminal (npx dt-app deploy) conserva la PoC; por Hub → Upload app se reinstala y la PoC debe exportarse antes e importarse después (Configuración → Mover esta PoC).',
+  },
+
+  // ---- the Help menu
+  'help.menu.userGuide': { en: 'User guide (all topics)', 'pt-BR': 'Guia de uso (todos os temas)', es: 'Guía de uso (todos los temas)' },
+} satisfies Record<string, Entry>;

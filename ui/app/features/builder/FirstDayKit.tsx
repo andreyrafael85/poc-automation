@@ -15,7 +15,7 @@ import { KitFold } from './KitFold';
 import { browserTimeZone } from './PocAutomationKits';
 import { actorLabel } from './ServiceUserPicker';
 import { openInWorkflows, parseRecipients, workflowFile } from './pocAutomation';
-import { buildFirstDayWorkflow, FIRSTDAY_ACTOR_POLICY, FIRSTDAY_EXTRA_WORDS, type FirstDayWords } from './pocFirstDay';
+import { buildFirstDayWorkflow, FIRSTDAY_ACTOR_POLICY, FIRSTDAY_EXTRA_WORDS, firstDayTargets, type FirstDayWords } from './pocFirstDay';
 
 /**
  * 3.9.9 — the PoC Builder's "First day of the PoC" report (the Workflows page; the owner's order of 2026-12-07): a workflow
@@ -92,7 +92,7 @@ export const FirstDayKit = () => {
 
   const body = () =>
     buildFirstDayWorkflow(
-      { recipients: recipients.valid, shared, timezone, thousands, setup, start: pocPlan.startDate, end: pocPlan.endDate, ...(actor === '' ? {} : { actor }) },
+      { recipients: recipients.valid, shared, timezone, thousands, setup, start: pocPlan.startDate, end: pocPlan.endDate, targets: firstDayTargets(pocPlan.criteria), ...(actor === '' ? {} : { actor }) },
       firstDayWords(t, customer),
     );
   const download = () => {

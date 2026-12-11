@@ -385,10 +385,10 @@ describe('buildPrintDeckSpec plans the slides of each profile', () => {
       ['k8s-cluster--prod', '03'],
       ['vulns--runtime', '04'],
     ]);
-    const many = Array.from({ length: 14 }, (_, index) => shot(`custom--s${index}`, 'custom', index, jpeg(`s${index}`), { approved: true, identityOk: true }, null));
+    const many = Array.from({ length: 18 }, (_, index) => shot(`custom--s${index}`, 'custom', index, jpeg(`s${index}`), { approved: true, identityOk: true }, null));
     const planned = planPrintDeck(many, 'se');
     expect(planned).toHaveLength(PRINT_BUDGET.pairs);
-    expect(planned.map((entry) => entry.number)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
+    expect(planned.map((entry) => entry.number)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14']);
   });
 
   it('keeps the story only with ≥ 3 steps and ≥ 2 thumbnails from kept prints; no thumbnail of a print the profile drops', () => {

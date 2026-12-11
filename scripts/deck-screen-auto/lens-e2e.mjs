@@ -51,7 +51,7 @@ const listen = (handler, host) =>
   });
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Screens served in another state: Logs whose query did not run, Transactions whose list came back empty (no rows). */
-const fakeState = { logsNotRun: false, txEmpty: false, noPatterns: false, noChart: false, loader: null };
+const fakeState = { logsNotRun: false, txEmpty: false, noPatterns: false, noChart: false, loader: null, rail: null, noData: null, notFound: null };
 /**
  * Words the real screens show besides the labels, before them in the page (the lab tenant, 2026-12-05): on Transactions the app's
  * own tab, the migration banner and the facets repeat "Transactions", "Requests", "Endpoint", "Failure" — the lens keeps
@@ -126,9 +126,13 @@ const frameServer = await listen((req, res) => {
     </body></html>`);
     return;
   }
+  // 0.3.2: a platform panel with nothing to draw ("No data available") beside every label the plan asked for.
+  const noData = fakeState.noData !== null && fakeState.noData === (url.searchParams.get('k') ?? '') ? '<div style="position:absolute;left:55%;top:62%">No data available</div>' : '';
+  // 0.3.3: the platform's not-found page (the owner's run of 2026-12-11: "Dashboard not found" arrived as ok).
+  const notFound = fakeState.notFound !== null && fakeState.notFound === (url.searchParams.get('k') ?? '') ? '<div style="position:absolute;left:45%;top:52%"><h2>Dashboard not found</h2></div>' : '';
   res.end(`<!doctype html><html lang="en"><body style="margin:0;font:16px sans-serif;background:#fff">
     <div style="position:absolute;left:0;right:0;top:0;height:48px;background:#dfe5ec"></div>
-    ${labelHtml}
+    ${labelHtml}${noData}${notFound}
   </body></html>`);
 }, 'localhost');
 const served = { intents: 0, intentLandings: 0 };
@@ -145,9 +149,11 @@ const tenant = await listen((req, res) => {
   }
   if (url.searchParams.has('intent')) served.intentLandings += 1;
   const key = url.searchParams.get('intent') ?? `${url.pathname}${url.search}`;
+  // 0.3.2: the platform's navigation collapsed to its 48 px rail (the owner's run of 2026-12-11) for the screen the test names.
+  const nav = fakeState.rail !== null && fakeState.rail === key ? 48 : 229;
   res.end(`<!doctype html><html lang="en"><body style="margin:0;font:16px sans-serif">
-    <nav style="position:fixed;left:0;top:0;width:229px;height:100vh;background:#223"></nav>
-    <main style="position:fixed;left:229px;top:0;right:0;bottom:0">
+    <nav style="position:fixed;left:0;top:0;width:${nav}px;height:100vh;background:#223"></nav>
+    <main style="position:fixed;left:${nav}px;top:0;right:0;bottom:0">
       <iframe src="https://localhost:${frameServer.address().port}/frame?k=${encodeURIComponent(key)}" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
     </main>
   </body></html>`);
@@ -486,6 +492,41 @@ try {
       JSON.stringify({ row: stuckRow, loading: stuck.diagnostics.loading, atShot: stuck.diagnostics.shots?.[0]?.loadingAtShot }),
     );
     fakeState.loader = null;
+
+    // 0.3.2 (the owner's run of 2026-12-11, the platform's navigation collapsed to its 48 px rail): the content's edge is
+    // read at 48 px — the picture 1720 px wide from there, nothing cut, no crop warning, the screen still approved alone.
+    fakeState.rail = addressKey(loaderShot);
+    const rail = await captureAgain(loaderShot.id);
+    const railShot = rail.manifest.shots?.[0] ?? {};
+    const railRow = rail.rows.find((row) => row.slot === loaderShot.id);
+    check(
+      'a navigation collapsed to its 48 px rail is read as the content’s edge: the picture starts there, uncut, and the screen is approved alone (0.3.2)',
+      railShot.clipX === 48 && railShot.width === 1720 && !(railShot.warnings ?? []).some((w) => /navigation edge not detected/.test(w)) && railRow?.approval === 'approved',
+      JSON.stringify({ clipX: railShot.clipX, width: railShot.width, warnings: railShot.warnings, row: railRow }),
+    );
+    fakeState.rail = null;
+
+    // 0.3.2: a panel that says "No data available" marks the screen, and the tab keeps it for a look.
+    fakeState.noData = addressKey(loaderShot);
+    const noData = await captureAgain(loaderShot.id);
+    const noDataRow = noData.rows.find((row) => row.slot === loaderShot.id);
+    check(
+      'a screen whose page shows "No data available" comes back marked, and the tab waits for a look (0.3.2)',
+      (noData.manifest.shots?.[0]?.warnings ?? []).includes('no_data') && (noData.diagnostics.shots?.[0]?.noData ?? 0) >= 1 && noDataRow?.approval === 'waiting' && (noDataRow?.why ?? '').includes('no-data'),
+      JSON.stringify({ warnings: noData.manifest.shots?.[0]?.warnings, noData: noData.diagnostics.shots?.[0]?.noData, row: noDataRow }),
+    );
+    fakeState.noData = null;
+
+    // 0.3.3: the platform's not-found page marks the screen, the log says so, and the tab keeps it for a look.
+    fakeState.notFound = addressKey(loaderShot);
+    const notFound = await captureAgain(loaderShot.id);
+    const notFoundRow = notFound.rows.find((row) => row.slot === loaderShot.id);
+    check(
+      'a screen that lands on the platform’s "not found" page comes back marked, and the tab waits for a look (0.3.3)',
+      (notFound.manifest.shots?.[0]?.warnings ?? []).includes('not_found') && (notFound.diagnostics.shots?.[0]?.notFound ?? 0) >= 1 && notFoundRow?.approval === 'waiting' && (notFoundRow?.why ?? '').includes('not-found'),
+      JSON.stringify({ warnings: notFound.manifest.shots?.[0]?.warnings, notFound: notFound.diagnostics.shots?.[0]?.notFound, row: notFoundRow }),
+    );
+    fakeState.notFound = null;
   }
 
   // 0.2.6: the discreet capture — the lens window minimized, the tab showing the progress. Headless Chromium paints a page
@@ -519,9 +560,12 @@ try {
     JSON.stringify({ ...discreetRun, text: undefined }),
   );
   check('a picture that comes out empty is taken again in front, and the tab says why', discreetRun.front >= 1 && /empty picture/.test(discreetRun.text), discreetRun.text.slice(0, 240));
+  // Taken in front: the blank failed-requests picture, retaken, plus every screen from smartscape (the forced timeout) to the
+  // end of the plan — whatever the plan's size (3.9.14: the seeded PoC's dashboards made it 13 screens).
+  const inFrontExpected = plan.shots.length - plan.shots.findIndex((shot) => /^smartscape/.test(shot.id)) + 1;
   check(
     'the window finds a place that paints on the first screen, and after a picture takes too long the rest is taken in front (0.2.7)',
-    discreetRun.placement === 'behind' && /^smartscape/.test(discreetRun.gaveUp ?? '') && discreetRun.front === 3 && /worked in the background behind your windows/.test(discreetRun.text) && /after a picture took too long/.test(discreetRun.text),
+    discreetRun.placement === 'behind' && /^smartscape/.test(discreetRun.gaveUp ?? '') && discreetRun.front === inFrontExpected && /worked in the background behind your windows/.test(discreetRun.text) && /after a picture took too long/.test(discreetRun.text),
     JSON.stringify({ placement: discreetRun.placement, gaveUp: discreetRun.gaveUp, front: discreetRun.front, text: discreetRun.text.slice(0, 300) }),
   );
   check('the first screen is compared in the background and in front, once, with its difference', (discreetRun.same === 'true' || discreetRun.same === 'false') && /Comparison on .+ differ by [\d.]+ %/.test(discreetRun.text), discreetRun.text.slice(0, 300));

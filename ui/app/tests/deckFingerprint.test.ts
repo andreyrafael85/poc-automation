@@ -31,6 +31,15 @@ import { setActiveLocaleTag } from '../utils/activeLocale';
  *
  * ## Re-pin log
  *
+ * - **3.9.14 — the owner's order of 2026-12-11: the TIP skill's story in the three decks ("Resumo primeiro, títulos de
+ *   ação, MTTR com × sem causa raiz, placar por critério, QA do deck … adicionar aos Decks Auto, App e Manual"). `kinds` /
+ *   `slides` / `package` / `preview` of `customer`, `se` and `options`** — a section with an action title built from its
+ *   facts (`WrapupSection.headline`) takes it as the slide's title and its name becomes the kicker (item A2; the fixture's
+ *   problems section gained one), and a new technical section right after the problems, "Time to close: with a root cause ×
+ *   without" (item A3, `mttrPair.ts`, from `prob.mttx` and `prob.mttx.rca`; the fixture gained it), so the agenda of
+ *   `options` reads twenty items. The `.pptx` changes **deliberately**. `bare` has no section and did not move. The slide
+ *   writers themselves did not change: a section without a headline draws as before (proven on this fixture before it
+ *   gained the headline and the section — every hash stood).
  * - **3.9.8 — the review before the release, 2026-12-07: the agenda lists every section. `slides` / `package` / `preview`
  *   of `options` only** — the review found the agenda stopping at sixteen items while a deck may have twenty sections since
  *   3.9.5, so the business part was not announced; told that this change needed his order (rule 12), the owner answered
@@ -123,27 +132,27 @@ import { setActiveLocaleTag } from '../utils/activeLocale';
 
 const GOLDEN = {
   kinds: {
-    customer: 'cover,agenda,section,executive,divider,section,capture,section,capture,divider,section,section,section,capture,section,section,section,end',
-    se: 'cover,agenda,section,executive,divider,section,capture,section,capture,divider,section,section,section,capture,section,section,section,end',
-    options: `cover,agenda,divider,section,section,section,section,divider,${'section,'.repeat(15)}end`,
+    customer: 'cover,agenda,section,executive,divider,section,section,capture,section,capture,divider,section,section,section,capture,section,section,section,end',
+    se: 'cover,agenda,section,executive,divider,section,section,capture,section,capture,divider,section,section,section,capture,section,section,section,end',
+    options: `cover,agenda,divider,section,section,section,section,section,divider,${'section,'.repeat(15)}end`,
     bare: 'cover,agenda,end',
   },
   slides: {
-    customer: '16cea354c82fcb9bcac1416354094754a2203ad267c7a9f5ffb00032f06d39d1',
-    se: 'b7b621ece9e2a01dd937d5f7ce3e1c47aba700db7ae7a7338a5f1c1cd3c12502',
-    options: '3b39652b88767bbc8bec1c5d7880f216f85eed8b37f60967ae9a0c4e95b326f5',
+    customer: '8ca6d5ad6a200dac4f0cb6ee27f54c55b6802445faaa0dc8d8139bd6f4b3d135',
+    se: '8e432c8be13e93dd58a741bf8c012881e8effcc081c5821b48977a8a335e5007',
+    options: '87e7aaff55a78e5c9d21a335401b51398be0b747c0cb89ab29e718761e652e67',
     bare: 'f5d17042a9ca19201fb6ff235151d6c4b835c63fee4066ce60f9e56077d447fe',
   },
   package: {
-    customer: '8597c8a55ea966a247521cf49c0aabe0b5e4df393b53cb23d767f85dd23c88b8',
-    se: '428113f2fb76cb1263f3a0f1b511aeaff1558dcba205de48b66be9af75291a61',
-    options: '7e9786923e6a9ae507ce8cc7cbe76cfe4549ed8070e97a39683326c239db7d36',
+    customer: '42f5c3d46fec0b7a53baffdca2d68bc3dc81368e438a5a6705173623a99a44ec',
+    se: '94232e9e85e47cc8fc0f93ab654e1fa8980a25cb42f78d89f8877b9e16902de4',
+    options: 'f053f3167ebb1736ee674eebb727bb97b10db93ceae02f4414fac76e5e4d9651',
     bare: '2f60e5bfbc70ce15c63d949c2af1ea70a63a092f720beca130550ab0baa8c2f4',
   },
   preview: {
-    customer: '4b6d6546c6cf4e56c5594aed6f64d9ec38d45a602a2b227c72bee1dd9e9dfa65',
-    se: 'd23b111516dae575d1823f6cbad7b5c621d53dd223692b569d6c8a07ec3650e8',
-    options: '0b8328142a28ac409327e0a3f07894bc28ed89b389e8c6a42e2532137c74c42f',
+    customer: 'e07d46c6967e5cedc0ca706f7ea8fa89c5af45a884decabdf85d5b4603fd76a1',
+    se: '834a40610ddf3c10bd550e9cb65ea944b40c02e308e66a28269302acf6ce470a',
+    options: '776602e387bdd95592ea888af3bbab354a495b33e8ce1627e2b3af5dd0c58095',
     bare: '74202726cc498efd641d9343d5cf3529c9d216fbe84745a41855acdd60c41943',
   },
 } as const;
@@ -195,6 +204,8 @@ const MODEL: WrapupModel = {
   technical: [
     {
       id: 'problems',
+      // 3.9.14 (the TIP skill, item A2): the action title the slide takes; the section's name becomes the kicker.
+      headline: 'Dynatrace Intelligence closed 97% of 2,606 problems, 2.1 h each',
       title: 'Problems & Dynatrace Intelligence',
       subtitle: 'Detected with no alerting rule written',
       narrative: ['2,606 problems detected in 7 days', 'Most of them closed on their own', 'Errors lead', 'Fourth line', 'Fifth line', 'Sixth line, cut'],
@@ -208,6 +219,21 @@ const MODEL: WrapupModel = {
         { label: 'f, cut', value: '6' },
       ],
       bars: { title: 'MTTR by category (h)', items: [{ label: 'ERROR', value: 11.5 }, { label: 'RESOURCE', value: 18.9 }, { label: 'AVAILABILITY', value: 2 }] },
+    },
+    // 3.9.14 (the TIP skill, item A3): the time to close with a root cause named × without, right after the problems.
+    {
+      id: 'mttr',
+      title: 'Time to close: with a root cause × without',
+      headline: 'Problems with a named root cause closed 5.5× faster',
+      subtitle: 'The closed problems of the window, those whose root cause Dynatrace Intelligence named against the others',
+      narrative: ['Of the 30 problems closed in the window, 10 had their root cause named by Dynatrace Intelligence.', 'Those closed in 30 min on average, against 2 h 45 min for the others: 5.5× faster when the cause is on the screen.', 'Method: the mean of the resolved time of the closed problems, duplicates out.'],
+      kpis: [
+        { label: 'Closed with a root cause', value: '10', emoji: '🎯' },
+        { label: 'Mean, with a root cause', value: '30 min', emoji: '⏱️', status: 'good' },
+        { label: 'Mean, without one', value: '2 h 45 min', emoji: '⏳' },
+      ],
+      bars: { title: 'Mean time to close, in hours', items: [{ label: 'With a root cause named', value: 0.5 }, { label: 'Without one', value: 2.75 }] },
+      assist: ['A named root cause is the proof of value the customer asks for most: show these two bars before any screen.'],
     },
     {
       id: 'rca',
@@ -577,7 +603,8 @@ describe('the Tech Wrapup deck is byte-identical to the pinned golden', () => {
     expect(cover?.customerLogo).toBeNull();
     expect(at(options, 'agenda')?.title).toBe('Roteiro do dia');
     // 3.9.8: every section is announced (the agenda stopped at 16 until 3.9.7).
-    expect(at(options, 'agenda')?.items).toHaveLength(19);
+    // 3.9.14: the time-to-close section joined the technical part (20 items).
+    expect(at(options, 'agenda')?.items).toHaveLength(20);
     expect(at(options, 'agenda')?.items.some((item) => item.endsWith('…'))).toBe(true);
     expect(at(options, 'end')?.partnerLogo).toBeNull();
     expect(options.confidential).toBe(MODEL.strings.confidential);

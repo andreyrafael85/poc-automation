@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.9.14 — the decks answer first; the Lens 0.3.3; a Help page
+
+- **Tech Wrapup decks (App, Auto, Manual):** "In short" opens the decks of real screens (criteria met, the incident, the
+  root cause, what the PoC built, the time to close, the three messages and the ask), then the scoreboard of the plan's
+  criteria. Every slide has an action title built from the facts it read (a missing fact keeps the neutral title). A
+  slide compares the mean time to close problems with and without a named root cause (a ratio only over five problems
+  on each side). A deck QA lists cut titles, dense slides, screens without "Why it matters", figures without a source
+  and slides without notes.
+- **Findings by Dynatrace Intelligence (opt-in):** on a click, up to three findings over the deck's figures; a line is
+  kept only when it cites a listed figure with that figure's own numbers; money never leaves the app; each finding is
+  ticked before it enters the customer deck.
+- **Tech Wrapup Auto:** the PoC Builder's best three dashboards, by preference and only with data in the plan's reads,
+  dropped when the document no longer exists; up to 14 screens in the deck. The starter pack opens on those three.
+- **PoC Automation Lens 0.3.3:** a navigation collapsed to its 48 px rail is read as the content's edge; a screen that
+  shows "No data available" or the platform's "not found" page waits for a look; the log names the plan, its age and,
+  screen by screen, the window shown; the tab warns when a package came from another plan.
+- **Help page** (`/help`): getting started from what is saved, concepts, the path of the PoC, shortcuts,
+  troubleshooting, privacy and six guides.
+- **First-day report:** the plan's targets beside the figures the workflow reads. **SE Report PDF:** no heading left at a
+  page's foot. **Recover the register:** a kit's name anywhere in a document's name.
+
 ## 3.9.13 — the workflows' PDFs redesigned; the register recovered; the fixes of 3.9.12
 
 - **The PDFs the workflows write** (First day, problem impact), after a dashboard model: a strip with the PoC's day

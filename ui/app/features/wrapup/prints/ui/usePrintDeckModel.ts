@@ -8,10 +8,11 @@ import { methodologyFor, methodologyGaps } from '../analysis/methodology';
 import { analysisFor, customerSafe } from '../analysis/narrative';
 import { pinsFor, placePins } from '../analysis/pins';
 import { deckTimeZone, formatDayTime } from '../analysis/sourced';
+import { actionTitleFor } from '../analysis/actionTitle';
 import { storyFor } from '../analysis/story';
 import { BakeCache, bakeAll, canonicalMasks, type BakeInput } from '../capture/bake';
 import { PRINT_SPACE } from '../constants';
-import { buildPrintDeckSpec, citedQueryIds, planPrintDeck, printDeckLabels, type PrintDeckShot } from '../deck/buildPrintDeckSpec';
+import { buildPrintDeckSpec, citedQueryIds, planPrintDeck, printDeckLabels, type PrintDeckExtras, type PrintDeckShot } from '../deck/buildPrintDeckSpec';
 import type { PrintImage } from '../deck/slides';
 import { useEvidencePacks } from '../evidence/useEvidencePacks';
 import { LAYOUTS } from '../plan/pinTemplates';
@@ -51,6 +52,8 @@ export interface DeckAssemblyInput {
   viewerZone?: string;
   /** 3.5.5: the methodology and DQL appendix ("Incluir apêndice técnico"), off by default. */
   includeAppendix?: boolean;
+  /** 3.9.14: the criteria, the time to close, the register's count and the findings the tab read beyond the screens (the summary and the scoreboard). */
+  extras?: Omit<PrintDeckExtras, 'incident'>;
 }
 
 export interface DeckAssembly {
@@ -146,6 +149,8 @@ export function assembleDeck(input: DeckAssemblyInput): DeckAssembly {
       slot: { id: slot.id, kind: slot.kind, order: slot.order },
       title,
       headline: analysis?.headline ?? fallbackHeadlineOf(slot.kind, t),
+      // 3.9.14 (item A2): the action title from the facts the pack read; null keeps the neutral title.
+      actionTitle: actionTitleFor(slot, pack, ctx),
       what: whatOf(slot.kind, t),
       // 3.9.5 (proposal v10, D6): why the screen matters to the business, beside the technical reading.
       matters: mattersOf(slot.kind, t),
@@ -181,6 +186,18 @@ export function assembleDeck(input: DeckAssemblyInput): DeckAssembly {
     methodology,
     labels: printDeckLabels(t),
     includeAppendix: input.includeAppendix === true,
+    extras: {
+      ...(input.extras ?? {}),
+      incident:
+        plan.incident === null
+          ? null
+          : {
+              displayId: plan.incident.displayId,
+              rootName: plan.incident.rootCauseName,
+              // Minutes from start to end only once the incident closed; an open one has no end to count to.
+              minutes: plan.incident.endIso === null || plan.incident.durationNs === null ? null : Math.max(1, Math.round(plan.incident.durationNs / 60_000_000_000)),
+            },
+    },
   });
   return { shots, spec, ctx, keptWithPrint };
 }
@@ -259,8 +276,10 @@ export function usePrintDeckModel(args: {
   translation: Pick<Translation, 't' | 'tCount' | 'locale'>;
   /** 3.5.5: the methodology and DQL appendix, off by default. */
   includeAppendix?: boolean;
+  /** 3.9.14: the criteria, the time to close, the register's count and the findings (`useDeckExtras`, the Intelligence panel). */
+  extras?: Omit<PrintDeckExtras, 'incident'>;
 }): PrintDeckModel {
-  const { plan, assets, approvals, profile, identity, translation } = args;
+  const { plan, assets, approvals, profile, identity, translation, extras } = args;
   const includeAppendix = args.includeAppendix === true;
 
   // Every print by its slot (the evidence engine reads by slot); the deck's own records are the usable ones.
@@ -376,8 +395,9 @@ export function usePrintDeckModel(args: {
         identity,
         viewerZone,
         includeAppendix,
+        extras,
       }),
-    [plan, deckRecords, images, approvals, bundle, executed, profile, translation, identity, viewerZone, includeAppendix],
+    [plan, deckRecords, images, approvals, bundle, executed, profile, translation, identity, viewerZone, includeAppendix, extras],
   );
 
   const droppedForCustomer = useMemo(() => {

@@ -379,7 +379,10 @@ describe('the shot planner proposes the screens of what the PoC created', () => 
     const plan = buildShotPlan(plannerInputs(PLAN), [], NO_OVERRIDES);
     const of = (kind: string) => plan.slots.find((slot) => slot.kind === kind);
     expect(of('built-dashboard')?.chosen?.url).toBe('https://abc12345.apps.dynatrace.com/ui/apps/dynatrace.dashboards/dashboard/dash-overview');
-    expect(of('built-dashboard')?.alternates.map((alternate) => alternate.entityId)).toEqual(['dash-sre']);
+    // 3.9.14: each dashboard on a slot of its own (up to three), gated by the reads the planner did: these inputs read no
+    // problem and no service, so the SRE dashboard stays out (nothing to show), and the overview has no alternate left.
+    expect(plan.slots.filter((slot) => slot.kind === 'built-dashboard').map((slot) => slot.chosen?.entityId)).toEqual(['dash-overview']);
+    expect(of('built-dashboard')?.alternates).toEqual([]);
     expect(of('built-slos')?.chosen?.url).toBe('https://abc12345.apps.dynatrace.com/ui/apps/dynatrace.service.level.objectives/');
     expect(of('built-workflows')?.chosen?.url).toBe('https://abc12345.apps.dynatrace.com/ui/apps/dynatrace.automations/executions');
     for (const kind of ['built-dashboard', 'built-slos', 'built-workflows']) {
@@ -392,7 +395,7 @@ describe('the shot planner proposes the screens of what the PoC created', () => 
     expect(of('built-dashboard')?.included).toBe(true);
     expect(of('built-workflows')?.probeOnly).toBe(true);
     // Before the SE's own screens.
-    expect(of('built-workflows')?.order).toBeLessThan(14);
+    expect(of('built-workflows')?.order).toBeLessThan(16);
   });
 
   it('proposes none of them when the PoC Builder created nothing', () => {

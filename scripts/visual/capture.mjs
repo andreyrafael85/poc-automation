@@ -16,6 +16,7 @@
  */
 
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -104,6 +105,7 @@ Other modes
                        the Tech Wrapup .pptx (opens as a zip, one slide part per slide), the deck tab, and (3.2.7)
                        the real-prints deck end to end (shot list -> drawn companion ZIP -> approvals -> .pptx, PDF)
                        --only report-print,assessment-print,wrapup-pptx,wrapup-deck,prints-deck   limits the exports to those blocks
+  --locale pt-BR       the language of the exports and of the routes that carry none (default en)
   --captures a,b       with --exports (wrapup-deck): pick these capture options before "Prepare captures", e.g.
                        problems.arrivals,problems.mix (3.4.18 — to photograph options that are not a section's default)
   --list               print routes, catalog ids and fixture coverage, then exit
@@ -441,7 +443,8 @@ function pageUrl(base, route, scenario, extra = {}) {
   // a PoC plan with dates and success criteria), so the configured pages are captured too.
   // A route may carry its own query (3.2.6: `/settings?tab=plan` opens a tab of the page).
   const [path, query = ''] = route.split('?');
-  const params = new URLSearchParams({ scenario, locale: 'en', exec: '0', ...(args.seed ? { state: 'seeded' } : {}), ...Object.fromEntries(new URLSearchParams(query)), ...extra });
+  // 3.9.14: `--locale pt-BR` renders the exports (and the routes without a locale of their own) in that language.
+  const params = new URLSearchParams({ scenario, locale: typeof args.locale === 'string' && args.locale !== '' ? args.locale : 'en', exec: '0', ...(args.seed ? { state: 'seeded' } : {}), ...Object.fromEntries(new URLSearchParams(query)), ...extra });
   const trimmed = path === '/' ? '' : path.replace(/^\//, '');
   return `${base}ui/${trimmed}?${params.toString()}`;
 }
@@ -860,8 +863,30 @@ async function runStates({ browser, base }) {
         return { ok, note: `menu items: ${items.map((s) => s.trim()).join(' | ')}` };
       },
     },
+    // 3.9.14: "Get started" opens the Help page (`help-page` below), no longer a sheet.
+    {
+      name: 'help-page',
+      route: '/help',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        const help = page.getByTestId('help-page');
+        await help.waitFor({ timeout: 15000 });
+        const toc = await page.locator('[data-testid="help-toc"] a').count();
+        const steps = await page.locator('[data-testid="help-start-steps"] li').count();
+        const done = await page.locator('[data-testid="help-start-steps"] li[data-done="true"]').count();
+        const progress = ((await page.getByTestId('help-start-progress').textContent()) ?? '').trim();
+        const headings = await page.locator('[data-testid="help-page"] section h2').count();
+        // A guide: its table, and the way back.
+        await page.locator('[data-testid="help-toc"] a[href$="/help?doc=builder"]').click();
+        const guide = await page.getByTestId('help-guide-builder').waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+        const rows = guide ? await page.locator('[data-testid="help-guide-builder"] tbody tr').count() : 0;
+        await page.locator('[data-testid="help-toc"] a[href$="/help#get-started"]').click();
+        await page.getByTestId('help-start-steps').waitFor({ timeout: 10000 });
+        const next = await page.locator('[data-testid="help-start-next"] li').count();
+        return { ok: toc === 14 && steps >= 6 && done >= 1 && next === 2 && headings === 8 && guide && rows === 9, note: `toc links: ${toc}; steps: ${steps} (${done} done; "${progress}"); next: ${next}; sections: ${headings}; builder guide rows: ${rows}` };
+      },
+    },
     ...[
-      ['guide', /get started|primeiros passos/i],
       ['whats-new', /what.?s new|novidades/i],
       ['methodology', /methodology|metodologia/i],
       ['sources', /data sources|fontes/i],
@@ -1480,6 +1505,38 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         const names = tabs.join(' | ');
         const ok = names === 'General report | First day | Tech Wrapup Auto | Tech Wrapup App | Tech Wrapup Manual' && step2 === 1 && /kit=workflows&item=firstday/.test(link ?? '') && toAuto === 1;
         return { ok, note: `tabs: ${names}; First day step 2: ${step2}, its link: ${link}; the manual tab points to the Auto one and opens it: ${toAuto}` };
+      },
+    },
+    // ---- 3.9.14: the TIP skill's story in the decks — the App's action titles and time-to-close slide, the Intelligence panel
+    // (idle, nothing asked), the deck QA; and the Auto deck's "In short" and scoreboard slides from the seeded PoC ----
+    {
+      name: 'deck-story',
+      route: '/report',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        await page.getByRole('tab', { name: 'Tech Wrapup App', exact: true }).waitFor({ timeout: 20000 });
+        await page.getByRole('tab', { name: 'Tech Wrapup App', exact: true }).click();
+        const intel = page.getByTestId('deck-intel');
+        await intel.waitFor({ timeout: 30000 });
+        const phase = await intel.getAttribute('data-phase');
+        const askEnabled = await page.getByTestId('deck-intel-ask').isEnabled();
+        const qa = page.getByTestId('deck-qa');
+        await qa.waitFor({ timeout: 8000 });
+        const qaCount = await qa.getAttribute('data-count');
+        // The preview: the time-to-close slide, and a slide whose title is an action sentence with its section name under it.
+        const previewTitles = await page.locator('[data-slide-kind="section"] [data-slide-title], [data-slide-kind="section"] h2, [data-slide-kind="section"] h3').allTextContents().catch(() => []);
+        const mttr = await page.locator('[data-slide-kind="section"]').filter({ hasText: /Time to close/ }).count();
+        const acted = await page.locator('[data-slide-kind="section"]').filter({ hasText: /problems detected, \d+% already closed/ }).count();
+        const codes = await page.locator('[data-testid="deck-qa"] li').evaluateAll((items) => items.map((item) => item.getAttribute('data-code'))).catch(() => []);
+        await page.getByRole('tab', { name: 'Tech Wrapup Auto', exact: true }).click();
+        await page.getByTestId('prt-qa').waitFor({ timeout: 30000 }).catch(() => undefined);
+        const prtIntel = await page.getByTestId('prt-intel').count();
+        const prtQa = await page.getByTestId('prt-qa').count();
+        // 3.9.14: the top three dashboards of the PoC Builder, one slot each (the seeded PoC created four).
+        await page.locator('[data-testid="sa-plan"][data-ready="true"]').waitFor({ timeout: 60000 }).catch(() => undefined);
+        const dashboards = await page.locator('[data-testid="sa-plan"] [data-slot^="built-dashboard--"]').evaluateAll((items) => [...new Set(items.map((item) => item.getAttribute('data-slot')))]);
+        const ok = phase === 'idle' && askEnabled && qaCount !== null && mttr >= 1 && acted >= 1 && prtIntel === 1 && prtQa === 1 && dashboards.length === 3 && !dashboards.some((id) => /k8s/.test(id ?? ''));
+        return { ok, note: `Intelligence panel idle: ${phase === 'idle'}, ask enabled: ${askEnabled}; QA observations: ${qaCount} (${codes.join(',')}); time-to-close slide: ${mttr}; action titles: ${acted} (${previewTitles.length} titles read); Auto tab panel + QA: ${prtIntel}/${prtQa}; dashboards in the Auto plan: ${dashboards.join(' ')}; nothing asked of the platform` };
       },
     },
     // ---- 3.8.2: the PoC Builder's predictive-capacity kit (the Workflows tab) — four forecasts, nothing created ----
@@ -2117,12 +2174,52 @@ async function runExports({ browser, base, loader }) {
       fs.writeFileSync(path.join(outDir, file), pdf);
       const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
       Object.assign(entry, probe, { pdfPages: pages, pdfBytes: pdf.length });
+      // 3.9.14: the page breaks, read from the text of each page (pdftotext): no page ends on a section heading and the
+      // last page holds more than the footer. The owner's print (real data, another height for every block) broke where
+      // the fixture's did not, so the same document is also printed with two other top margins — each shifts every
+      // break — and all three must pass. Only the first PDF is kept.
+      const headings = await page.evaluate(() =>
+        [...document.querySelectorAll('main h2, main h3')]
+          .filter((el) => el.getBoundingClientRect().height > 0)
+          .map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
+          .filter((text) => text.length >= 4),
+      );
+      const breakProblems = (buffer, label) => {
+        let text;
+        try {
+          text = execFileSync('pdftotext', ['-layout', '-', '-'], { input: buffer, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
+        } catch {
+          return [];
+        }
+        const pagesText = text.split('\f').map((p) => p.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)).filter((p) => p.length > 0);
+        const out = [];
+        pagesText.forEach((lines, n) => {
+          const last = lines[lines.length - 1] ?? '';
+          const heading = headings.find((h) => h === last || (last.length >= 8 && h.startsWith(last)));
+          if (heading !== undefined && n < pagesText.length - 1) out.push(`${label}: page ${n + 1} ends on the heading "${heading.slice(0, 50)}"`);
+        });
+        const lastPage = pagesText[pagesText.length - 1] ?? [];
+        if (lastPage.length < 6) out.push(`${label}: the last page holds only ${lastPage.length} line(s)`);
+        return out;
+      };
+      const breaks = [...breakProblems(pdf, 'margin 12mm')];
+      if (name === 'report-print') {
+        for (const top of ['20mm', '28mm']) {
+          const again = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true, margin: { top, bottom: '12mm', left: '10mm', right: '10mm' } });
+          breaks.push(...breakProblems(again, `top margin ${top}`));
+        }
+        // The owner prints with the margins off.
+        const bare = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } });
+        breaks.push(...breakProblems(bare, 'no margin'));
+      }
+      entry.breaks = breaks;
       entry.problems = [
         ...(pages < 2 ? [`the report printed on ${pages} page(s): it must flow across several`] : []),
         ...(probe.chrome.length > 0 ? [`chrome visible in print: ${probe.chrome.join(', ')}`] : []),
         ...(probe.skipLinkVisible ? ['the skip link is visible in print'] : []),
         ...(probe.scrollWidth > probe.clientWidth + 1 ? [`sideways overflow in print (${probe.scrollWidth} > ${probe.clientWidth})`] : []),
         ...(probe.sections < 3 ? [`only ${probe.sections} [data-print-section] blocks`] : []),
+        ...breaks,
       ];
       entry.ok = entry.problems.length === 0;
     } catch (error) {
@@ -2707,6 +2804,8 @@ async function runPrintsDeck({ browser, base, loader, outDir, JSZip }) {
   const page = await context.newPage();
   const sink = attachSinks(page);
   const kindsNow = () => page.evaluate(() => [...document.querySelectorAll('[data-wrap-slide]')].map((slide) => slide.getAttribute('data-slide-kind')));
+  // 3.9.14: a print of what the PoC built (a dashboard, the SLO app, the workflow runs) has no analysis slide by design.
+  const builtPrintsNow = () => page.evaluate(() => [...document.querySelectorAll('[data-wrap-slide]')].map((slide) => /^built-/.test(slide.querySelector('[data-shot-kind]')?.getAttribute('data-shot-kind') ?? '')));
   const deckReady = async () => {
     await page.waitForSelector('[data-testid="prt-download-deck"]', { timeout: 120000 });
     await page.waitForFunction(() => !/Reading the evidence of the prints|Preparing the images with their masks/.test(document.body.innerText), null, { timeout: 120000 });
@@ -2886,6 +2985,7 @@ async function runPrintsDeck({ browser, base, loader, outDir, JSZip }) {
     await page.waitForFunction(() => document.querySelector('[data-wrap-slide][data-slide-kind="methodology"]') !== null, null, { timeout: 30000 }).catch(() => undefined);
     await deckReady();
     const customerKinds = await kindsNow();
+    const customerBuilt = await builtPrintsNow();
     const customer = await page.evaluate((title) => {
       const deck = [...document.querySelectorAll('[data-wrap-slide]')];
       const printImages = [...document.querySelectorAll('img[data-print-image]')];
@@ -2904,14 +3004,14 @@ async function runPrintsDeck({ browser, base, loader, outDir, JSZip }) {
     customer.kinds = customerKinds;
     customer.buttonsWithPowerPoint = (await page.getByRole('button').allTextContents()).filter((text) => /PowerPoint/.test(text));
     const printCount = (kinds) => kinds.filter((kind) => kind === 'print').length;
-    const kindChecks = (label, kinds) => {
+    const kindChecks = (label, kinds, built = []) => {
       check(kinds[0] === 'cover' && kinds[kinds.length - 1] === 'end', `${label}: slide order ${kinds.join(',')}`);
       check(kinds.includes('story'), `${label}: no story slide (${kinds.join(',')})`);
       check(kinds.includes('methodology'), `${label}: no methodology slide`);
-      const lonely = kinds.flatMap((kind, index) => (kind === 'print' && kinds[index + 1] !== 'analysis' ? [index + 1] : []));
+      const lonely = kinds.flatMap((kind, index) => (kind === 'print' && kinds[index + 1] !== 'analysis' && built[index] !== true ? [index + 1] : []));
       check(lonely.length === 0, `${label}: print slide(s) ${lonely.join(', ')} not followed by their analysis`);
     };
-    kindChecks('customer', customerKinds);
+    kindChecks('customer', customerKinds, customerBuilt);
     check(customer.printImages === printCount(customerKinds), `customer: ${customer.printImages} img[data-print-image] for ${printCount(customerKinds)} print slides`);
     check(customer.whatItShows === 0, `customer: ${customer.whatItShows} img[data-capture-img] on this tab`);
     check(printCount(customerKinds) === list.shots.length - 1, `customer: ${printCount(customerKinds)} print slides, expected ${list.shots.length - 1} (one print unapproved)`);
@@ -2956,6 +3056,7 @@ async function runPrintsDeck({ browser, base, loader, outDir, JSZip }) {
     await page.waitForFunction((count) => document.querySelectorAll('img[data-print-image]').length > count, customer.printImages, { timeout: 60000 }).catch(() => undefined);
     await deckReady();
     const seKinds = await kindsNow();
+    const seBuilt = await builtPrintsNow();
     const se = await page.evaluate((title) => {
       const printImages = [...document.querySelectorAll('img[data-print-image]')];
       const left = printImages.find((img) => (img.getAttribute('alt') ?? '').includes(title));
@@ -2972,7 +3073,7 @@ async function runPrintsDeck({ browser, base, loader, outDir, JSZip }) {
     // Controls: the leak checks above measure something only while the carriers reach a slide — the B15 signature
     // that starts with the fake e-mail (shown redacted) and, for the Customer host check, the SE methodology's host.
     check(se.text.includes(app.REDACTED), `SE preview: no "${app.REDACTED}" on any slide, so the fake e-mail of the B15 signature no longer reaches one and the leak checks prove nothing`);
-    kindChecks('SE', seKinds);
+    kindChecks('SE', seKinds, seBuilt);
     check(se.printImages === printCount(seKinds), `SE: ${se.printImages} img[data-print-image] for ${printCount(seKinds)} print slides`);
     check(se.whatItShows === 0, `SE: ${se.whatItShows} img[data-capture-img]`);
     check(printCount(seKinds) === list.shots.length, `SE: ${printCount(seKinds)} print slides for ${list.shots.length} prints`);

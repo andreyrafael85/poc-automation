@@ -106,10 +106,11 @@ const ORDER: Readonly<Record<ShotKind, number>> = {
   vulnerabilities: 9,
   host: 10,
   // 3.9.5: what the PoC created, after the planned screens; the SE's own screens close the plan.
+  // 3.9.14: up to three dashboards (11, 12, 13 — `MAX_BUILT_DASHBOARDS`), then the SLO app and the workflow runs.
   'built-dashboard': 11,
-  'built-slos': 12,
-  'built-workflows': 13,
-  custom: 14,
+  'built-slos': 14,
+  'built-workflows': 15,
+  custom: 16,
 };
 
 export const LAYOUT_OF: Readonly<Record<ShotKind, LayoutKey>> = {
@@ -346,6 +347,8 @@ interface Draft {
   incident: IncidentSnapshot | null;
   /** The problem re-centres the whole plan instead (`usePlannerInputs(preferredIncident)`). */
   swappable: boolean;
+  /** 3.9.14: the n-th draft of a kind that takes several slots (the dashboards), added to the kind's order. */
+  orderOffset?: number;
 }
 
 const text = (key: StringKey, params: Record<string, string> = {}): I18nText => ({ key, params });
@@ -771,39 +774,115 @@ export const WORKFLOW_EXECUTIONS_PATH = 'dynatrace.automations/executions';
  * (the app never knows whether one was saved), so their screen is proposed only once the PoC Builder created something,
  * and as "probe only" until a probe on this tenant opens it.
  */
+/** 3.9.14: how many of the PoC Builder's dashboards the deck shows (the owner: "um top 3 deles … para o documento não ficar grande"). */
+export const MAX_BUILT_DASHBOARDS = 3;
+
+/**
+ * 3.9.14 (the owner's request of 2026-12-11): the order the PoC Builder's dashboards are preferred in — the environment's
+ * health and SLOs, then operation and reliability, then the digital experience when the tenant has real users, then the
+ * rest — and the gate each one passes only when the reads the planner already did show it has data in the app's window
+ * (nothing new is read; the Lens's own "No data available" guard covers the capture itself). A dashboard with no read of
+ * its own here (cloud, logs, the older "Value of the PoC") is never gated, only ranked last.
+ */
+export const DASHBOARD_PREFERENCE: readonly string[] = ['overview', 'sre', 'experience', 'aiops', 'kubernetes', 'infra', 'database', 'security', 'cloud', 'logs', 'poc', 'capacity'];
+
+export interface RankedDashboard {
+  dashboard: NonNullable<PlannerInputs['built']>['dashboards'][number];
+  /** The why-line: what the dashboard shows and the read that let it in. */
+  why: I18nText;
+}
+
+/** The dashboards that pass their gate, best first; the ones that do not are left out of the deck's plan. */
+export function rankBuiltDashboards(inputs: PlannerInputs, fmt: Formatter): RankedDashboard[] {
+  const built = inputs.built;
+  if (built === undefined) return [];
+  const problems = (inputs.incident === null ? 0 : 1) + inputs.others.length;
+  const frontends = inputs.frontendRows.filter((row) => row.requests > 0);
+  const gate = (specialty: string): Record<string, string> | null => {
+    switch (specialty) {
+      case 'overview':
+        return {};
+      case 'sre':
+        // Problems or service health: either section has data; the why-line names the one read.
+        return problems > 0 ? { problems: fmt.count(problems) } : inputs.services.length > 0 ? { services: fmt.count(inputs.services.length) } : null;
+      case 'aiops':
+        return problems > 0 ? { problems: fmt.count(problems) } : null;
+      case 'experience':
+        return frontends.length > 0 ? { frontends: fmt.count(frontends.length), requests: fmt.count(frontends.reduce((sum, row) => sum + row.requests, 0)) } : null;
+      case 'kubernetes':
+        return inputs.clusterRows.length > 0 ? { clusters: fmt.count(inputs.clusterRows.length) } : null;
+      case 'infra':
+        return inputs.hosts.length > 0 ? { hosts: fmt.count(inputs.hosts.length) } : null;
+      case 'database':
+        return inputs.services.length > 0 ? { services: fmt.count(inputs.services.length) } : null;
+      case 'security':
+        return inputs.security.outcome === 'ok' && inputs.security.open > 0 ? { open: fmt.count(inputs.security.open) } : null;
+      default:
+        return {};
+    }
+  };
+  const rank = (specialty: string) => {
+    const index = DASHBOARD_PREFERENCE.indexOf(specialty);
+    return index === -1 ? DASHBOARD_PREFERENCE.length : index;
+  };
+  return [...built.dashboards]
+    .sort((a, b) => rank(a.specialty) - rank(b.specialty) || a.createdAt.localeCompare(b.createdAt))
+    .flatMap((dashboard) => {
+      const facts = gate(dashboard.specialty);
+      if (facts === null) return [];
+      const created = Date.parse(dashboard.createdAt);
+      const key = dashboard.specialty === 'sre' && facts.services !== undefined ? 'prt.why.dash.sreServices' : (DASHBOARD_WHY[dashboard.specialty] ?? 'prt.why.builtDashboard');
+      return [{ dashboard, why: text(key, { name: dashboard.name, date: Number.isFinite(created) ? new Date(created).toLocaleDateString(inputs.locale, { timeZone: inputs.timeZone }) : DASH, ...facts }) }];
+    });
+}
+
+/** The why-line of each kit's dashboard: what it shows, in the deck's language (`prt.why.dash.*`, 3.9.14). */
+const DASHBOARD_WHY: Readonly<Record<string, StringKey>> = {
+  overview: 'prt.why.dash.overview',
+  sre: 'prt.why.dash.sre',
+  experience: 'prt.why.dash.experience',
+  aiops: 'prt.why.dash.aiops',
+  kubernetes: 'prt.why.dash.kubernetes',
+  infra: 'prt.why.dash.infra',
+  database: 'prt.why.dash.database',
+  security: 'prt.why.dash.security',
+  cloud: 'prt.why.dash.cloud',
+  logs: 'prt.why.dash.logs',
+  poc: 'prt.why.dash.poc',
+};
+
 function builtDrafts(inputs: PlannerInputs, fmt: Formatter): Draft[] {
   const built = inputs.built;
   if (built === undefined || !built.any) return [];
   const drafts: Draft[] = [];
-  if (built.dashboards.length > 0) {
+  // 3.9.14: up to three dashboards, each on a slot of its own, the best first; the ones left over are every slot's alternates.
+  const ranked = rankBuiltDashboards(inputs, fmt);
+  const top = ranked.slice(0, MAX_BUILT_DASHBOARDS);
+  const rest = ranked.slice(MAX_BUILT_DASHBOARDS);
+  const toCandidate = ({ dashboard, why }: RankedDashboard) =>
+    candidate({
+      entityId: dashboard.id,
+      entityName: dashboard.name,
+      url: appUrl(inputs.tenantHost, builtDashboardPath(dashboard.id)),
+      evidence: 'verified',
+      why,
+      key: dashboard.id,
+      subject: { kind: 'none' },
+      title: text('prt.title.builtDashboard', { name: dashboard.name }),
+      facts: {},
+      incident: null,
+    });
+  top.forEach((entry, index) => {
     drafts.push({
       kind: 'built-dashboard',
-      candidates: uniqueById(
-        built.dashboards.map((dashboard) => {
-          const created = Date.parse(dashboard.createdAt);
-          return candidate({
-            entityId: dashboard.id,
-            entityName: dashboard.name,
-            url: appUrl(inputs.tenantHost, builtDashboardPath(dashboard.id)),
-            evidence: 'verified',
-            why: text('prt.why.builtDashboard', {
-              name: dashboard.name,
-              date: Number.isFinite(created) ? new Date(created).toLocaleDateString(inputs.locale, { timeZone: inputs.timeZone }) : DASH,
-            }),
-            key: dashboard.id,
-            subject: { kind: 'none' },
-            title: text('prt.title.builtDashboard', { name: dashboard.name }),
-            facts: {},
-            incident: null,
-          });
-        }),
-      ),
+      candidates: uniqueById([toCandidate(entry), ...rest.map(toCandidate)]),
       reason: 'prt.why.none.noData',
       emptyTitle: text('prt.title.builtDashboard', { name: DASH }),
       incident: null,
       swappable: true,
+      orderOffset: index,
     });
-  }
+  });
   if (built.slos > 0) {
     drafts.push({
       kind: 'built-slos',
@@ -859,7 +938,7 @@ function plain(candidate: Candidate): ShotCandidate {
 function settle(draft: Draft, used: Set<string>, overrides: PlanOverrides): ShotSlot {
   const layout = LAYOUT_OF[draft.kind];
   const free = draft.candidates.filter((item) => item.entityId === null || !used.has(item.entityId));
-  const base = { kind: draft.kind, layout, order: ORDER[draft.kind], included: false, probeOnly: false, forced: false, settleMs: SETTLE_MS[draft.kind] };
+  const base = { kind: draft.kind, layout, order: ORDER[draft.kind] + (draft.orderOffset ?? 0), included: false, probeOnly: false, forced: false, settleMs: SETTLE_MS[draft.kind] };
   const first = free[0];
   if (first === undefined) {
     return {
@@ -875,7 +954,8 @@ function settle(draft: Draft, used: Set<string>, overrides: PlanOverrides): Shot
       urlTemplateKey: '',
     };
   }
-  const target = draft.swappable ? (overrides.swapped[draft.kind] ?? overrides.swapped[shotId(draft.kind, first.key)]) : undefined;
+  // 3.9.14: a dashboard slot is swapped by its own id only — a swap by kind would move every dashboard slot at once.
+  const target = draft.swappable ? ((draft.kind === 'built-dashboard' ? undefined : overrides.swapped[draft.kind]) ?? overrides.swapped[shotId(draft.kind, first.key)]) : undefined;
   const chosen = (target === undefined ? undefined : free.find((item) => item.entityId === target)) ?? first;
   if (chosen.entityId !== null) used.add(chosen.entityId);
   return {

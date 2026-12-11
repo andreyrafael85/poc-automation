@@ -10,8 +10,8 @@
  * the length here is only an upper bound, not the cut.
  */
 export const PRINT_BUDGET = {
-  /** Kept print/analysis pairs (21 slides with 7, 28 with 10). */
-  pairs: 10,
+  /** Kept print/analysis pairs (21 slides with 7, 28 with 10, 36 with 14). 3.9.14: 14 (= `LIMITS.deckPairs`), was 10. */
+  pairs: 14,
   /** A screen's title (the agenda, the alt text). */
   title: 70,
   /** A slide title: "05 · Leitura analítica — {title}", measured onto the placeholder's two lines. */

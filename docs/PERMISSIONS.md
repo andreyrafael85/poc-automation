@@ -1,6 +1,6 @@
 # Permissions
 
-The app's manifest (`app.config.json`) declares **29 scopes** (release 3.9.13), each with a comment. The platform shows
+The app's manifest (`app.config.json`) declares **29 scopes** (release 3.9.14), each with a comment. The platform shows
 them at
 install time and the installing administrator accepts them. Scopes limit what the **app** may call; what a person
 can actually read or change is still decided by their own IAM permissions on the environment. A query whose scope
@@ -64,7 +64,7 @@ the environment; the app's scopes give nobody a permission they do not hold.
 
 | Scope | Why the app needs it |
 | --- | --- |
-| `davis-copilot:conversations:execute` | Since 3.9.0, for the embedded Pulse Assessment: its Dynatrace Intelligence answers and its smart report. |
+| `davis-copilot:conversations:execute` | Since 3.9.0, for the embedded Pulse Assessment: its Dynatrace Intelligence answers and its smart report. Since 3.9.14 also the Tech Wrapup decks' findings, asked only on a click, with the person's own permissions; money and the executive figures are never sent. |
 | `app-engine:apps:run` | Since 3.9.0, for the embedded Pulse Assessment: read the installed app names from the registry for its adoption view. |
 
 `storage:spans:read`, listed with the Grail scopes, is the third scope Pulse brought.

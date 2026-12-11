@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@dynatrace/strato-components/buttons';
 import { Chip, MessageContainer } from '@dynatrace/strato-components/content';
@@ -27,6 +27,9 @@ import { PrintEditor } from './PrintEditor';
 import { PrintGallery } from './PrintGallery';
 import { ShotPlanPanel } from './ShotPlanPanel';
 import { deckSlots, pinSuggestionsFor, usePrintDeckModel } from './usePrintDeckModel';
+import { useDeckExtras } from './useDeckExtras';
+import { factsOfSpec, findingsSection } from '../../intelligence/findings';
+import { useIntelligenceFindings } from '../../intelligence/useIntelligenceFindings';
 import { usePrintDeckIdentity } from './usePrintDeckIdentity';
 import { useIntake } from './useIntake';
 import { identityOk, isDeckPrint, screenNameOf, titleOf, useApprovals, useBlobSaver, usePlanState } from './shared';
@@ -68,7 +71,22 @@ export const PrintDeckTab = ({ autoAvailable = false }: { autoAvailable?: boolea
   const approvals = useApprovals(records);
   // 3.5.5: the methodology and the DQL appendix are an option, off by default.
   const [includeAppendix, setIncludeAppendix] = useState(false);
-  const model = usePrintDeckModel({ plan, assets, approvals, profile, identity, translation, includeAppendix });
+  // 3.9.14 (the TIP skill absorbed): the criteria and the time to close beyond the screens, and the findings the SE asked for.
+  const deckExtras = useDeckExtras();
+  const [keptFindings, setKeptFindings] = useState<ReturnType<typeof findingsSection>>(null);
+  const extras = useMemo(() => ({ ...deckExtras, findings: keptFindings }), [deckExtras, keptFindings]);
+  const model = usePrintDeckModel({ plan, assets, approvals, profile, identity, translation, includeAppendix, extras });
+  const facts = useMemo(() => factsOfSpec(model.spec), [model.spec]);
+  const intelligence = useIntelligenceFindings({ facts, locale: translation.locale, profile });
+  const findingsWords = useMemo(
+    () => ({ title: t('tw.intel.title'), subtitle: t('tw.intel.subtitle'), line: (finding: { text: string; label: string; value: string }) => t('tw.intel.line', { text: finding.text, label: finding.label, value: finding.value }), mark: t('tw.intel.mark') }),
+    [t],
+  );
+  const keptKey = intelligence.kept.map((finding) => `${finding.factId}|${finding.text}`).join('\n');
+  useEffect(() => {
+    setKeptFindings(findingsSection(intelligence.kept, findingsWords));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the kept findings are compared by their key, not by identity
+  }, [keptKey, findingsWords]);
 
   const save = useBlobSaver();
   const intake = useIntake(store, t);
@@ -294,7 +312,7 @@ export const PrintDeckTab = ({ autoAvailable = false }: { autoAvailable?: boolea
         reading={store.reading}
       />
 
-      <PrintDeckPanel model={model} identity={identity} profile={profile} includeAppendix={includeAppendix} onIncludeAppendix={setIncludeAppendix} readingScreens={store.reading.size} />
+      <PrintDeckPanel model={model} identity={identity} profile={profile} includeAppendix={includeAppendix} onIncludeAppendix={setIncludeAppendix} readingScreens={store.reading.size} intelligence={intelligence} />
 
       <HowItWorks />
 

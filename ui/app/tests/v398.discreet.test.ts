@@ -140,7 +140,7 @@ describe('the lens 0.2.7 and after', () => {
       'Target.setAutoAttach',
     ]);
     const manifest = JSON.parse(lens('manifest.json')) as { version: string; permissions: string[]; pvs_test_force?: unknown; pvs_test_fixture?: unknown };
-    expect(manifest.version).toBe('0.3.1');
+    expect(manifest.version).toBe('0.3.3');
     expect(manifest.permissions).toEqual(['debugger', 'storage']);
     expect(manifest.pvs_test_force).toBeUndefined();
     expect(manifest.pvs_test_fixture).toBeUndefined();

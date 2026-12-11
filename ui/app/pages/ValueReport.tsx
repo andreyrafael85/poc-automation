@@ -112,7 +112,9 @@ export const REPORT_PRINT_STYLES = `
   .pvs-chain__link, .pvs-pillar, .pvs-bars__row, .pvs-rfig, .pvs-legend-list__row { break-inside: avoid; page-break-inside: avoid; }
   .pvs-rfig { padding: 8px 10px 8px !important; }
   [data-print-keep] { break-inside: avoid; page-break-inside: avoid; }
-  [data-print-foot] { break-before: avoid-page; page-break-before: avoid; }
+  /* 3.9.14: the footer is drawn inside the last section, with its last block (data-print-keep); Chrome ignored
+     "break-before: avoid" on a block of its own and printed the footer alone on a last page. */
+  .pvs-report__footer { border-top: 1px solid var(--dt-colors-border-neutral-default); padding-top: 8px; }
   /* The pillars (two tall cards) open a page of their own, so their heading is never left alone at a page's foot. */
   [data-print-break] { break-before: page; page-break-before: always; }
   /* The donut's legend names whole on paper (the column is narrow on screen). */
@@ -397,6 +399,25 @@ export const ValueReport = () => {
           : 'failed';
   const vulnReadable = securityState === 'ok';
   const rum = summariseRum(rumScore.records, rumVitals.records);
+  // 6. what is missing — only a gap that is true for this tenant (the section renders when one is).
+  const showRumGap = !rum.hasData;
+  const showSecurityGap = securityState !== 'ok';
+  const showTopologyGap = entityModel.state === 'unavailable';
+  const hasGaps = showRumGap || showSecurityGap || showTopologyGap;
+  // 3.9.14: the footer is the last block's companion — kept with the last recommendation and the disclaimer, or with the
+  // last gap — so it never opens a page of its own (the owner's print ended on a page holding only these two lines;
+  // Chrome ignores `break-before: avoid` on a block of its own).
+  const footer = (
+    <Stack gap="tight" className="pvs-report__footer" data-testid="report-footer">
+      <Text className="pvs-caption">
+        {t('report.footer.generated', {
+          start: formatDateTime(resolvedTimeframe.startIso),
+          end: formatDateTime(resolvedTimeframe.endIso),
+        })}
+      </Text>
+      <Text className="pvs-caption">{t('report.footer.reproducible')}</Text>
+    </Stack>
+  );
 
   if (!withinBound) {
     return (
@@ -934,6 +955,8 @@ export const ValueReport = () => {
       {/* ------------------------------------------ 3. where it concentrates */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          {/* 3.9.14: the heading and its two panels on one page (the owner's print broke the ranking after its first rows). */}
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.s3.title')}
           </Heading>
@@ -976,6 +999,7 @@ export const ValueReport = () => {
               <Text>{t('exec.noEntity')}</Text>
             )}
           </Grid>
+          </Stack>
         </Stack>
       </Panel>
 
@@ -997,13 +1021,16 @@ export const ValueReport = () => {
       )}
 
       {/* 3.2.5: the most telling incidents, told as stories. */}
-      <div data-print-section>
+      {/* 3.9.14: the heading, its lead and the three cards on one page (the owner's print stranded the heading). */}
+      <div data-print-keep>
         <IncidentStories stories={incidentStories(rcaSummary.incident, rcaSummary.others)} />
       </div>
 
       {/* ------------------------------------------------- 4. technologies */}
       <Panel pad="roomy" data-print-section>
         <Stack gap="group">
+          {/* 3.9.14: the heading, its lead and the footprint bars on one page (the owner's print split the bars). */}
+          <Stack gap="group" data-print-keep>
           <Heading level={4} as="h2">
             {t('report.s4.title')}
           </Heading>
@@ -1024,6 +1051,7 @@ export const ValueReport = () => {
               />
             </Stack>
           )}
+          </Stack>
         </Stack>
       </Panel>
 
@@ -1120,24 +1148,40 @@ export const ValueReport = () => {
               {t('p.report.noSignal')}
             </Text>
           ) : (
-            insights.map((insight, index) => (
-              <Stack key={insight.id} gap="tight" data-print-atom>
-                <Text>
-                  <Strong>
-                    {t('p.report.insightLine', {
-                      index: index + 1,
-                      title: insight.title,
-                      impact: t(`qual.${insight.impact}`),
-                      effort: t(`qual.${insight.effort}`),
-                    })}
-                  </Strong>
-                </Text>
-                <Text>{t('p.report.measured', { value: insight.observation })}</Text>
-                <Text>{t('p.report.recommended', { value: insight.recommendation })}</Text>
-              </Stack>
-            ))
+            insights.map((insight, index) => {
+              const item = (
+                <Stack key={insight.id} gap="tight" data-print-atom>
+                  <Text>
+                    <Strong>
+                      {t('p.report.insightLine', {
+                        index: index + 1,
+                        title: insight.title,
+                        impact: t(`qual.${insight.impact}`),
+                        effort: t(`qual.${insight.effort}`),
+                      })}
+                    </Strong>
+                  </Text>
+                  <Text>{t('p.report.measured', { value: insight.observation })}</Text>
+                  <Text>{t('p.report.recommended', { value: insight.recommendation })}</Text>
+                </Stack>
+              );
+              if (index < insights.length - 1) return item;
+              // The last recommendation, the disclaimer and (with no gap section) the footer stay together.
+              return (
+                <Stack key={insight.id} gap="group" data-print-keep>
+                  {item}
+                  <Paragraph className="pvs-prose"><Explain text={t('report.s5.disclaimer')} /></Paragraph>
+                  {!hasGaps && footer}
+                </Stack>
+              );
+            })
           )}
-          <Paragraph className="pvs-prose"><Explain text={t('report.s5.disclaimer')} /></Paragraph>
+          {(signalsLoading || insights.length === 0) && (
+            <Stack gap="group" data-print-keep>
+              <Paragraph className="pvs-prose"><Explain text={t('report.s5.disclaimer')} /></Paragraph>
+              {!hasGaps && footer}
+            </Stack>
+          )}
         </Stack>
       </Panel>
 
@@ -1147,13 +1191,11 @@ export const ValueReport = () => {
         // only when it was not usable, security only when it was blocked or empty,
         // topology only when the entity graph is not queryable here. Each is a
         // limitation of this review, so each is a neutral dashed callout.
-        const showRumGap = !rum.hasData;
-        const showSecurityGap = securityState !== 'ok';
-        const showTopologyGap = entityModel.state === 'unavailable';
-        if (!showRumGap && !showSecurityGap && !showTopologyGap) return null;
+        if (!hasGaps) return null;
         return (
           <Panel pad="roomy" data-print-section>
-            <Stack gap="group">
+            {/* 3.9.14: a short section, kept whole with the footer. */}
+            <Stack gap="group" data-print-keep>
               <Heading level={4} as="h2">
                 {t('report.s6.title')}
               </Heading>
@@ -1176,22 +1218,11 @@ export const ValueReport = () => {
                   {t('gap.topology.body')}
                 </Callout>
               )}
+              {footer}
             </Stack>
           </Panel>
         );
       })()}
-
-      <Panel pad="roomy" data-print-section data-print-foot>
-        <Stack gap="tight">
-          <Text className="pvs-caption">
-            {t('report.footer.generated', {
-              start: formatDateTime(resolvedTimeframe.startIso),
-              end: formatDateTime(resolvedTimeframe.endIso),
-            })}
-          </Text>
-          <Text className="pvs-caption">{t('report.footer.reproducible')}</Text>
-        </Stack>
-      </Panel>
     </Stack>
     </StratoModeProvider>
   );

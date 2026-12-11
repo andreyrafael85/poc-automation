@@ -3,7 +3,7 @@
   "environmentUrl": "https://YOUR-ENVIRONMENT-ID.apps.dynatrace.com/",
   "app": {
     "name": "PoC Automation 3.0",
-    "version": "3.9.13",
+    "version": "3.9.14",
     "description": "All in One, automated Dynatrace PoC: coverage, evidence, value and Tech Wrapup",
     "id": "my.poc.automation",
     "scopes": [
@@ -113,7 +113,7 @@
       },
       {
         "name": "davis-copilot:conversations:execute",
-        "comment": "3.7.9 Pulse Assessment: Dynatrace Intelligence answers and the Smart Report"
+        "comment": "3.7.9 Pulse Assessment: Dynatrace Intelligence answers and the Smart Report; the Tech Wrapup decks' findings, asked of Dynatrace Intelligence on a click"
       },
       {
         "name": "app-engine:apps:run",

@@ -17,6 +17,9 @@ import { PrintDeckPanel } from '../prints/ui/PrintDeckPanel';
 import { isDeckPrint, titleOf, useApprovals, useBlobSaver } from '../prints/ui/shared';
 import { usePrintDeckIdentity } from '../prints/ui/usePrintDeckIdentity';
 import { usePrintDeckModel } from '../prints/ui/usePrintDeckModel';
+import { useDeckExtras } from '../prints/ui/useDeckExtras';
+import { factsOfSpec, findingsSection } from '../intelligence/findings';
+import { useIntelligenceFindings } from '../intelligence/useIntelligenceFindings';
 import { autoApprove, decide, fallbackCandidates, labelsInZone, withoutFreeTextApproval, type AutoDecision, type WaitReason } from './autoApprove';
 import { autoOverrides, autoSlots, contentComplete, fallbackFromCapture, sealOf, shotListJson, toShotList, withAutoScreens } from './autoPlan';
 import { LENS_BUNDLE_BINARY, LENS_BUNDLE_FILES, LENS_BUNDLE_VERSION } from './lensBundle.generated';
@@ -105,7 +108,7 @@ export const isFirefox = (agent: string = typeof navigator === 'undefined' ? '' 
 const lensReachesThisPage = (): boolean => /\.apps\.dynatrace\.com$/.test(window.location.hostname) || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
 /** Why a screen waits for the SE, in words. */
-const WHY_KEY: Record<WaitReason, 'sa.why.notCaptured' | 'sa.why.landing' | 'sa.why.identity' | 'sa.why.incomplete' | 'sa.why.freeText' | 'sa.why.hidden' | 'sa.why.loading' | 'sa.why.oldLens'> = {
+const WHY_KEY: Record<WaitReason, 'sa.why.notCaptured' | 'sa.why.landing' | 'sa.why.identity' | 'sa.why.incomplete' | 'sa.why.freeText' | 'sa.why.hidden' | 'sa.why.loading' | 'sa.why.oldLens' | 'sa.why.noData' | 'sa.why.cropped' | 'sa.why.notFound'> = {
   'not-captured': 'sa.why.notCaptured',
   landing: 'sa.why.landing',
   identity: 'sa.why.identity',
@@ -114,6 +117,9 @@ const WHY_KEY: Record<WaitReason, 'sa.why.notCaptured' | 'sa.why.landing' | 'sa.
   hidden: 'sa.why.hidden',
   loading: 'sa.why.loading',
   'old-lens': 'sa.why.oldLens',
+  'no-data': 'sa.why.noData',
+  'not-found': 'sa.why.notFound',
+  cropped: 'sa.why.cropped',
 };
 
 /** A row's approval: approved (bound to its image and masks), ready (every check answered, not approved yet) or waiting. */
@@ -146,10 +152,27 @@ export const ScreenAutoTab = () => {
   // The last package read (from the lens or a file), as it came: the SE can hand it over when a screen waits (3.9.8).
   const [lastPackage, setLastPackage] = useState<Blob | null>(null);
   const [importState, setImportState] = useState<ImportState>({ phase: 'waiting' });
+  // 3.9.14 (lens 0.3.3): the package was captured from another plan than the one on this tab (a plan file kept from days before).
+  const [otherPlan, setOtherPlan] = useState(false);
   const records = useMemo(() => [...assets.values()].map((asset) => asset.record), [assets]);
   const bySlot = useMemo(() => new Map(records.map((record) => [record.slotId, record])), [records]);
   const approvals = useApprovals(records);
-  const model = usePrintDeckModel({ plan, assets, approvals, profile, identity, translation });
+  // 3.9.14 (the TIP skill absorbed): the criteria and the time to close beyond the screens, and the findings the SE asked for.
+  const deckExtras = useDeckExtras();
+  const [keptFindings, setKeptFindings] = useState<ReturnType<typeof findingsSection>>(null);
+  const extras = useMemo(() => ({ ...deckExtras, findings: keptFindings }), [deckExtras, keptFindings]);
+  const model = usePrintDeckModel({ plan, assets, approvals, profile, identity, translation, extras });
+  const facts = useMemo(() => factsOfSpec(model.spec), [model.spec]);
+  const intelligence = useIntelligenceFindings({ facts, locale, profile });
+  const findingsWords = useMemo(
+    () => ({ title: t('tw.intel.title'), subtitle: t('tw.intel.subtitle'), line: (finding: { text: string; label: string; value: string }) => t('tw.intel.line', { text: finding.text, label: finding.label, value: finding.value }), mark: t('tw.intel.mark') }),
+    [t],
+  );
+  const keptKey = intelligence.kept.map((finding) => `${finding.factId}|${finding.text}`).join('\n');
+  useEffect(() => {
+    setKeptFindings(findingsSection(intelligence.kept, findingsWords));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the kept findings are compared by their key, not by identity
+  }, [keptKey, findingsWords]);
   const save = useBlobSaver();
 
   const [lensState, setLensState] = useState<LensState>({ phase: 'checking' });
@@ -262,6 +285,7 @@ export const ScreenAutoTab = () => {
         }
         if (remember) rememberPackage({ zip: file, merge });
         setProblems(result.report.problems);
+        setOtherPlan(result.report.planIdMatch === false);
         // Only prints bound to a planned screen; an orphan has no slot to stand in.
         const orphans = new Set(result.orphanIds);
         const bound = result.assets.filter((asset) => !orphans.has(asset.record.id));
@@ -575,6 +599,12 @@ export const ScreenAutoTab = () => {
                 ? t('sa.capture.refused', { reason: importState.reason })
                 : t('sa.capture.done', { n: String(importState.captured), total: String(slots.length) })}
         </Text>
+        {importState.phase === 'done' && otherPlan && (
+          <MessageContainer variant="warning" data-testid="sa-other-plan">
+            <MessageContainer.Title>{t('sa.otherPlan.title')}</MessageContainer.Title>
+            <MessageContainer.Description>{t('sa.otherPlan.body')}</MessageContainer.Description>
+          </MessageContainer>
+        )}
         {importState.phase === 'done' && problems.length > 0 && (
           <ul className="pvs-sa__plan" data-testid="sa-problems">
             {problems.map((line) => (
@@ -767,7 +797,7 @@ export const ScreenAutoTab = () => {
         <Heading level={5} as="h3" id="sa-deck-h">
           {t('sa.step.deck')}
         </Heading>
-        <PrintDeckPanel model={model} identity={identity} profile={profile} fileKind="Screens" />
+        <PrintDeckPanel model={model} identity={identity} profile={profile} fileKind="Screens" intelligence={intelligence} />
       </section>
     </Stack>
   );

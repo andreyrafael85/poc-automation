@@ -49,7 +49,14 @@ function renderPlan() {
   if (planView.kind === 'none') info.append(say('plan.none'));
   else if (planView.kind === 'refused') info.append(chip(say('plan.refused'), 'err'), document.createTextNode(planView.problems.slice(0, 3).join('; ')));
   else if (planView.kind === 'unread') info.append(chip(say('plan.unread'), 'err'), document.createTextNode(planView.message));
-  else info.append(chip(say('plan.screens', { n: plan.shots.length }), 'ok'), chip(plan.tenantHost), chip(say('plan.id', { id: plan.planId ?? '—' })));
+  else {
+    info.append(chip(say('plan.screens', { n: plan.shots.length }), 'ok'), chip(plan.tenantHost), chip(say('plan.id', { id: plan.planId ?? '—' })));
+    // 0.3.3: when the plan was generated, and a warning when it is older than a week (its screens may have changed).
+    const at = typeof plan.generatedAt === 'string' ? new Date(plan.generatedAt) : null;
+    if (at !== null && Number.isFinite(at.getTime())) info.append(chip(say('plan.date', { date: at.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }) })));
+    const age = PvsLens.planAgeDays(plan);
+    if (age !== null && age > PvsLens.PLAN_OLD_DAYS) info.append(chip(say('plan.old', { days: age }), 'warn'));
+  }
 }
 
 function renderRows() {

@@ -12,9 +12,9 @@ import { DYNATRACE_LOGO_WHITE } from './brand';
 import { useAssessment } from '../assessment/useAssessment';
 import { assessmentSection } from './assessmentSection';
 import { buildWrapupModel, type WrapupResults } from './model';
-import type { WrapupModel, WrapupSection } from './deck';
+import type { WrapupModel } from './deck';
 import { useCriteriaResults, useCriterionFormat, useCriterionWords } from '../criteria/CriteriaPanel';
-import { criteriaScore, type CriterionResult, type CriterionUnit } from '../../models/criteria';
+import { objectivesSection } from './objectives';
 import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useInsightSignals } from '../../hooks/useInsightSignals';
@@ -55,45 +55,8 @@ export function withIncidentLogs(model: WrapupModel, logs: IncidentLogs, t: Tran
   return { ...model, technical };
 }
 
-const OBJECTIVE_STATUS_KEY: Record<CriterionResult['status'], StringKey> = {
-  met: 'crit.status.met',
-  'not-met': 'crit.status.notMet',
-  measuring: 'crit.status.measuring',
-  'not-read': 'crit.status.notRead',
-  'no-target': 'crit.status.noTarget',
-  'manual-met': 'crit.status.manualMet',
-  'manual-not-met': 'crit.status.manualNotMet',
-  'manual-pending': 'crit.status.manualPending',
-};
-
-/** The deck's "Objectives × what was proven" section, or null when no objective was agreed. */
-export function objectivesSection(
-  results: readonly CriterionResult[],
-  words: (result: CriterionResult) => string,
-  format: (value: number, unit: CriterionUnit) => string,
-  t: Translate,
-): WrapupSection | null {
-  if (results.length === 0) return null;
-  const score = criteriaScore(results);
-  return {
-    id: 'objectives',
-    title: t('crit.panel.title'),
-    subtitle: t('crit.panel.score', { met: String(score.met), total: String(score.total) }),
-    narrative: [t('crit.deck.n1'), t('crit.deck.n2')],
-    kpis: [
-      { label: t('crit.deck.k.met'), value: `${score.met}/${score.total}`, status: score.met === score.total ? 'good' : score.met === 0 ? 'bad' : 'warn' },
-    ],
-    table: {
-      title: t('crit.deck.table'),
-      headers: [t('crit.deck.h.objective'), t('crit.deck.h.measured'), t('crit.deck.h.status')],
-      rows: results.map((result) => [
-        words(result),
-        result.metric !== null && result.value !== null ? format(result.value, result.metric.unit) : '—',
-        t(OBJECTIVE_STATUS_KEY[result.status]),
-      ]),
-    },
-  };
-}
+// 3.9.14: `objectivesSection` lives in `objectives.ts` (shared with the real-prints deck); re-exported for the callers of before.
+export { objectivesSection };
 
 /** The logged-in Dynatrace user's full name, or null outside the runtime. */
 export function useSeName(): string | null {

@@ -61,6 +61,12 @@ export interface WrapupPie {
 export interface WrapupSection {
   id: string;
   title: string;
+  /**
+   * 3.9.14 (the TIP skill absorbed, item A2): an action title — subject, verb, result — built from facts the section read
+   * ("Dynatrace Intelligence closed 97% of 2,606 problems"); the slide takes it as its title and the section's name becomes
+   * the kicker under it. Absent, the slide keeps the section's name (a fact missing leaves the neutral title).
+   */
+  headline?: string;
   subtitle?: string;
   /** Official Dynatrace product logomark key (see productLogos.ts). */
   logo?: string;

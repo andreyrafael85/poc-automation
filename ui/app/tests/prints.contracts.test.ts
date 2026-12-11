@@ -93,7 +93,7 @@ describe('PRINT_BUDGET', () => {
     // 7 pairs give 21 slides, 10 pairs 28.
     const slides = (pairs: number) => 1 + 1 + 1 + 2 * pairs + 1 + Math.min(PRINT_BUDGET.dqlPages, Math.ceil(pairs / 4)) + 1;
     expect(slides(7)).toBe(21);
-    expect(slides(PRINT_BUDGET.pairs)).toBe(28);
+    expect(slides(PRINT_BUDGET.pairs)).toBe(36);
   });
 
   it('leaves room for the alt text around the longest title, in both languages', () => {

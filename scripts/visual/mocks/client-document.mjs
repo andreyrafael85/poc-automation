@@ -60,8 +60,25 @@ function blobOf(content) {
   return new Blob([JSON.stringify(content ?? null)], { type: 'application/json' });
 }
 
+/** 3.9.14: the dashboards the seeded PoC's register holds exist on the "tenant" (the plan's presence check reads their metadata). */
+const SEEDED_DASHBOARDS = {
+  'dash-seed-overview': 'Environment health and SLOs',
+  'dash-seed-sre': 'Operation and reliability',
+  'dash-seed-experience': 'Digital experience and business',
+  'dash-seed-k8s': 'Kubernetes and containers',
+};
+const seededState = () => ['seeded', 'built', 'priced'].includes(globalThis.__PVS__?.state ?? '');
+
 function existing(id) {
-  const doc = docs.get(id);
+  let doc = docs.get(id);
+  if (doc === undefined && seededState() && SEEDED_DASHBOARDS[id] !== undefined) {
+    const at = new Date('2026-11-03T10:00:00.000Z');
+    // Not kept in `docs`: it was never written by the app, so `__pvsDocuments()` (what the app stored) does not list it.
+    return {
+      meta: { id, name: SEEDED_DASHBOARDS[id], type: 'dashboard', version: '1', owner: 'seed', isPrivate: false, modificationInfo: { createdBy: 'seed', createdTime: at, lastModifiedBy: 'seed', lastModifiedTime: at }, access: ['read', 'write'] },
+      content: blobOf({}),
+    };
+  }
   if (doc === undefined) throw httpError(404, `Document ${id} not found`);
   return doc;
 }

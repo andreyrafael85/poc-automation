@@ -908,7 +908,8 @@ export function buildRich() {
     'prob.mttx': t(agg.mttx),
     'prob.exposure': t(agg.exposure),
     // 3.7.3: the cost basis — the problems with a named root cause, a quarter of the fixture's problems.
-    'prob.mttx.rca': t(agg.mttx.map((row) => ({ ...row, problems: Math.ceil(row.problems / 4), totalNs: Math.round(row.totalNs / 4) }))),
+    // 3.9.14: the problems with a named root cause close in half the time of the rest (a quarter of the problems, an eighth of the time), so the deck's two bars differ.
+    'prob.mttx.rca': t(agg.mttx.map((row) => ({ ...row, problems: Math.ceil(row.problems / 4), totalNs: Math.round(row.totalNs / 8), mttrNs: row.mttrNs === undefined ? undefined : Math.round(row.mttrNs / 2) }))),
     'prob.exposure.rca': t(agg.exposure.map((row) => ({ ...row, activeProblems: Math.ceil(row.activeProblems / 4), totalOpenNs: Math.round(row.totalOpenNs / 4) }))),
     'prob.topentities': t(agg.entities),
     'rca.top': t(rca.top),

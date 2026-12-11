@@ -159,7 +159,7 @@ describe('the discreet capture by default, and the older lenses', () => {
     expect(tab).toContain("const captureMode: CaptureMode = chosenMode ?? (lensState.phase === 'ready' ? defaultMode(lensState.lens.version) : 'live');");
     // The lens page's own box comes ticked too (0.3.0).
     const manifest = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'scripts', 'deck-screen-auto', 'lens', 'manifest.json'), 'utf8')) as { version: string };
-    expect(manifest.version).toBe('0.3.1');
+    expect(manifest.version).toBe('0.3.3');
     expect(readFileSync(join(__dirname, '..', '..', '..', 'scripts', 'deck-screen-auto', 'lens', 'lens.html'), 'utf8')).toContain('<input type="checkbox" id="discreet" checked />');
   });
 

@@ -110,7 +110,9 @@ function documentLink(id: string): string | null {
 }
 
 /** The recommended starter pack: the dashboards most PoCs open with. */
-export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'aiops', 'cloud'];
+// 3.9.14 (the owner's order of 2026-12-11): the pack carries the three dashboards the Tech Wrapup Auto deck shows first
+// (`DASHBOARD_PREFERENCE`: the environment's health and SLOs, operation and reliability, the digital experience), then AIOps and Cloud.
+export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'experience', 'aiops', 'cloud'];
 
 type Page = 'home' | Feature;
 type View = 'cards' | 'list';

@@ -37,7 +37,9 @@ export const RankedBars = ({ items, line, ariaLabel, format }: RankedBarsProps) 
   if (items.length === 0) return null;
   // 3.5.6: photographed for the Tech Wrapup, the bars are drawn as rows with their names and values as text — the
   // deck's pins point at a name or a figure the app wrote (on the platform's canvas they fell on the chart's corner).
-  if (mode === 'capture') return <RankedRows items={items} line={line} ariaLabel={ariaLabel} />;
+  // 3.9.14: printed too — the platform's canvas chart measured on screen printed cut (its last bar over the next heading)
+  // or with a gap under it (the owner's SE Report, page 5), while the rows have a height of their own on paper.
+  if (mode !== 'screen') return <RankedRows items={items} line={line} ariaLabel={ariaLabel} />;
   // 3.5.0 (Strato native, wave 2; D-08): the bars are the platform's CategoricalBarChart — the name on the axis, each bar
   // in its status tone, the review line as a threshold. The rows stay as text for assistive technology and for the
   // Tech Wrapup's pins (first row, how many sit above the line); the legend under the chart names every status.

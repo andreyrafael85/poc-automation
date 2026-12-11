@@ -130,6 +130,8 @@ import { v396Strings } from '../i18n/v396';
 import { v399Strings } from '../i18n/v399';
 import { v3910Strings } from '../i18n/v3910';
 import { v3913Strings } from '../i18n/v3913';
+import { v3914Strings } from '../i18n/v3914';
+import { helpStrings } from '../i18n/help';
 import { screenAutoStrings } from '../i18n/screenAuto';
 import { impactStrings } from '../i18n/impact';
 
@@ -160,7 +162,9 @@ describe('dictionary completeness', () => {
       // 3.9.8: two formats of the technical sheet, placeholders and punctuation only (the words come from their own keys).
       'prt.sheet.requestsValue', 'prt.sheet.worstEndpointValue',
       // 3.9.8: the problem-impact report's time window, a format only.
-      'imp.mail.window']);
+      'imp.mail.window',
+      // 3.9.14: the first-day report's hours unit, a format only; the Help page's rows named after the tabs (product names).
+      'fdw.targetHours', 'help.gr.app.s', 'help.gr.auto.s', 'help.gr.manual.s', 'help.c.lens.t', 'help.c.poc.t', 'help.gb.op.s', 'help.gb.grd.s', 'help.gb.dash.s', 'tw.intel.line', 'deck.qa.line']);
     const suspicious = ALL_KEYS.filter((key) => {
       if (allowedIdentical.has(key)) return false;
       const entry = entryFor(key);
@@ -424,6 +428,8 @@ describe('dictionary fragments', () => {
       v399Strings,
       v3910Strings,
       v3913Strings,
+      v3914Strings,
+      helpStrings,
       screenAutoStrings,
       impactStrings,
     };

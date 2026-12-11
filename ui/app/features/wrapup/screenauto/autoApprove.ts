@@ -24,7 +24,7 @@ import { versionAtLeast } from './lensClient';
  * means "show the messages, with the lens's word masks".
  */
 
-export type WaitReason = 'not-captured' | 'landing' | 'identity' | 'incomplete' | 'free-text' | 'hidden' | 'loading' | 'old-lens';
+export type WaitReason = 'not-captured' | 'landing' | 'identity' | 'incomplete' | 'free-text' | 'hidden' | 'loading' | 'old-lens' | 'no-data' | 'cropped' | 'not-found';
 
 /**
  * 0.2.8 (the owner's Windows run of the lens 0.2.7: 3 of 9 pictures taken before their charts had loaded, while every label —
@@ -32,6 +32,16 @@ export type WaitReason = 'not-captured' | 'landing' | 'identity' | 'incomplete' 
  * view, or no content of its app, at the end of its wait) is never approved alone; it waits for a look.
  */
 export const STILL_LOADING_WARNING = 'still_loading';
+/** 3.9.14 (lens 0.3.2): the page showed a platform panel with "No data available" — an empty chart beside every label. */
+export const NO_DATA_WARNING = 'no_data';
+/** 3.9.14 (lens 0.3.3): the page was the platform's "not found" page — a dashboard or document the plan names no longer exists. */
+export const NOT_FOUND_WARNING = 'not_found';
+/**
+ * 3.9.14: the lens did not find where the platform's content starts and cropped the picture at 200 px (the owner's run of
+ * 2026-12-11, with the navigation collapsed to its 48 px rail: every screen lost 152 px of content on the left, and the
+ * tab approved all 22). Such a picture waits for a look; a 0.3.2 lens reads the rail and no longer writes this warning.
+ */
+export const CROPPED_WARNING = 'navigation edge not detected; cropped at 200 px';
 
 /**
  * 3.9.8 (the review before the release): the lens's engine waits for a screen to finish loading only since 1.4.2 (the lens
@@ -105,6 +115,9 @@ export function decide(slot: ShotSlot, record: PrintRecord | undefined, options:
   if (options.hidden?.has(slot.id) === true) reasons.push('hidden');
   if (record.warnings.includes(STILL_LOADING_WARNING)) reasons.push('loading');
   if (fromLensBeforeTheWait(record)) reasons.push('old-lens');
+  if (record.warnings.includes(NO_DATA_WARNING)) reasons.push('no-data');
+  if (record.warnings.includes(CROPPED_WARNING)) reasons.push('cropped');
+  if (record.warnings.includes(NOT_FOUND_WARNING)) reasons.push('not-found');
   if (reasons.length > 0) return { state: 'waiting', reasons };
   return { state: 'approved', masksApplied: record.maskSuggestions.length };
 }

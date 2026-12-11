@@ -89,8 +89,31 @@ const iso = (ms: number | null): string => (ms === null ? '' : new Date(ms).toIS
 
 /** A document named by a kit: its base name alone, or followed by " — <customer>" (`dash3.defaultName`). */
 export function nameMatches(name: string, bases: readonly string[]): boolean {
+  return nameMatchRank(name, bases) > 0;
+}
+
+/**
+ * 3.9.14 (the owner's lab, 2026-12-11: a notebook "Poc Automation - Investigação da PoC — acme" was not found, because
+ * the name began with a prefix of his own): how well a document's name matches a kit's — 2 when it is the kit's name, alone
+ * or followed by " — <customer>" / " - <customer>" (the Builder's own form); 1 when the kit's name sits anywhere in it, as a
+ * whole, case apart; 0 otherwise. The recovery offers the best rank first; a document found by a loose match starts
+ * unticked, as every document does.
+ */
+export function nameMatchRank(name: string, bases: readonly string[]): 0 | 1 | 2 {
   const trimmed = name.trim();
-  return bases.some((base) => trimmed === base || trimmed.startsWith(`${base} — `) || trimmed.startsWith(`${base} - `));
+  if (bases.some((base) => trimmed === base || trimmed.startsWith(`${base} — `) || trimmed.startsWith(`${base} - `))) return 2;
+  const lower = trimmed.toLowerCase();
+  return bases.some((base) => base.trim() !== '' && lower.includes(base.trim().toLowerCase())) ? 1 : 0;
+}
+
+/** The newest of some documents; undefined when there is none. */
+const newest = <T extends { createdMs?: number | null }>(docs: readonly T[]): T | undefined => [...docs].sort((a, b) => (b.createdMs ?? 0) - (a.createdMs ?? 0))[0];
+
+/** The newest document of the best rank among those named by a kit; undefined when none is. */
+function bestNamed<T extends { name: string; createdMs?: number | null }>(candidates: readonly T[], bases: readonly string[]): T | undefined {
+  const ranked = candidates.map((candidate) => ({ candidate, rank: nameMatchRank(candidate.name, bases) })).filter((item) => item.rank > 0);
+  const top = Math.max(0, ...ranked.map((item) => item.rank));
+  return newest(ranked.filter((item) => item.rank === top).map((item) => item.candidate));
 }
 
 /** The kind and service of an SLO the Builder created, from its `externalId`; null for any other SLO. Pure. */
@@ -138,23 +161,22 @@ export function matchFound(plan: PocPlan, objects: TenantObjects, names: NamePat
   const out: FoundItem[] = [];
 
   // Documents: the newest of each kit's name, so a duplicate left by an older run is not adopted twice.
-  const newest = (docs: BuiltDocument[]): BuiltDocument | undefined => [...docs].sort((a, b) => (b.createdMs ?? 0) - (a.createdMs ?? 0))[0];
   const docRef = (doc: BuiltDocument): PocDashboardRef => ({ id: doc.id, name: doc.name, createdAt: iso(doc.createdMs), createdBy: null, shared: !doc.isPrivate });
   const takenSpecialties = new Set(Object.keys(plan.specialtyDashboards ?? {}).filter((id) => plan.specialtyDashboards?.[id]));
   for (const id of SPECIALTY_DASHBOARD_IDS) {
     if (takenSpecialties.has(id)) continue;
-    const doc = newest(objects.documents.filter((candidate) => candidate.type === 'dashboard' && !known.has(candidate.id) && nameMatches(candidate.name, names.dashboards[id] ?? [])));
+    const doc = bestNamed(objects.documents.filter((candidate) => candidate.type === 'dashboard' && !known.has(candidate.id)), names.dashboards[id] ?? []);
     if (doc !== undefined) {
       known.add(doc.id);
       out.push({ key: `dash-${id}`, type: 'dashboard', specialty: id, ref: docRef(doc) });
     }
   }
   if (!plan.notebook) {
-    const doc = newest(objects.documents.filter((candidate) => candidate.type === 'notebook' && !known.has(candidate.id) && nameMatches(candidate.name, names.notebook)));
+    const doc = bestNamed(objects.documents.filter((candidate) => candidate.type === 'notebook' && !known.has(candidate.id)), names.notebook);
     if (doc !== undefined) out.push({ key: 'notebook', type: 'notebook', ref: docRef(doc) });
   }
   if (!plan.launchpad) {
-    const doc = newest(objects.documents.filter((candidate) => candidate.type === 'launchpad' && !known.has(candidate.id) && nameMatches(candidate.name, names.launchpad)));
+    const doc = bestNamed(objects.documents.filter((candidate) => candidate.type === 'launchpad' && !known.has(candidate.id)), names.launchpad);
     if (doc !== undefined) out.push({ key: 'launchpad', type: 'launchpad', ref: docRef(doc) });
   }
 

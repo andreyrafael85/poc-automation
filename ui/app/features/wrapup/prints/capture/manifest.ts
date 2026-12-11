@@ -85,7 +85,7 @@ function timeframeOrNull(value: unknown): string | null {
 
 /** The companion's own codes stay as they are; any other warning (an error's first line may quote an address) is redacted. */
 function cleanWarning(warning: string): string {
-  if (warning === 'off_tenant' || warning === 'still_loading' || /^ui_lang:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(warning)) return warning;
+  if (warning === 'off_tenant' || warning === 'still_loading' || warning === 'no_data' || warning === 'not_found' || warning === 'navigation edge not detected; cropped at 200 px' || /^ui_lang:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(warning)) return warning;
   return printText(warning, MAX_TEXT, 'se');
 }
 

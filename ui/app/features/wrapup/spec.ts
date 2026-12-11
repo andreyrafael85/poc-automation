@@ -348,19 +348,31 @@ function sectionVisual(section: WrapupSection): DeckVisual | null {
 }
 
 function sectionSlide(section: WrapupSection, model: WrapupModel, options: DeckSpecOptions): SectionSlide {
+  return sectionSlideFromSection(section, { assistLabel: model.strings.assistLabel, findingsLabel: options.findingsLabel ?? 'Key findings' });
+}
+
+/**
+ * A section as one slide, with the two labels the deck gives every section (3.9.14: shared with the real-prints deck, whose
+ * summary, scoreboard and findings slides are sections too). 3.9.14 (the TIP skill, item A2): a section with an action
+ * title (`headline`, a sentence built from facts it read) takes it as the slide's title, and its name becomes the kicker
+ * under it — the title states the message, the name says which subject; without one the slide reads as before.
+ */
+export function sectionSlideFromSection(section: WrapupSection, labels: { assistLabel: string; findingsLabel: string }): SectionSlide {
+  const headline = section.headline === undefined || section.headline.trim() === '' ? null : tenantText(section.headline, BUDGET.title);
+  const subtitle = section.subtitle === undefined || section.subtitle.trim() === '' ? null : fit(section.subtitle, BUDGET.subtitle);
   return {
     kind: 'section',
     id: section.id,
-    title: fit(section.title, BUDGET.title),
-    subtitle: section.subtitle === undefined || section.subtitle.trim() === '' ? null : fit(section.subtitle, BUDGET.subtitle),
+    title: headline ?? fit(section.title, BUDGET.title),
+    subtitle: headline === null ? subtitle : fit(section.title, BUDGET.subtitle),
     kpis: (section.kpis ?? []).slice(0, BUDGET.kpis).map((kpi) => ({
       label: fit(`${kpi.emoji === undefined ? '' : `${kpi.emoji} `}${kpi.label}`, BUDGET.kpiLabel),
       value: tenantText(kpi.value, BUDGET.kpiValue),
       ...(kpi.status === undefined ? {} : { status: kpi.status }),
     })),
-    findingsLabel: options.findingsLabel ?? 'Key findings',
+    findingsLabel: labels.findingsLabel,
     findings: section.narrative.slice(0, BUDGET.findings).map((line) => tenantText(line, BUDGET.finding)),
-    assistLabel: model.strings.assistLabel,
+    assistLabel: labels.assistLabel,
     assist: (section.assist ?? []).slice(0, BUDGET.assist).map((line) => tenantText(line, BUDGET.assistLine)),
     visual: sectionVisual(section),
   };
@@ -604,7 +616,9 @@ export function storyCards(slide: CaptureSlide): StoryCard[] {
 function storySlide(section: WrapupSection, model: WrapupModel, options: DeckSpecOptions, capture: DeckCapture, suffix: string, pool: StoryPool): CaptureSlide {
   const right = storyRightWidth();
   const left = storyLeftWidth();
-  const subtitle = section.subtitle === undefined || section.subtitle.trim() === '' ? null : fit(section.subtitle, BUDGET.subtitle);
+  // 3.9.14 (item A2): a captured subject's slide takes the section's action title too, its name as the kicker.
+  const headline = section.headline === undefined || section.headline.trim() === '' ? null : tenantText(`${section.headline}${suffix}`, BUDGET.title);
+  const subtitle = headline !== null ? fit(section.title, BUDGET.subtitle) : section.subtitle === undefined || section.subtitle.trim() === '' ? null : fit(section.subtitle, BUDGET.subtitle);
   const allPins = capture.pins.slice(0, BUDGET.pins).map((pin) => ({
     ...pin,
     label: tenantText(pin.label, BUDGET.pinLabel),
@@ -695,7 +709,7 @@ function storySlide(section: WrapupSection, model: WrapupModel, options: DeckSpe
   return {
     kind: 'capture',
     id: section.id,
-    title: fit(`${section.title}${suffix}`, BUDGET.title),
+    title: headline ?? fit(`${section.title}${suffix}`, BUDGET.title),
     subtitle,
     pinsLabel: options.pinsLabel ?? 'What it shows',
     capture: { ...capture, pins: layout.pins === null ? [] : pins },

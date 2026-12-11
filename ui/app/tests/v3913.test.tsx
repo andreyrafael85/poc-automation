@@ -67,7 +67,7 @@ describe('3.9.13 — the register recovered from the environment', () => {
     expect(detectorKindOf(detectorQuery('responseTime', []))).toBe('responseTime');
     expect(detectorKindOf(detectorQuery('traffic', []))).toBe('traffic');
     expect(nameMatches('Runtime security — Acme', ['Runtime security'])).toBe(true);
-    expect(nameMatches('Runtime security dashboards of mine', ['Runtime security'])).toBe(false);
+    expect(nameMatches('Runtime security dashboards of mine', ['Runtime security'])).toBe(true); // 3.9.14: anywhere in the name
     const names = namePatterns();
     expect(names.dashboards['overview']).toContain('Environment health and SLOs');
     expect(names.dashboards['overview']).toContain('Environment overview and SLOs');
@@ -211,7 +211,9 @@ describe('3.9.13 — the SE Report on landscape pages', () => {
     expect(REPORT_PRINT_STYLES).toContain('@page { size: A4 landscape;');
     for (const n of [3, 4, 5, 6]) expect(REPORT_PRINT_STYLES).toContain(`[data-print-cols='${n}'] { grid-template-columns: repeat(${n}, minmax(0, 1fr)) !important; }`);
     expect(REPORT_PRINT_STYLES).toMatch(/\.pvs-chain__link, \.pvs-pillar, \.pvs-bars__row, \.pvs-rfig[^{]*\{ break-inside: avoid/);
-    expect(REPORT_PRINT_STYLES).toContain("[data-print-foot] { break-before: avoid-page;");
+    // 3.9.14: the footer travels inside the last section (Chrome ignored `break-before: avoid` on a block of its own).
+    expect(REPORT_PRINT_STYLES).not.toContain('[data-print-foot]');
+    expect(REPORT_PRINT_STYLES).toContain('.pvs-report__footer { border-top:');
     expect(PRINT_STYLES).toContain('@media (orientation: portrait)');
     expect(PRINT_STYLES).not.toContain('@page { size');
   });
@@ -238,7 +240,7 @@ describe('3.9.13 — the root-cause screens open on the incident’s window (tf,
 
 describe('3.9.13 — What’s new', () => {
   it('opens on 3.9.13 in three languages and keeps ten', () => {
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i141', published: '2026-12-10' });
+    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i141', published: '2026-12-10' }); // 3.9.14 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i131')).toBe(false);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i141', locale)).toMatch(/^3\.9\.13 — /);

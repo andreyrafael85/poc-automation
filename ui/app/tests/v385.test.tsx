@@ -230,7 +230,8 @@ describe('v7 (Settings and the PoC Builder)', () => {
 
   it('creates the starter pack only after one confirmation, and only what is missing', () => {
     const builder = source('ui/app/pages/PocBuilder.tsx');
-    expect(builder).toContain("export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'aiops', 'cloud'];");
+    // 3.9.14: the pack carries the deck's top three (overview, sre, experience), then AIOps and Cloud.
+    expect(builder).toContain("export const STARTER_PACK: readonly SpecialtyId[] = ['overview', 'sre', 'experience', 'aiops', 'cloud'];");
     expect(builder).toContain("STARTER_PACK.filter((id) => pocPlan.specialtyDashboards?.[id] === undefined)");
     expect(builder).toContain("show={phase === 'confirm'}");
   });
