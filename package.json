@@ -83,6 +83,9 @@
   "overrides": {
     "@microsoft/eslint-plugin-sdl": {
       "eslint-plugin-n": "$eslint-plugin-n"
+    },
+    "@vanilla-extract/css": {
+      "css-what": "^8.1.0"
     }
   }
 }

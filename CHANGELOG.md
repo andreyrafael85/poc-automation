@@ -18,6 +18,8 @@
   screen by screen, the window shown; the tab warns when a package came from another plan.
 - **Help page** (`/help`): getting started from what is saved, concepts, the path of the PoC, shortcuts,
   troubleshooting, privacy and six guides.
+- **Dependencies:** `css-what` 6.2.2 → 8.1.0 through an override of `@vanilla-extract/css` (a Strato dependency), for
+  three Dependabot alerts; it is not part of the app's build, so the app in `release/` is unchanged.
 - **First-day report:** the plan's targets beside the figures the workflow reads. **SE Report PDF:** no heading left at a
   page's foot. **Recover the register:** a kit's name anywhere in a document's name.
 
