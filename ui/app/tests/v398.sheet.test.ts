@@ -149,7 +149,7 @@ describe('the deck draws the sheet only in the room the findings leave', () => {
 
 describe('What’s new', () => {
   it('opens on 3.9.8, dated the day it was built (to change if the deploy is another day), and keeps ten', () => {
-    expect(WHATS_NEW[7]).toEqual({ key: 'help.whatsNew.i136', published: '2026-12-07' }); // 3.9.15 opens it now
+    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i136', published: '2026-12-07' }); // 3.9.16 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i136', locale)).toMatch(/^3\.9\.8 — /);
   });

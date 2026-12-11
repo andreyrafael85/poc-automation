@@ -557,7 +557,7 @@ describe('What’s new (3.9.7)', () => {
   it('opens on 3.9.7, dated the deploy day, in three languages, and keeps ten', async () => {
     const { WHATS_NEW } = await import('../components/HelpPanels');
     const { textFor } = await import('../i18n/strings');
-    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i135', published: '2026-12-05' }); // 3.9.15 opens it now
+    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i135', published: '2026-12-05' }); // 3.9.16 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i135', locale)).toMatch(/^3\.9\.7 — /);
   });

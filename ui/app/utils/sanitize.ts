@@ -39,9 +39,15 @@ function isIpv6(token: string): boolean {
  * JSON written inside a string, `{\"password\":\"x\"}` — and a quoted value with escaped quotes. A quoted value that never
  * closes (a line cut mid-value, or one ending in a backslash such as `"C:\dir\"`) is redacted to the end of its line, so a
  * cut can never leave half a secret readable.
+ *
+ * 3.9.16 (the follow-up review of PR 99): a value of JSON written inside a string that itself carries a quote
+ * (`JSON.stringify(JSON.stringify({ password: 'a"b' }))`, where the inner quote is `\\\"`) was cut at that inner quote and
+ * left the rest readable: one level of escaping is now read token by token (an escaped backslash, an escaped quote, a
+ * plain character), and two or more levels close only on a run of exactly as many backslashes as opened the value. A value
+ * that ends on a lone backslash (a cut right after an escape) is redacted to the end of its line too.
  */
 const SECRET_PAIR_PATTERN =
-  /\b(pass(?:word|wd)?|pwd|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|session[_-]?id|sessionid)((?:\\?["'])?\s*[=:]\s*)(\\"(?:[^"\\\r\n]|\\[^"\r\n])*(?:\\"|(?=[\r\n]|$))|"(?:\\[^\r\n]|[^"\\\r\n])*(?:"|(?=[\r\n]|$))|'(?:\\[^\r\n]|[^'\\\r\n])*(?:'|(?=[\r\n]|$))|[^\s&"',;)]+)/gi;
+  /\b(pass(?:word|wd)?|pwd|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|session[_-]?id|sessionid)((?:\\*["'])?\s*[=:]\s*)(\\"(?:[^"\\\r\n]|\\\\(?:\\\\|\\"|[^"\\\r\n]|(?=[\r\n]|$))|\\[^"\\\r\n]|\\(?=[\r\n]|$))*(?:\\"|(?=[\r\n]|$))|(\\+)"(?:(?!(?<!\\)\4")[^\r\n])*(?:(?<!\\)\4"|(?=[\r\n]|$))|"(?:\\[^\r\n]|\\(?=[\r\n]|$)|[^"\\\r\n])*(?:"|(?=[\r\n]|$))|'(?:\\[^\r\n]|\\(?=[\r\n]|$)|[^'\\\r\n])*(?:'|(?=[\r\n]|$))|[^\s&"',;)]+)/gi;
 
 export const REDACTED = '[redacted]';
 

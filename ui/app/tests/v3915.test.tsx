@@ -122,7 +122,8 @@ describe('3.9.15 — a missing figure of the value chain says why (review: “Pr
     const source = read('ui/app/features/value/useValueChain.ts');
     expect(source).toContain('absent: absenceOf([inventory.outcome], outage)');
     expect(source).toContain('absent: absenceOf([recurrent.outcome])');
-    expect(read('ui/app/features/wrapup/captures.tsx')).toContain("[inventory, problems, mttx, recurrent].some((result) => result.outcome === 'loading')");
+    // 3.9.16: the guard became `chainStillReading` over the chain's five reads (the competitors' agents added); see v3916.
+    expect(read('ui/app/features/wrapup/captures.tsx')).toContain('chainStillReading([inventory, problems, mttx, recurrent, agents])');
   });
 });
 
@@ -163,7 +164,7 @@ describe('3.9.15 — a limitation of the review comes after every measured findi
 
 describe('3.9.15 — What’s new', () => {
   it('opens on 3.9.15 in three languages and keeps ten', () => {
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i143', published: '2026-12-11' });
+    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i143', published: '2026-12-11' }); // 3.9.16 opens it now
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i143', locale)).toMatch(/^3\.9\.15 — /);
   });

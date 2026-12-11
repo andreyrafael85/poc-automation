@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.16 — the fix of 3.9.15, from a second code review
+
+- **Secrets in JSON written inside a string:** a value that carries its own quote (`JSON.stringify(JSON.stringify({ password: 'a"b' }))`),
+  or escaped two or three times over, is redacted whole; a quoted value cut right after a backslash is redacted to the end
+  of its line. Checked over thousands of seeded cases: no secret readable, the text before the key kept.
+- **Value chain:** the Tech Wrapup photographs it only once the competitors' agents were read too, so the "Consolidate" step
+  is never left out by a late answer.
+
 ## 3.9.15 — the fix of 3.9.14, from a code review
 
 - **Secrets in quoted keys:** a secret written as a quoted JSON key (`{"password":"…"}`), with escaped quotes, as JSON

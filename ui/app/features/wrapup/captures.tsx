@@ -543,6 +543,13 @@ const StackPanel = () => {
   );
 };
 
+/**
+ * 3.9.15–3.9.16: the value chain is photographed only once every read it draws from has answered — the inventory and the problems
+ * (its figures), the time to close (a caption), the recurring patterns (a figure) and the competitors' agents (the
+ * "Consolidate" step, added only when they were read). Exported for the tests.
+ */
+export const chainStillReading = (reads: readonly { outcome: QueryOutcome }[]): boolean => reads.some((read) => read.outcome === 'loading');
+
 /** Value & ROI (3.2.6): the value chain — discover, detect, resolve, automate (and consolidate). */
 const ChainPanel = () => {
   const scope = useQueryScope();
@@ -551,8 +558,10 @@ const ChainPanel = () => {
   // 3.9.15: the chain's other reads too (the same cached answers), so the picture never shows a figure still reading.
   const mttx = useCatalogQuery('prob.mttx', scope);
   const recurrent = useCatalogQuery('prob.recurrent.total', scope);
+  // 3.9.16 (the follow-up review of PR 99): the competitors' agents too — the chain appends "Consolidate" only once they are read.
+  const agents = useCatalogQuery('comp.agents', scope);
   const chain = useValueChain();
-  if ([inventory, problems, mttx, recurrent].some((result) => result.outcome === 'loading')) return <Loading />;
+  if (chainStillReading([inventory, problems, mttx, recurrent, agents])) return <Loading />;
   if (anyFailed(inventory, problems)) return <Failed />;
   return (
     <Panel pad="roomy">
