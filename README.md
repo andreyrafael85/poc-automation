@@ -378,7 +378,7 @@ user's own permissions.
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,641 passed**, 186 test files |
+| Unit and component tests | `npm test` | **2,644 passed**, 186 test files |
 | Query catalog | `npm run docs:catalog` | 134 queries |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |

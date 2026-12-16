@@ -101,8 +101,8 @@ export interface TriageWords {
  * 3.7.3: the platform's generative AI task. 3.9.19: "Prompt generative AI" of the built-in Dynatrace Intelligence app
  * (`dynatrace.davis.workflow.actions`) — the "Define prompt" action it replaces (`davis-copilot`) belongs to a preview app,
  * `dynatrace.davis.copilot.workflow.actions`, that marks it deprecated and that newer environments do not have: Workflows
- * answered "App not found" (an SE's report of 2026-12-16; the app is missing on the Smartscape-only customer tenant and is
- * 1.4.0-preview.8 on the lab). Run on the lab on 2026-12-16 with the input below: the same fields, the answer in `text`.
+ * answered "App not found" (an SE's report of 2026-12-16; on the lab the app is 1.4.0-preview.8). Run on the lab on
+ * 2026-12-16 with the input below: the same fields, the answer in `text`.
  */
 export const AI_ACTION = 'dynatrace.davis.workflow.actions:prompt-generative-ai';
 
