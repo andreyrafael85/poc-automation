@@ -85,9 +85,10 @@ import { textFor } from '../i18n/strings';
 
 describe('3.9.10 — What’s new', () => {
   it('opens on 3.9.10 in three languages and keeps ten', () => {
-    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i138', published: '2026-12-08' });
-    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i139', published: '2026-12-08' });
-    expect(WHATS_NEW[7]).toEqual({ key: 'help.whatsNew.i140', published: '2026-12-08' }); // 3.9.19 opens it now
+    // 3.9.20 opens it now: 3.9.10's own entry (i138) left the ten; its text stays in the dictionary.
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i138')).toBe(false);
+    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i139', published: '2026-12-08' });
+    expect(WHATS_NEW[8]).toEqual({ key: 'help.whatsNew.i140', published: '2026-12-08' });
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i138', locale)).toMatch(/^3\.9\.10 — /);
   });

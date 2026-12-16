@@ -3,7 +3,7 @@ import { userLogger } from '@dynatrace-sdk/automation-action-utils/actions';
 import { queryExecutionClient, type QueryResult } from '@dynatrace-sdk/client-query';
 
 import { getQuery, type CatalogId } from '../ui/app/queries/catalog';
-import { detectEntityModelWith } from '../ui/app/queries/entityModel';
+import { detectEntityModelWith, getEntityModelReason } from '../ui/app/queries/entityModel';
 import { runTriage, type QueryWindow, type TriageInput } from '../ui/app/features/triage/triage';
 import type { GrailRecord } from '../ui/app/utils/records';
 
@@ -57,15 +57,23 @@ async function readCatalog(id: CatalogId, dql: string, window: QueryWindow, budg
  * environment with only Smartscape the classic host table is refused at parse time, and every catalog read then takes
  * its Smartscape twin (`getQuery` follows the model). Any other failure keeps the classic reads. 3.9.19: a probe that
  * does not answer is tried once more, and the run log says when it still did not (`detectEntityModelWith`).
+ * 3.9.20: the app's whole rule — the table, the same read with `entityName()` and the host series by both dimensions, read
+ * together, and Smartscape only when a switch is on the table; all 0 B, inside 3.9.19's two tries.
  */
 async function detectEntityModel(): Promise<void> {
-  const verdict = await detectEntityModelWith(() => {
-    const end = new Date();
-    const window: QueryWindow = { startIso: new Date(end.getTime() - 30 * 60_000).toISOString(), endIso: end.toISOString() };
-    return readCatalog('env.entity.model', getQuery('env.entity.model').dql, window, PROBE_READ);
+  const end = new Date();
+  const window: QueryWindow = { startIso: new Date(end.getTime() - 30 * 60_000).toISOString(), endIso: end.toISOString() };
+  const probe = (id: CatalogId) => () => readCatalog(id, getQuery(id).dql, window, PROBE_READ);
+  const verdict = await detectEntityModelWith({
+    table: () => readCatalog('env.entity.model', getQuery('env.entity.model').dql, window, PROBE_READ),
+    names: probe('env.entity.names'),
+    dims: probe('env.entity.dims'),
+    smartscape: probe('env.smartscape'),
   });
-  if (verdict === 'smartscape') userLogger.info('This environment has only the Smartscape entity model: the reads use their Smartscape form.');
-  if (verdict === 'inconclusive') userLogger.info('The entity model could not be read (the probe did not answer, twice): the reads use the classic model.');
+  const why = getEntityModelReason();
+  if (verdict === 'smartscape') userLogger.info(`This environment reads its entities through Smartscape (${why ?? 'probe'}): the reads use their Smartscape form.`);
+  if (verdict === 'classic' && why === 'function-gone-kept') userLogger.info('entityName() did not answer here and neither did Smartscape: the reads keep the classic model.');
+  if (verdict === 'inconclusive') userLogger.info('The entity model could not be read (the probes did not answer, twice): the reads use the classic model.');
 }
 
 export default async (payload: TriageInput) => {

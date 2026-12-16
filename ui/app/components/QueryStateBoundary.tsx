@@ -66,12 +66,16 @@ export const QueryStateBoundary = ({
   }
 
   // 3.9.17: a Smartscape-only environment has nothing to answer this read with — said so, never shown as "nothing found".
+  // 3.9.20: nor a read the environment does not include at all (an entitlement it lacks): the platform's word, never a
+  // "grant a permission" nor a failure. No licence named — a customer may see this page.
   if (outcome === 'unavailable') {
+    const entitlement = result.unavailableBecause === 'entitlement';
+    const object = /\bfetch\s+([\w.]+)/.exec(result.dql ?? entry.dql)?.[1] ?? entry.domain;
     return (
-      <MessageContainer variant="neutral" data-testid={`unavailable-${entry.id}`}>
-        <MessageContainer.Title>{t('entity.unavailable.title')}</MessageContainer.Title>
+      <MessageContainer variant="neutral" data-testid={`unavailable-${entry.id}`} data-because={entitlement ? 'entitlement' : 'entity-model'}>
+        <MessageContainer.Title>{t(entitlement ? 'env.entitlement.title' : 'entity.unavailable.title')}</MessageContainer.Title>
         <MessageContainer.Description>
-          <Text>{t('entity.unavailable.body')}</Text>
+          <Text>{entitlement ? t('env.entitlement.body', { object }) : t('entity.unavailable.body')}</Text>
         </MessageContainer.Description>
       </MessageContainer>
     );

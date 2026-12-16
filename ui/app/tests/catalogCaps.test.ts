@@ -44,6 +44,10 @@ const COMPANION: Record<string, string> = {
 const LIST_ONLY = new Set([
   // 3.9.17: the entity-model probe — one host id or a refusal; never counted.
   'env.entity.model',
+  // 3.9.20: the rest of the environment's profile — one row or a refusal each; never counted.
+  'env.entity.names',
+  'env.smartscape',
+  'env.billing.dps',
   // 3.9.10: the 30 GenAI operations most seen in a 1:10 sample of the traces — shown, never summed nor counted.
   'ai.spans',
   // 3.8.5: the 12 namespaces with most error lines (the metric path of rca.logs) — shown, never summed.

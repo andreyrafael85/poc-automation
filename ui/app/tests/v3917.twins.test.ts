@@ -9,8 +9,9 @@ import { SMARTSCAPE_TWINS } from '../queries/smartscape';
  * environment runs in its place — and no twin reads the classic model (a classic table, `entityName`, `entityAttr`,
  * `classicEntitySelector`, a `dt.entity.*` dimension or field). A template's twin keeps its placeholders.
  */
-const PROBE = 'env.entity.model';
-const classicReads = Object.values(CATALOG).filter((entry) => entry.id !== PROBE && usesClassicEntityModel(entry.dql));
+// 3.9.20: the profile's probes read the classic model on purpose (the table, its function, its dimension) — no twin.
+const PROBES = new Set(['env.entity.model', 'env.entity.names', 'env.entity.dims']);
+const classicReads = Object.values(CATALOG).filter((entry) => !PROBES.has(entry.id) && usesClassicEntityModel(entry.dql));
 const placeholders = (text: string) => [...new Set(text.match(/\{\{\w+\}\}/g) ?? [])].sort();
 
 describe('3.9.17 — the Smartscape twins', () => {

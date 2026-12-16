@@ -17,12 +17,36 @@ export type EntityModelState = EntityModel | 'detecting';
 /** How the model was decided: the probe, a read that failed the classic way, or nothing yet (the classic default — also after a probe that did not answer, 3.9.19). */
 export type EntityModelSource = 'probe' | 'fallback' | 'default';
 
+/**
+ * 3.9.20: why the session reads the model it reads — shown to the SE in Settings ("This environment").
+ * - `table-answers`: classic; the classic host table answers and nothing says otherwise.
+ * - `dimension-present`: classic; the table did not answer (a permission, an outage), but the metrics carry the classic dimension.
+ * - `table-refused`: Smartscape; the environment refuses the classic host table (3.9.17).
+ * - `dimension-gone`: Smartscape; the metrics carry the Smartscape host and never the classic one.
+ * - `function-gone`: Smartscape; the table answers, the same read with `entityName()` is refused, and Smartscape answers.
+ * - `function-gone-kept`: classic; the same, but Smartscape did not answer, so the reads stay where they were.
+ * - `read-refused`: Smartscape; a read failed the classic way before the probes answered (the 3.9.17 safety net).
+ * - `inconclusive`: classic; no probe answered, the reads go on classic.
+ */
+export type EntityModelReason =
+  | 'table-answers'
+  | 'dimension-present'
+  | 'table-refused'
+  | 'dimension-gone'
+  | 'function-gone'
+  | 'function-gone-kept'
+  | 'read-refused'
+  | 'inconclusive';
+
 let state: EntityModelState = 'classic';
 let source: EntityModelSource = 'default';
+let reason: EntityModelReason | null = null;
 const listeners = new Set<() => void>();
 
 export const getEntityModelState = (): EntityModelState => state;
 export const getEntityModelSource = (): EntityModelSource => source;
+/** 3.9.20: why the session reads its model; null while the probes run (and before any ran). */
+export const getEntityModelReason = (): EntityModelReason | null => reason;
 
 /** The model the reads use now: Smartscape only once it is known; while the probe runs, classic. */
 export const getEntityModel = (): EntityModel => (state === 'smartscape' ? 'smartscape' : 'classic');
@@ -42,6 +66,7 @@ export function beginEntityModelDetection(): void {
 export function endEntityModelDetection(): void {
   if (state !== 'detecting') return;
   state = 'classic';
+  reason = 'inconclusive';
   listeners.forEach((listener) => listener());
 }
 
@@ -58,39 +83,226 @@ export function probeVerdict(outcome: string, classicMissing: boolean | undefine
 /** 3.9.19: records the probe's verdict — a model it decided, or the end of the wait when it decided nothing. */
 export function applyProbeVerdict(verdict: ProbeVerdict): void {
   if (verdict === 'inconclusive') endEntityModelDetection();
-  else setEntityModel(verdict, 'probe');
+  else setEntityModel(verdict, 'probe', verdict === 'smartscape' ? 'table-refused' : 'table-answers');
 }
+
+/*
+ * 3.9.20 — the entity model from more than one answer. A platform notice of 2026-12-16 says the classic entity functions
+ * (`entityName`) leave the platform ahead of the classic tables, and Dynatrace documents that classic entity queries stay
+ * supported "for the next year" (SaaS 1.334). So an environment may answer the classic host table and refuse
+ * `entityName()`, or carry its metrics without the classic dimension — a read grouped by it then comes back as one empty
+ * row with all the traffic, with no error at all (measured on a Smartscape-only tenant). Neither state was observed on a
+ * tenant yet; the harness plays them. The rule: the session moves to Smartscape only on positive evidence — the table
+ * refused (3.9.17), the metrics carrying the Smartscape host and never the classic one, or the same read refused with
+ * `entityName()` while the table answers AND a Smartscape read answers. Anything else (no series, a timeout, a missing
+ * permission) decides nothing new: classic stays wherever it answers, byte for byte.
+ */
+export type TableAnswer = 'present' | 'refused' | 'unknown';
+export type NamesAnswer = 'works' | 'refused' | 'unknown';
+/** 3.9.20: `none` — the dimension read answered with no series that decides (no host, or no Smartscape host either). */
+export type DimsAnswer = 'present' | 'gone' | 'none' | 'unknown';
+export type SmartscapeAnswer = 'answers' | 'fails';
+
+export type ModelDecision =
+  | { kind: 'wait'; needsSmartscape: boolean }
+  | { kind: 'decided'; model: EntityModel; reason: EntityModelReason }
+  | { kind: 'inconclusive' };
+
+/** 3.9.20: the model the answers decide; `null` is an answer still on its way. */
+export function decideEntityModel(
+  table: TableAnswer | null,
+  names: NamesAnswer | null,
+  dims: DimsAnswer | null,
+  smartscape: SmartscapeAnswer | null,
+): ModelDecision {
+  if (table === null) return { kind: 'wait', needsSmartscape: false };
+  if (table === 'refused') return { kind: 'decided', model: 'smartscape', reason: 'table-refused' };
+  if (dims === null) return { kind: 'wait', needsSmartscape: false };
+  // Series with the Smartscape host and none with the classic one: that answer is its own proof Smartscape answers.
+  if (dims === 'gone') return { kind: 'decided', model: 'smartscape', reason: 'dimension-gone' };
+  if (table === 'present') {
+    if (names === null) return { kind: 'wait', needsSmartscape: false };
+    // The names read is the dimension read plus entityName(), the form the app's reads use: refused while the same read
+    // without the function answered, the function is the cause — whatever the platform's words. With no such contrast
+    // (the dimension read did not answer either), nothing is decided new.
+    if (names === 'refused' && dims !== 'unknown') {
+      if (smartscape === null) return { kind: 'wait', needsSmartscape: true };
+      return smartscape === 'answers'
+        ? { kind: 'decided', model: 'smartscape', reason: 'function-gone' }
+        : { kind: 'decided', model: 'classic', reason: 'function-gone-kept' };
+    }
+    return { kind: 'decided', model: 'classic', reason: 'table-answers' };
+  }
+  // The table did not answer (a permission, an outage), but the metrics still carry the classic dimension.
+  if (dims === 'present') return { kind: 'decided', model: 'classic', reason: 'dimension-present' };
+  return { kind: 'inconclusive' };
+}
+
+/**
+ * 3.9.20: how long the session's reads wait for the profile's probes. Until 3.9.19 they waited for the classic table alone;
+ * now for the table, the dimensions and the names (and Smartscape when a switch is on the table) — each 0 B and answering
+ * in well under a second on the lab, but a probe held up on a busy environment must never hold up every page.
+ */
+export const PROBE_PATIENCE_MS = 8000;
+
+/**
+ * 3.9.20: the decision once the patience ran out. Never Smartscape — only proof moves the session there: with the classic
+ * table answering, classic (3.9.19's verdict); without it, nothing decided (the reads go on classic and 3.9.17's fallback
+ * stays open). A probe that answers later still decides: a proof then moves the session, which only ever goes to Smartscape.
+ */
+export function patientDecision(decision: ModelDecision, table: TableAnswer | null): ModelDecision {
+  if (decision.kind !== 'wait') return decision;
+  if (table === 'present') return { kind: 'decided', model: 'classic', reason: decision.needsSmartscape ? 'function-gone-kept' : 'table-answers' };
+  return { kind: 'inconclusive' };
+}
+
+/** 3.9.20: records a decision — the model and why, or the end of the wait when nothing was decided. */
+export function applyModelDecision(decision: ModelDecision): void {
+  if (decision.kind === 'wait') return;
+  if (decision.kind === 'inconclusive') endEntityModelDetection();
+  else setEntityModel(decision.model, 'probe', decision.reason);
+}
+
+const ANSWERED = new Set(['ok', 'empty', 'scan-limit']);
+const PENDING = new Set(['loading', 'deferred']);
+
+/** 3.9.20: the classic host table's read (`env.entity.model`), as an answer. */
+export function tableAnswerOf(outcome: string, classicMissing: boolean | undefined): TableAnswer | null {
+  const verdict = probeVerdict(outcome, classicMissing);
+  if (verdict === null) return null;
+  return verdict === 'smartscape' ? 'refused' : verdict === 'classic' ? 'present' : 'unknown';
+}
+
+/**
+ * 3.9.20: the dimension read with `entityName()` (`env.entity.names`). Refused means the platform rejected the query as
+ * written (HTTP 400) — whatever its words, which on a tenant in transition nobody has read yet: next to the same read
+ * without the function (`env.entity.dims`) that answered, the function is what differs (`decideEntityModel`). A
+ * permission, an outage or a timeout says nothing.
+ */
+export function namesAnswerOf(outcome: string, code: number | undefined, classicMissing?: boolean): NamesAnswer | null {
+  if (PENDING.has(outcome)) return null;
+  if (ANSWERED.has(outcome)) return 'works';
+  return outcome === 'error' && (code === 400 || classicMissing === true) ? 'refused' : 'unknown';
+}
+
+/** 3.9.20: the host series by both dimensions (`env.entity.dims`). The two counts are never compared (the lab: 25 and 24). */
+export function dimsAnswerOf(outcome: string, record: Readonly<Record<string, unknown>> | undefined): DimsAnswer | null {
+  if (PENDING.has(outcome)) return null;
+  if (outcome === 'empty' || (outcome === 'ok' && record === undefined)) return 'none';
+  if (outcome !== 'ok' || record === undefined) return 'unknown';
+  const count = (value: unknown): number => {
+    const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
+    return Number.isFinite(n) ? n : 0;
+  };
+  if (count(record.classic) > 0) return 'present';
+  if (count(record.series) > 0 && count(record.smartscape) > 0) return 'gone';
+  return 'none';
+}
+
+/** 3.9.20: a Smartscape read (`env.smartscape`): any answer, even an empty one, is Smartscape answering. */
+export function smartscapeAnswerOf(outcome: string): SmartscapeAnswer | null {
+  if (PENDING.has(outcome)) return null;
+  return ANSWERED.has(outcome) ? 'answers' : 'fails';
+}
+
+/** 3.9.20: the HTTP status a query error carries (the platform's envelope), when it carries one. */
+export function errorCode(error: unknown): number | undefined {
+  if (error === null || error === undefined || typeof error !== 'object') return undefined;
+  const e = error as { body?: { error?: { code?: unknown } }; response?: { status?: unknown }; status?: unknown; statusCode?: unknown };
+  for (const value of [e.body?.error?.code, e.response?.status, e.status, e.statusCode]) {
+    if (typeof value === 'number' && Number.isInteger(value)) return value;
+    if (typeof value === 'string' && /^\d{3}$/.test(value)) return Number(value);
+  }
+  return undefined;
+}
+
+/**
+ * 3.9.20: the environment does not include this data at all (Pulse Assessment's rule, `usePreflight.ts`: the error names an
+ * entitlement — e.g. TRACE_QUERY_ENTITLEMENT_MISSING for spans). Also a 403, but no scope changes it.
+ */
+export function isEntitlementMissing(text: string): boolean {
+  return text.toUpperCase().includes('ENTITLEMENT');
+}
+
+/** 3.9.20: the reads of the environment's profile — their answers are the probes', never a read failing the classic way. */
+export const PROFILE_PROBE_IDS: ReadonlySet<string> = new Set(['env.entity.model', 'env.entity.names', 'env.entity.dims', 'env.smartscape', 'env.billing.dps']);
 
 /** 3.9.19: how many times the workflow actions try the probe, and the pause between two tries. */
 export const PROBE_ATTEMPTS = 2;
 export const PROBE_RETRY_MS = 1500;
 
+/** 3.9.20: the probes a workflow action runs; a lone function is the classic host table alone (3.9.19). */
+export interface ProbeReads {
+  table: () => Promise<unknown>;
+  names?: () => Promise<unknown>;
+  dims?: () => Promise<readonly Readonly<Record<string, unknown>>[]>;
+  smartscape?: () => Promise<unknown>;
+}
+
+type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
+async function settle<T>(read: () => Promise<T>): Promise<Settled<T>> {
+  try {
+    return { ok: true, value: await read() };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
 /**
  * 3.9.19: the probe of the two workflow actions, which have no later read to fall back on: tried again once when it does
- * not answer (a timeout or an outage may pass). The classic table answering decides classic; its refusal at parse time,
- * Smartscape; a probe that still does not answer decides nothing, and the reads keep the classic model.
+ * not answer (a timeout or an outage may pass). 3.9.20: the table, the names and the dimensions are read together, and
+ * Smartscape only when a switch is on the table (or together with the rest on the second try), so the probes never take
+ * longer than 3.9.19's two tries; the rule is `decideEntityModel`'s. A probe that still does not answer decides nothing,
+ * and the reads keep the classic model.
  */
 export async function detectEntityModelWith(
-  probe: () => Promise<unknown>,
+  reads: ProbeReads | (() => Promise<unknown>),
   pause: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<ProbeVerdict> {
+  const probes: ProbeReads = typeof reads === 'function' ? { table: reads } : reads;
+  const readTable = (): Promise<TableAnswer> =>
+    settle(probes.table).then((r) => (r.ok ? 'present' : isClassicModelMissing(errorText(r.error)) ? 'refused' : 'unknown'));
+  const readNames = (): Promise<NamesAnswer> =>
+    probes.names === undefined
+      ? Promise.resolve('unknown')
+      : settle(probes.names).then((r) => (r.ok ? 'works' : errorCode(r.error) === 400 || isClassicModelMissing(errorText(r.error)) ? 'refused' : 'unknown'));
+  const readDims = (): Promise<DimsAnswer> =>
+    probes.dims === undefined
+      ? Promise.resolve('unknown')
+      : settle(probes.dims).then((r) => (r.ok ? (dimsAnswerOf('ok', r.value[0]) ?? 'unknown') : 'unknown'));
+  const readSmartscape = (): Promise<SmartscapeAnswer> =>
+    probes.smartscape === undefined ? Promise.resolve('fails') : settle(probes.smartscape).then((r) => (r.ok ? 'answers' : 'fails'));
+
+  let table: TableAnswer = 'unknown';
+  let names: NamesAnswer = 'unknown';
+  let dims: DimsAnswer = 'unknown';
+  let smartscape: SmartscapeAnswer | null = null;
   for (let attempt = 1; attempt <= PROBE_ATTEMPTS; attempt += 1) {
-    try {
-      await probe();
-      setEntityModel('classic', 'probe');
-      return 'classic';
-    } catch (error) {
-      if (isClassicModelMissing(errorText(error))) {
-        setEntityModel('smartscape', 'probe');
-        return 'smartscape';
-      }
-      if (attempt < PROBE_ATTEMPTS) await pause(PROBE_RETRY_MS);
+    const [t, n, d, s]: [TableAnswer, NamesAnswer, DimsAnswer, SmartscapeAnswer | null] = await Promise.all([
+      table === 'unknown' ? readTable() : Promise.resolve(table),
+      names === 'unknown' ? readNames() : Promise.resolve(names),
+      dims === 'unknown' ? readDims() : Promise.resolve(dims),
+      attempt > 1 && smartscape === null ? readSmartscape() : Promise.resolve(smartscape),
+    ]);
+    table = t;
+    names = n;
+    dims = d;
+    smartscape = s;
+    let decision = decideEntityModel(table, names, dims, smartscape);
+    if (decision.kind === 'wait' && decision.needsSmartscape) {
+      smartscape = await readSmartscape();
+      decision = decideEntityModel(table, names, dims, smartscape);
     }
+    if (decision.kind === 'decided') {
+      applyModelDecision(decision);
+      return decision.model;
+    }
+    if (attempt < PROBE_ATTEMPTS) await pause(PROBE_RETRY_MS);
   }
   return 'inconclusive';
 }
 
-export function setEntityModel(next: EntityModel, how: Exclude<EntityModelSource, 'default'>): void {
+export function setEntityModel(next: EntityModel, how: Exclude<EntityModelSource, 'default'>, why?: EntityModelReason): void {
   // The probe decides; a read that failed the classic way decides only while the probe has not answered (a classic
   // environment may lack one classic table, e.g. Kubernetes). Nothing moves the model back to classic once Smartscape.
   if (how === 'fallback' && source === 'probe') return;
@@ -98,6 +310,7 @@ export function setEntityModel(next: EntityModel, how: Exclude<EntityModelSource
   if (state === 'smartscape' && next === 'classic') return;
   state = next;
   source = how;
+  reason = why ?? (how === 'fallback' ? 'read-refused' : next === 'smartscape' ? 'table-refused' : 'table-answers');
   listeners.forEach((listener) => listener());
 }
 
@@ -109,6 +322,7 @@ export function subscribeEntityModel(listener: () => void): () => void {
 /** Tests only: back to the classic default. */
 export function resetEntityModelForTests(): void {
   state = 'classic';
+  reason = null;
   source = 'default';
   listeners.forEach((listener) => listener());
 }

@@ -100,6 +100,10 @@ Other modes
                        (viewports default desktop,tablet,mobile; scenario default rich)
   --only a,b           with --states: run only the states with these names; with --exports: only these blocks
   --smartscape         3.9.17: play an environment with only the Smartscape entity model (classic reads are refused)
+  --model <name>       3.9.20: play another environment (simulated): transition (classic functions refused, tables
+                       answering), dimsnull (metrics without the classic dimension), classiconly (no Smartscape at all);
+                       smartscape is the same as --smartscape
+  --licence classic    3.9.20: play an environment with no DPS usage event and spans refused for an entitlement
   --i18n               compare English vs pt-BR text per route and list untranslated candidates
   --seed               start every page with a saved PoC on the mocked tenant (App State "seeded")
   --exports            what leaves the app: /report as a print-media PDF (page count, chrome hidden, no sideways overflow),
@@ -445,7 +449,7 @@ function pageUrl(base, route, scenario, extra = {}) {
   // A route may carry its own query (3.2.6: `/settings?tab=plan` opens a tab of the page).
   const [path, query = ''] = route.split('?');
   // 3.9.14: `--locale pt-BR` renders the exports (and the routes without a locale of their own) in that language.
-  const params = new URLSearchParams({ scenario, locale: typeof args.locale === 'string' && args.locale !== '' ? args.locale : 'en', exec: '0', ...(args.seed ? { state: 'seeded' } : {}), ...(args.smartscape ? { model: 'smartscape' } : {}), ...Object.fromEntries(new URLSearchParams(query)), ...extra });
+  const params = new URLSearchParams({ scenario, locale: typeof args.locale === 'string' && args.locale !== '' ? args.locale : 'en', exec: '0', ...(args.seed ? { state: 'seeded' } : {}), ...(args.smartscape ? { model: 'smartscape' } : typeof args.model === 'string' && args.model !== '' ? { model: args.model } : {}), ...(typeof args.licence === 'string' && args.licence !== '' ? { licence: args.licence } : {}), ...Object.fromEntries(new URLSearchParams(query)), ...extra });
   const trimmed = path === '/' ? '' : path.replace(/^\//, '');
   return `${base}ui/${trimmed}?${params.toString()}`;
 }
@@ -1106,6 +1110,47 @@ return { ok: preflightShown && /GiB/.test(total), note: total.trim() };
         const practices = await page.locator('[data-testid="consumption-practices"] tbody tr').count();
         await billing.scrollIntoViewIfNeeded();
         return { ok: /USD/.test(text) && practices === 8, note: `billing panel priced: ${/USD/.test(text)}; practices: ${practices}` };
+      },
+    },
+    // ---- 3.9.20: the environment's profile — Settings → overview ("This environment") on the lab's answers ----
+    {
+      name: 'settings-environment',
+      route: '/settings',
+      url: { state: 'seeded' },
+      run: async (page) => {
+        const card = page.getByTestId('settings-environment');
+        await card.waitFor({ timeout: 15000 });
+        await page.waitForFunction(
+          () => document.querySelector('[data-testid="settings-environment-model"]')?.getAttribute('data-state') !== 'checking'
+            && document.querySelector('[data-testid="settings-environment-dps"]')?.getAttribute('data-state') !== 'checking',
+          null,
+          { timeout: 15000 },
+        );
+        const model = await page.getByTestId('settings-environment-model').getAttribute('data-state');
+        const dps = await page.getByTestId('settings-environment-dps').getAttribute('data-state');
+        const traces = await page.getByTestId('settings-environment-traces').getAttribute('data-state');
+        // The reason each played environment must give (--model / --licence): the lab's, or the one its answers prove.
+        const played = await page.evaluate(() => ({ model: window.__PVS__?.entityModel ?? 'classic', licence: window.__PVS__?.licence ?? 'dps' }));
+        const expected = { smartscape: 'table-refused', transition: 'function-gone', dimsnull: 'dimension-gone' }[played.model] ?? 'table-answers';
+        const expectedDps = played.licence === 'classic' ? 'none' : 'recorded';
+        await card.scrollIntoViewIfNeeded();
+        return {
+          ok: model === expected && dps === expectedDps && traces === 'later',
+          note: `played: ${played.model}/${played.licence}; model: ${model} (expected ${expected}); DPS usage: ${dps}; traces: ${traces}`,
+        };
+      },
+    },
+    // ---- 3.9.20: no DPS usage recorded (simulated, ?licence=classic): Licensing says so and opens on the Classic sizing ----
+    {
+      name: 'licensing-no-dps',
+      route: '/licensing',
+      url: { licence: 'classic' },
+      run: async (page) => {
+        const notice = page.getByTestId('lic-dps-none');
+        await notice.waitFor({ timeout: 15000 });
+        const selected = (await page.getByRole('tab', { selected: true }).first().innerText()).trim();
+        await notice.scrollIntoViewIfNeeded();
+        return { ok: /Classic/.test(selected), note: `notice shown; tab selected: ${selected}` };
       },
     },
     // ---- 3.4.13: Settings → Prerequisites — the PoC's prerequisites guide, drawing and checklist ----

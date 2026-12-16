@@ -36,7 +36,8 @@ import { CATALOG } from '../../../ui/app/queries/catalog.ts';
 import { CLASSIC_CONSTRUCT } from '../../../ui/app/queries/entityModel.ts';
 import { SMARTSCAPE_TWINS } from '../../../ui/app/queries/smartscape/index.ts';
 import { fixtureFor } from '../fixtures/index.mjs';
-import { classicModelMissingError, permissionDeniedError, platformError } from './errors.mjs';
+import { classicModelMissingError, entitlementMissingError, functionRefusedError, permissionDeniedError, platformError, smartscapeMissingError } from './errors.mjs';
+import { table } from '../fixtures/lib.mjs';
 
 export * from '@pvs-real/react-hooks';
 
@@ -56,7 +57,56 @@ const TWIN_TEMPLATES = Object.entries(SMARTSCAPE_TWINS)
  * probe finds the model and every twin runs. A classic problem field is no error there (it is only empty) — the fixtures
  * of the twins answer instead.
  */
-const smartscapeOnly = () => harness().entityModel === 'smartscape';
+/**
+ * 3.9.20: the environment the harness plays (`?model=` / `--model`, `?licence=` / `--licence`):
+ * - `classic` (the default): both models, as the lab.
+ * - `smartscape`: only Smartscape, as a Smartscape-only tenant answered on 2026-12-15/16 — a classic table refused
+ *   (UNKNOWN_DATA_OBJECT), a classic function refused (UNKNOWN_FUNCTION), the host series carrying the Smartscape host and
+ *   none the classic one, and a read grouped by a classic dimension answered with nothing (the real one answers one empty
+ *   row; warned here, since its twin should have run).
+ * - `transition` (simulated): the classic tables answer and the classic functions are refused, in words the app does not
+ *   know (`functionRefusedError`).
+ * - `dimsnull` (simulated): the metrics carry the Smartscape host and no longer the classic one.
+ * - `classiconly` (simulated): no Smartscape at all — its commands refused, its dimensions empty.
+ * - `licence=classic` (simulated): no DPS usage event, and spans refused for an entitlement.
+ * None of the simulated states was observed on a tenant.
+ */
+const playedModel = () => harness().entityModel ?? 'classic';
+const playedLicence = () => harness().licence ?? 'dps';
+const CLASSIC_TABLE = /\bfetch\s+dt\.entity\./;
+const CLASSIC_FUNCTION = /\b(?:entityName|entityAttr|classicEntitySelector)\b/;
+const SMARTSCAPE_COMMAND = /\bsmartscape(?:Nodes|Edges)\b/;
+const SMARTSCAPE_DIMENSION = /\bdt\.smartscape\./;
+const SPANS = /^\s*fetch\s+spans\b/;
+const DPS_USAGE = /BILLING_USAGE_EVENT/;
+const NO_ROWS = () => ({ kind: 'data', data: { records: [], types: [{ indexRange: [0, 0], mappings: {} }], metadata: { grail: {} } } });
+const hostSeries = (classic, smartscape) => ({ kind: 'data', data: table([{ series: 62, classic, smartscape }]) });
+
+/** The answer of the played environment, or null where it answers as the lab does (the fixtures). */
+function playedEnvironment(id, query) {
+  const model = playedModel();
+  if (model === 'smartscape') {
+    if (CLASSIC_TABLE.test(query) || CLASSIC_FUNCTION.test(query)) return { kind: 'error', error: classicModelMissingError(query) };
+    if (id === 'env.entity.dims') return hostSeries(0, 62);
+    if (CLASSIC_CONSTRUCT.test(query)) {
+      console.warn(`[pvs-harness] a read grouped by a classic dimension on a Smartscape-only environment: ${id ?? 'unknown'}`);
+      return NO_ROWS();
+    }
+  }
+  if (model === 'transition' && CLASSIC_FUNCTION.test(query)) return { kind: 'error', error: functionRefusedError(query) };
+  if (model === 'dimsnull' && id === 'env.entity.dims') return hostSeries(0, 62);
+  if (model === 'classiconly') {
+    if (SMARTSCAPE_COMMAND.test(query)) return { kind: 'error', error: smartscapeMissingError(query) };
+    if (id === 'env.entity.dims') return hostSeries(62, 0);
+    if (SMARTSCAPE_DIMENSION.test(query)) return NO_ROWS();
+  }
+  if (playedLicence() === 'classic') {
+    // The daily signals read DPS usage beside other events: only their log part would be empty, so they keep the fixture.
+    if (DPS_USAGE.test(query) && id !== 'poc.daily.signals') return NO_ROWS();
+    if (SPANS.test(query)) return { kind: 'error', error: entitlementMissingError() };
+  }
+  return null;
+}
 
 /** 3.9.17: a template twin's id; the incident's logs answer from the `incident.logs` fixture in both models. */
 function twinTemplateId(query) {
@@ -127,7 +177,8 @@ const store = new Map();
 
 function outcomeFor(id, scenario, request) {
   if (scenario === 'loading') return { kind: 'hang' };
-  if (smartscapeOnly() && CLASSIC_CONSTRUCT.test(request.query)) return { kind: 'error', error: classicModelMissingError(request.query) };
+  const played = playedEnvironment(id, request.query);
+  if (played !== null) return played;
   if (scenario === 'error') return { kind: 'error', error: platformError() };
   if (scenario === 'denied' && id !== null && id !== 'incident.logs') {
     const scope = CATALOG[id]?.requiredScope;

@@ -1,6 +1,6 @@
 # Architecture
 
-> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.9.19
+> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.9.20
 >
 > The code is the source of truth. This document describes how the app is built and the rules it keeps.
 
@@ -321,8 +321,8 @@ sequenceDiagram
 ```
 
 The hook memoises the request, sends the scan guards as request fields, and **classifies** the result:
-`loading`, `ok`, `empty`, `no-permission`, `scan-limit`, `error`, `refused` and, since 3.8.5, `deferred` — a missing
-scope is never shown as "no data". A test fails if `useDql` is imported anywhere else. The workflow actions, which run
+`loading`, `ok`, `empty`, `no-permission`, `scan-limit`, `error`, `refused`, since 3.8.5 `deferred` and since 3.9.17
+`unavailable` — a missing scope is never shown as "no data". A test fails if `useDql` is imported anywhere else. The workflow actions, which run
 outside React, read the same catalog through the query execution client with each entry's guards.
 
 **Economy mode and the problem digest (since 3.8.5).** Two branches inside `useCatalogQuery`, so no page changes how
@@ -341,6 +341,16 @@ it reads:
 - *Metrics first.* `hooks/useMetricFirst.ts` (`useLogQuality`, `useRcaLogs`) reads the log-count metric entries
   (`log.quality.metric`, `rca.logs.metric`) and falls back to `log.quality` / `rca.logs` when the metric does not
   answer on the environment.
+
+**The environment's profile (since 3.9.20).** Before the first page, `features/entityModel/EntityModelProbe.tsx` reads
+at 0 B which entity model the environment has — the classic host table (`env.entity.model`), the host series by the
+classic and the Smartscape dimension (`env.entity.dims`), the same series named through `entityName()`
+(`env.entity.names`), and Smartscape (`env.smartscape`) only when a switch is on the table — and whether DPS usage was
+recorded in the last 30 days (`env.billing.dps`). A read written for the classic model runs its Smartscape twin only on
+positive evidence (`decideEntityModel` in `queries/entityModel.ts`); classic stays wherever it answers, and past 8 s a
+check still running never holds the pages up. The licence itself is never read. A read the environment does not include
+at all (an entitlement it lacks, as spans without Traces on Grail) is `unavailable` with its own words. Settings →
+overview shows the profile ("This environment"); the workflow actions run the same rule.
 
 What the app itself read on the environment comes from the platform's record of its query executions
 (`app.query.daily`, `app.query.top`, by the app's id) and is shown in GiB on Licensing → App consumption.

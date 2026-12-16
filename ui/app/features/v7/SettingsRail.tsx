@@ -10,6 +10,7 @@ import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
 import { Stack } from '../../engine';
 import { requiredSteps } from '../setup/readiness';
+import { EnvironmentProfileCard } from '../entityModel/EnvironmentProfileCard';
 import { PillNav, type PillItem } from '../v9/PillNav';
 import { truncPct } from '../../utils/truncPct';
 
@@ -197,6 +198,8 @@ export const SettingsOverview = ({ readiness, onStep }: { readiness: readonly Re
         )}
       </Stack>
       <ToolCards onStep={onStep} prefix="settings-card" />
+      {/* 3.9.20: what the app found in this environment by itself (the entity model, DPS usage, Traces on Grail). */}
+      {access.canWork && <EnvironmentProfileCard />}
     </Stack>
   );
 };

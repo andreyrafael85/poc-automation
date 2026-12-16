@@ -99,6 +99,11 @@ export function buildSparse() {
     'cov.spof.total': t([{ candidates: 0, hubs: 0 }]),
     // 3.9.17: the entity-model probe — a classic environment answers it (with ?model=smartscape the mock refuses it).
     'env.entity.model': t([{ id: 'HOST-0000000000000001' }]),
+    // 3.9.20: the rest of the environment's profile — a thin environment still has both models and DPS usage.
+    'env.entity.names': t([{ series: 2, named: 2 }]),
+    'env.entity.dims': t([{ series: 2, classic: 2, smartscape: 2 }]),
+    'env.smartscape': t([{ id: 'HOST-0000000000000001' }]),
+    'env.billing.dps': t([{ timestamp: '2026-12-16T00:00:00.000Z' }]),
     'app.query.billing': empty(),
     'ai.tokens': empty(),
     'ai.tokens.trend': empty(),

@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.9.19-1496ff)
+![Version](https://img.shields.io/badge/version-3.9.20-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.19-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,16 +27,23 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview, in the menu's Follow-up group (fictitious company ACME Corp, synthetic data).</em></p>
 
-> **What's new in 3.9.19** — the fix of 3.9.18, from a code review: on an environment with only the Smartscape entity
+> **What's new in 3.9.20** — the app reads the environment's profile by itself, in reads of 0 B, and decides by what
+> the environment answers, never by its licence: beside the classic entity tables, whether `entityName()` still answers
+> (in the form the app's reads use it) and whether the metrics still carry the classic entity dimension — Smartscape is
+> taken only on positive evidence, classic is kept wherever it answers, and a slow check never holds the pages up; whether
+> DPS usage was recorded in the last 30 days (Licensing then opens on the Classic sizing); and Traces on Grail from the
+> first spans read — a read the environment does not include says so instead of asking for a permission. Settings →
+> overview shows it all ("This environment"). The ready-to-install app is in [`release/`](release) —
+> `poc-automation-app-3.9.20.zip`, Hub → Manage → Upload app ([how](#install-from-hub-no-terminal)).
+>
+> **In 3.9.19** the fix of 3.9.18, from a code review: on an environment with only the Smartscape entity
 > model, Tech Wrapup Auto offers the web frontends and reads the evidence of the incident's frontend; a check of the
 > entity model that gets no answer no longer keeps the session on the classic model (the workflow actions try it twice);
 > the SRE and AIOps dashboards draw the root-cause trend over the window you select (a past week, a whole month); the
 > Kubernetes fleet SLO is planned only where a cluster reports; the AI reading of the triage, weekly, capacity and token
 > workflows uses the platform's built-in "Prompt generative AI" action — the preview "Define prompt" it replaces is
 > missing on newer environments ("App not found"), so open those workflows again from the PoC Builder and save them; and
-> the twin comparison script compares whole rows. The
-> ready-to-install app is in [`release/`](release) — `poc-automation-app-3.9.19.zip`, Hub → Manage → Upload app
-> ([how](#install-from-hub-no-terminal)).
+> the twin comparison script compares whole rows.
 >
 > **In 3.9.18** the fix of 3.9.17, from comparing two environments read by read: a read that joins several
 > measures keeps what one of them lacks (frontends without an error series, workloads throttled without an out-of-memory
@@ -236,7 +243,7 @@ never in clear.
 
 ## How it works
 
-- **A query catalog with scan guards.** Every read from Grail is one of **134 catalogued DQL queries**
+- **A query catalog with scan guards.** Every read from Grail is one of **138 catalogued DQL queries**
   (`ui/app/queries/`), each with its purpose, required scope, time window, a validation record and scan guards sent
   as request fields (scan limit, record limit, timeout). Queries that need an id are typed templates whose values
   are validated before rendering — an id is never concatenated into DQL. Pages read data only through
@@ -281,7 +288,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 The quickest way, for SEs and partners alike — only a browser and permission to install apps on the environment:
 
-1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.19.zip` (its SHA-256 is beside it).
+1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.20.zip` (its SHA-256 is beside it).
 2. In Dynatrace open **Hub → Manage** (`https://<your-environment-id>.apps.dynatrace.com/ui/apps/dynatrace.hub/manage`)
    and click **Upload app**.
 3. Choose the .zip and confirm with **Install**; accept the app's permissions.
@@ -374,12 +381,12 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.9.19 |
+| Gate | Command | Result for 3.9.20 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,644 passed**, 186 test files |
-| Query catalog | `npm run docs:catalog` | 134 queries |
+| Unit and component tests | `npm test` | **2,673 passed**, 188 test files |
+| Query catalog | `npm run docs:catalog` | 138 queries |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |
 

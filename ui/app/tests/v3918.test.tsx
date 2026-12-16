@@ -408,7 +408,7 @@ describe('3.9.18 — the Smart Dashboards', () => {
       expect(entry.es, key).toBeTruthy();
     }
     expect(entryFor('dash.weekdays').es?.split(',')).toHaveLength(7);
-    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i146', published: '2026-12-16' }); // 3.9.19 opens it now
+    expect(WHATS_NEW[2]).toEqual({ key: 'help.whatsNew.i146', published: '2026-12-16' }); // 3.9.20 opens it now
   });
 });
 

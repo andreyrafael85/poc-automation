@@ -1046,6 +1046,12 @@ export function buildRich() {
     'cov.spof.total': t([{ candidates: 3, hubs: 11 }]),
     // 3.9.17: the entity-model probe — a classic environment answers it (with ?model=smartscape the mock refuses it).
     'env.entity.model': t([{ id: 'HOST-0000000000000001' }]),
+    // 3.9.20: the rest of the environment's profile, as an environment with both models answers it (the lab, 2026-12-16:
+    // the two dimension counts differ there too — 25 and 24 — and are never compared).
+    'env.entity.names': t([{ series: 62, named: 62 }]),
+    'env.entity.dims': t([{ series: 62, classic: 62, smartscape: 61 }]),
+    'env.smartscape': t([{ id: 'HOST-0000000000000001' }]),
+    'env.billing.dps': t([{ timestamp: isoAgo(HOUR) }]),
     'app.query.billing': t([
       { app: 'my.poc.value.studio.v31', 'event.type': 'Log Management & Analytics - Query', queries: 6, billedBytes: 10094804922 },
       { app: 'my.poc.value.studio.v31', 'event.type': 'Events - Query', queries: 162, billedBytes: 2630975277 },

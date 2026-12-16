@@ -2916,6 +2916,116 @@ const catalogEntries = {
     },
   },
 
+  // ------------------------------------------------------------------ 3.9.20
+  // The rest of the environment's profile (`queries/entityModel.ts`, `queries/environmentProfile.ts`), each read once a
+  // session at 0 B. A platform notice of 2026-12-16 says the classic entity functions (`entityName`) leave the platform
+  // before the classic tables do, and Dynatrace documents that classic entity queries stay supported "for the next year":
+  // an environment may answer the classic host table and refuse `entityName()`, or carry its metrics without the classic
+  // dimension. The model moves to Smartscape only on positive evidence that Smartscape answers there.
+  'env.entity.names': {
+    id: 'env.entity.names',
+    domain: 'coverage',
+    purpose:
+      'Whether the classic entity function still answers here, in the form the app\'s reads use it: the dimension read ' +
+      '(env.entity.dims) with each host named through entityName(). Refused while that same read without the function ' +
+      'answered, the function is gone — and the app reads Smartscape once a Smartscape read answers.',
+    dql:
+      'timeseries c = avg(dt.host.cpu.usage), by:{dt.entity.host, dt.smartscape.host}\n' +
+      '| fieldsAdd resolved = entityName(dt.entity.host)\n' +
+      '| summarize series = count(), named = countIf(isNotNull(resolved))',
+    shape: 'scalar',
+    visualization: 'none (a probe)',
+    requiredScope: 'storage:metrics:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-12-16',
+      environmentId: 'internal-lab',
+      durationMs: 301,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes:
+        'Lab (both models) at 0 B: 25 series, 25 named. The form of the 14 catalog reads that name a classic entity ' +
+        '(entityName of a dt.entity.* dimension) and of the platform notice\'s failing example. On a Smartscape-only tenant ' +
+        'it is refused at parse time: UNKNOWN_FUNCTION "There\'s no function `entityName`" (HTTP 400, 0 B). A first form, ' +
+        'entityName(id) on the classic table without `type:`, is refused on the lab too (INVALID_ENTITY_TYPE, HTTP 400) — ' +
+        'a refusal that is no removal, which this form and its contrast with env.entity.dims keep out.',
+    },
+  },
+  'env.entity.dims': {
+    id: 'env.entity.dims',
+    domain: 'coverage',
+    purpose:
+      'Whether the metrics still carry the classic entity dimension: the host CPU series grouped by the classic and the ' +
+      'Smartscape host at once. Series with the Smartscape host and never the classic one mean the classic dimension is ' +
+      'gone, and a read grouped by it would come back as one empty row with all the traffic.',
+    dql:
+      'timeseries c = avg(dt.host.cpu.usage), by:{dt.entity.host, dt.smartscape.host}\n' +
+      '| summarize series = count(), classic = countIf(isNotNull(dt.entity.host)), smartscape = countIf(isNotNull(dt.smartscape.host))',
+    shape: 'scalar',
+    visualization: 'none (a probe)',
+    requiredScope: 'storage:metrics:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 1 },
+    validation: {
+      validatedOn: '2026-12-16',
+      environmentId: 'internal-lab',
+      durationMs: 26,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes:
+        'Lab (both models) at 0 B: 25 series, 25 with the classic host and 24 with the Smartscape one — the two counts are ' +
+        'never compared, only whether the classic one is there. On a Smartscape-only tenant: series with the Smartscape ' +
+        'host and none with the classic one, at 0 B — the case no error reveals.',
+    },
+  },
+  'env.smartscape': {
+    id: 'env.smartscape',
+    domain: 'coverage',
+    purpose:
+      'Whether Smartscape answers here — read only when the classic model looks gone, so the session never moves to a ' +
+      'model this environment cannot answer.',
+    dql: 'smartscapeNodes HOST\n| fields id\n| limit 1',
+    shape: 'table',
+    visualization: 'none (a probe)',
+    requiredScope: 'storage:smartscape:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 1, maxResultRecords: 1 },
+    validation: {
+      validatedOn: '2026-12-16',
+      environmentId: 'internal-lab',
+      durationMs: 516,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes: 'Lab (both models) at 0 B: one HOST node. It answers at 0 B on a Smartscape-only tenant too.',
+    },
+  },
+  'env.billing.dps': {
+    id: 'env.billing.dps',
+    domain: 'consumption',
+    purpose:
+      'Whether this environment recorded DPS usage in the last 30 days: one usage event or none. The licence itself is ' +
+      'never read — an environment without such events reads as having none, said so in Licensing and Settings only.',
+    dql: 'fetch dt.system.events\n| filter event.kind == "BILLING_USAGE_EVENT"\n| fields timestamp\n| limit 1',
+    shape: 'table',
+    visualization: 'none (a probe)',
+    requiredScope: 'storage:system:read',
+    timeframe: { relative: 'now-30d', label: 'timeframe.pinned.30d' },
+    guards: { scanLimitGbytes: 1, maxResultRecords: 1 },
+    validation: {
+      validatedOn: '2026-12-16',
+      environmentId: 'internal-lab',
+      durationMs: 20,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes: 'Lab at 0 B over 30 days: one usage event (the system bucket scans nothing). It answers at 0 B on a Smartscape-only tenant too.',
+    },
+  },
+
   // ------------------------------------------------------------------ 3.2.5 (M5)
   'cov.inventory.day0': {
     id: 'cov.inventory.day0',

@@ -147,8 +147,11 @@ describe('3.9.19 — a probe that did not answer decides nothing', () => {
 
   it('is what the probe component does', () => {
     const probe = read('features/entityModel/EntityModelProbe.tsx');
-    expect(probe).toContain('const verdict = probeVerdict(outcome, classicMissing);');
-    expect(probe).toContain('applyProbeVerdict(verdict);');
+    // 3.9.20: the table's answer still goes through probeVerdict (`tableAnswerOf`), now beside the names and dimensions.
+    expect(probe).toContain('tableAnswerOf(table.outcome, table.classicMissing)');
+    expect(probe).toContain('const decision = decideEntityModel(tableAnswer, namesAnswer, dimsAnswer, smartscapeAnswer);');
+    // 3.9.20: past the patience a wait decides classic or nothing — never Smartscape (`patientDecision`).
+    expect(probe).toContain('applyModelDecision(patient ? decision : patientDecision(decision, tableAnswer));');
   });
 });
 
@@ -196,7 +199,7 @@ describe('3.9.19 — the workflow actions try the probe again', () => {
       expect(text, action).toContain("if (verdict === 'inconclusive') userLogger.info(");
       // Two tries within the function's 120 s: the probe waits at most 5 s + 5 polls of 1 s a try (a full read waits 75 s).
       expect(text, action).toContain('const PROBE_READ: ReadBudget = { requestMs: 5000, polls: 5 };');
-      expect(text, action).toContain("getQuery('env.entity.model').dql, window, PROBE_READ);");
+      expect(text, action).toContain("getQuery('env.entity.model').dql, window, PROBE_READ)");
       expect(text, action).toContain('poll < budget.polls;');
     }
   });
@@ -383,7 +386,7 @@ describe('3.9.19 — the release package carries the app’s name', () => {
 
 describe('3.9.19 — What’s new', () => {
   it('opens on 3.9.19, in the three languages', () => {
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i147', published: '2026-12-16' });
+    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i147', published: '2026-12-16' }); // 3.9.20 opens it now
     expect(ALL_KEYS).toContain('help.whatsNew.i147');
     const entry = entryFor('help.whatsNew.i147');
     expect(entry?.en).toMatch(/^3\.9\.19 — /);

@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.9.20 — the environment's profile
+
+The app decides by what the environment answers, never by its licence — after a platform notice that the classic entity
+function `entityName()` is deprecated (classic entity queries stay supported "for the next year", with no removal date).
+
+- **The entity model from more than one answer:** beside the classic host table (its read unchanged), the host series
+  by the classic and the Smartscape dimension, and the same series named through `entityName()` — the form the app's
+  reads use it — are read together at 0 B, and a Smartscape read only when a switch is on the table. The reads move to
+  their Smartscape form only on positive evidence: the classic table refused; series with the Smartscape host and none
+  with the classic one; or the function refused while the same read without it answered, with Smartscape answering.
+  Anything else (no series, a timeout, a missing permission) decides nothing new: classic stays wherever it answers.
+- **A slow check never holds the pages up:** past 8 s a decision still waiting reads classic when the classic table
+  answered, or decides nothing — never Smartscape without proof; a check answering later still moves the session.
+- **The workflow actions** (triage, weekly) run the same rule within their probe budget.
+- **DPS usage in the last 30 days** (one usage event or none, 0 B): Licensing says when none was recorded and opens on
+  the Classic sizing; the licence itself is never read.
+- **Traces on Grail** is not probed (a spans read is not free): a read the environment does not include at all — an
+  entitlement it lacks — is shown as such, never as a permission to grant nor as a failure.
+- **Settings → overview, "This environment":** the entity model and why, DPS usage, Traces on Grail.
+- **Harness:** simulated environments — `--model transition` (the classic functions refused), `--model dimsnull`,
+  `--model classiconly` (no Smartscape), `--licence classic`; `--smartscape` answers construct by construct.
+- The catalog holds 138 queries (four new probes, each 0 B).
+
 ## 3.9.19 — the fix of 3.9.18, from a code review
 
 - **Environments with only the Smartscape entity model:** Tech Wrapup Auto offers the web frontends there (each

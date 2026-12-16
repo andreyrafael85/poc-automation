@@ -13,7 +13,17 @@ import { recordRead } from '../features/consumption/sessionMeter';
 import { releaseQuery, useReleasedQueries } from '../features/consumption/economy';
 import { DIGEST_IDS, DIGEST_SOURCE, fromDigest } from '../queries/digest';
 import { resolveRelative, type ResolvedTimeframe } from '../utils/time';
-import { errorText, getEntityModelSource, getEntityModelState, isClassicModelMissing, setEntityModel } from '../queries/entityModel';
+import {
+  errorCode,
+  errorText,
+  getEntityModelSource,
+  getEntityModelState,
+  isClassicModelMissing,
+  isEntitlementMissing,
+  PROFILE_PROBE_IDS,
+  setEntityModel,
+} from '../queries/entityModel';
+import { noteTracesOnGrail } from '../queries/environmentProfile';
 import { hasSmartscapeTwin } from '../queries/smartscape';
 import { useEntityModelState } from './useEntityModel';
 
@@ -49,8 +59,15 @@ export type QueryOutcome =
   | 'refused'
   /** 3.8.5: economy mode (or a spent budget) — this read waits for a click (`release`). */
   | 'deferred'
-  /** 3.9.17: this environment has only Smartscape and Smartscape has nothing to answer this read with; nothing is sent. */
+  /**
+   * 3.9.17: this environment has only Smartscape and Smartscape has nothing to answer this read with; nothing is sent.
+   * 3.9.20: also a read the environment does not include at all (an entitlement it lacks, e.g. Traces on Grail) — see
+   * `unavailableBecause`.
+   */
   | 'unavailable';
+
+/** 3.9.20: why a read is unavailable — the entity model (3.9.17) or an entitlement the environment lacks. */
+export type UnavailableBecause = 'entity-model' | 'entitlement';
 
 export interface CatalogQueryResult {
   entry: CatalogEntry;
@@ -88,6 +105,10 @@ export interface CatalogQueryResult {
    * UNKNOWN_FUNCTION on `entityName`). The probe reads it; any other read that fails this way switches the model.
    */
   classicMissing?: boolean;
+  /** 3.9.20: why the outcome is `unavailable`; absent otherwise. */
+  unavailableBecause?: UnavailableBecause;
+  /** 3.9.20: the HTTP status the platform's error carried (400: the query was refused as written), when it carried one. */
+  errorCode?: number;
 }
 
 interface ErrorLike {
@@ -326,8 +347,20 @@ export function useCatalogQuery(
   useEffect(() => {
     // Only while the probe has not answered: on a classic environment a single classic table can be missing (a tenant
     // with no Kubernetes may have no Kubernetes table) without the whole model being Smartscape-only.
-    if (classicMissing && entry.id !== 'env.entity.model' && getEntityModelSource() !== 'probe' && getEntityModelState() !== 'smartscape') setEntityModel('smartscape', 'fallback');
+    // 3.9.20: none of the environment's probes either — their answers are read by the probe component, under its rule.
+    if (classicMissing && !PROFILE_PROBE_IDS.has(entry.id) && getEntityModelSource() !== 'probe' && getEntityModelState() !== 'smartscape') setEntityModel('smartscape', 'fallback');
   }, [classicMissing, entry.id]);
+
+  // 3.9.20: an entitlement the environment lacks (Pulse Assessment's rule: the error names it — Traces on Grail, for
+  // spans). Also a 403, but no scope brings it: said so, never "grant a permission" nor a failure.
+  const entitlementMissing = result.error ? isEntitlementMissing(errorText(result.error)) : false;
+  const readsSpans = /^\s*fetch\s+spans\b/.test(queryText);
+  const spansAnswered = readsSpans && result.data !== undefined && result.data !== null;
+  useEffect(() => {
+    if (!readsSpans) return;
+    if (entitlementMissing) noteTracesOnGrail('not-entitled');
+    else if (spansAnswered) noteTracesOnGrail('answered');
+  }, [readsSpans, entitlementMissing, spansAnswered]);
 
   let outcome: QueryOutcome;
   if (awaitingModel && enabled) {
@@ -343,7 +376,7 @@ export function useCatalogQuery(
   } else if (digestPending || result.isLoading) {
     outcome = 'loading';
   } else if (result.error) {
-    outcome = isPermissionDenied(result.error, missingScopes) ? 'no-permission' : 'error';
+    outcome = entitlementMissing ? 'unavailable' : isPermissionDenied(result.error, missingScopes) ? 'no-permission' : 'error';
   } else if (shownQuality.scanLimited || shownQuality.truncated) {
     outcome = 'scan-limit';
   } else if (records.length === 0) {
@@ -417,5 +450,7 @@ export function useCatalogQuery(
     dql: rendered.ok ? rendered.dql : null,
     refusal,
     classicMissing,
+    ...(outcome === 'unavailable' ? { unavailableBecause: unavailableHere ? 'entity-model' : 'entitlement' } : {}),
+    ...(result.error ? { errorCode: errorCode(result.error) } : {}),
   };
 }

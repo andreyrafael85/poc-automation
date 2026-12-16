@@ -42,6 +42,7 @@ import { gapExpansions } from '../features/licensing/gapExpansion';
 import { ConsumptionPanel } from '../features/consumption/ConsumptionPanel';
 import { decimal } from '../utils/activeLocale';
 import { Explain } from '../components/Explain';
+import { useDpsUsage } from '../hooks/useEntityModel';
 
 /**
  * Licensing — DPS and Classic sizing from the measured environment.
@@ -90,13 +91,17 @@ export const Licensing = () => {
   const scope = useQueryScope();
   const { rateCard, resolvedTimeframe } = useStudio();
   const factFrom = useSummaryFact();
-  const [tabIndex, setTabIndex] = useState(0);
+  const [chosenTab, setTabIndex] = useState<number | null>(null);
+  // 3.9.20: whether this environment recorded DPS usage in the last 30 days (`env.billing.dps`, read once a session).
+  const dpsUsage = useDpsUsage();
   // 3.2.7: DPS, Classic, then the cost projection — every priced figure lives in that tab. 3.4.13: the app's own
   // consumption (moved from Settings) follows, in GiB; its expected cost is priced in the cost projection.
   // 3.9.5 (the owner, 2026-12-04): the priced tabs — the cost projection and the app's consumption — are for SEs only; the
   // tabs are mapped by id, so a partner, who sees two of them, never reads the content of another.
   const { pricesVisible } = useAccess();
   const tabIds: readonly TabId[] = pricesVisible ? ['dps', 'classic', 'projection', 'appConsumption'] : ['dps', 'classic'];
+  // 3.9.20: with no DPS usage recorded here, Licensing opens on the Classic sizing — until the SE or the partner picks a tab.
+  const tabIndex = chosenTab ?? (dpsUsage === 'none' ? Math.max(0, tabIds.indexOf('classic')) : 0);
   const tab: TabId = tabIds[tabIndex] ?? 'dps';
 
   const licHosts = useCatalogQuery('lic.hosts', scope);
@@ -360,6 +365,14 @@ export const Licensing = () => {
         <Callout kind="limitation" title={t('p.lic.window.short.title')}>
           {t('p.lic.window.short.body')}
         </Callout>
+      )}
+
+      {dpsUsage === 'none' && (
+        <div data-testid="lic-dps-none">
+          <Callout kind="limitation" title={t('lic.dps.none.title')}>
+            {t('lic.dps.none.body')}
+          </Callout>
+        </div>
       )}
 
       <Tabs selectedIndex={tabIndex} onChange={setTabIndex}>

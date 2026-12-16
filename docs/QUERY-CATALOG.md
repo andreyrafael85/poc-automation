@@ -5,8 +5,8 @@
 
 ## Summary
 
-- **134 queries** across 15 domains
-- **95 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
+- **138 queries** across 15 domains
+- **99 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
 - **13.2 GB** across 26 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
@@ -112,6 +112,10 @@ documented. No query was allowed to back a visualization before this ran.
 | `rum.audience` | experience | table | `storage:metrics:read` | selector | — | 0 B | 84 ms | 2 | ok |
 | `rum.audience.total` | experience | scalar | `storage:metrics:read` | selector | — | 0 B | — | 1 | ok |
 | `env.entity.model` | coverage | table | `storage:entities:read` | timeframe.pinned.30m | 1 GB | 0 B | 169 ms | 1 | ok |
+| `env.entity.names` | coverage | scalar | `storage:metrics:read` | timeframe.pinned.30m | 1 GB | 0 B | 301 ms | 1 | ok |
+| `env.entity.dims` | coverage | scalar | `storage:metrics:read` | timeframe.pinned.30m | 1 GB | 0 B | 26 ms | 1 | ok |
+| `env.smartscape` | coverage | table | `storage:smartscape:read` | timeframe.pinned.30m | 1 GB | 0 B | 516 ms | 1 | ok |
+| `env.billing.dps` | consumption | table | `storage:system:read` | timeframe.pinned.30d | 1 GB | 0 B | 20 ms | 1 | ok |
 | `cov.inventory.day0` | coverage | table | `storage:entities:read` | timeframe.poc.day0 | — | 0 B | — | 10 | ok |
 | `prob.poc.daily` | problems | table | `storage:events:read` | timeframe.poc.since | 40 GB | 1.7 GB | — | 38 | ok |
 | `cons.daily` | consumption | timeseries | `storage:system:read` | timeframe.pinned.30d | 3 GB | 0 B | — | 21 | ok |
@@ -520,6 +524,23 @@ fetch dt.system.events
 
 **Notes.** 3.3.1 (backlog Q8). Measured on 2026-11-03 over 24 h: 33,154 distinct queries across 11 tables, against the 33,974 the page used to reach by adding the per-table rows - 820 of them were one query counted in a second table. 0 aggregated records in that run. 0 bytes scanned.
 
+#### `env.billing.dps`
+
+**Purpose.** Whether this environment recorded DPS usage in the last 30 days: one usage event or none. The licence itself is never read — an environment without such events reads as having none, said so in Licensing and Settings only.
+
+**Shape.** table · **Visualization.** none (a probe) · **Window.** timeframe.pinned.30d
+
+```dql
+fetch dt.system.events
+| filter event.kind == "BILLING_USAGE_EVENT"
+| fields timestamp
+| limit 1
+```
+
+**Validation.** 2026-12-16 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab at 0 B over 30 days: one usage event (the system bucket scans nothing). It answers at 0 B on a Smartscape-only tenant too.
+
 #### `cons.daily`
 
 **Purpose.** Daily billed usage per capability over the last 30 days, in each capability's own unit, for the SE-only consumption trend and its labelled projection.
@@ -691,6 +712,53 @@ fetch dt.entity.host
 **Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
 **Notes.** Lab (both models) at 0 B: one host id. On a Smartscape-only tenant it answers UNKNOWN_DATA_OBJECT "dt.entity.host isn't a valid data object" (the owner's test of 3.9.16, 2026-12-15).
+
+#### `env.entity.names`
+
+**Purpose.** Whether the classic entity function still answers here, in the form the app's reads use it: the dimension read (env.entity.dims) with each host named through entityName(). Refused while that same read without the function answered, the function is gone — and the app reads Smartscape once a Smartscape read answers.
+
+**Shape.** scalar · **Visualization.** none (a probe) · **Window.** timeframe.pinned.30m
+
+```dql
+timeseries c = avg(dt.host.cpu.usage), by:{dt.entity.host, dt.smartscape.host}
+| fieldsAdd resolved = entityName(dt.entity.host)
+| summarize series = count(), named = countIf(isNotNull(resolved))
+```
+
+**Validation.** 2026-12-16 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab (both models) at 0 B: 25 series, 25 named. The form of the 14 catalog reads that name a classic entity (entityName of a dt.entity.* dimension) and of the platform notice's failing example. On a Smartscape-only tenant it is refused at parse time: UNKNOWN_FUNCTION "There's no function `entityName`" (HTTP 400, 0 B). A first form, entityName(id) on the classic table without `type:`, is refused on the lab too (INVALID_ENTITY_TYPE, HTTP 400) — a refusal that is no removal, which this form and its contrast with env.entity.dims keep out.
+
+#### `env.entity.dims`
+
+**Purpose.** Whether the metrics still carry the classic entity dimension: the host CPU series grouped by the classic and the Smartscape host at once. Series with the Smartscape host and never the classic one mean the classic dimension is gone, and a read grouped by it would come back as one empty row with all the traffic.
+
+**Shape.** scalar · **Visualization.** none (a probe) · **Window.** timeframe.pinned.30m
+
+```dql
+timeseries c = avg(dt.host.cpu.usage), by:{dt.entity.host, dt.smartscape.host}
+| summarize series = count(), classic = countIf(isNotNull(dt.entity.host)), smartscape = countIf(isNotNull(dt.smartscape.host))
+```
+
+**Validation.** 2026-12-16 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab (both models) at 0 B: 25 series, 25 with the classic host and 24 with the Smartscape one — the two counts are never compared, only whether the classic one is there. On a Smartscape-only tenant: series with the Smartscape host and none with the classic one, at 0 B — the case no error reveals.
+
+#### `env.smartscape`
+
+**Purpose.** Whether Smartscape answers here — read only when the classic model looks gone, so the session never moves to a model this environment cannot answer.
+
+**Shape.** table · **Visualization.** none (a probe) · **Window.** timeframe.pinned.30m
+
+```dql
+smartscapeNodes HOST
+| fields id
+| limit 1
+```
+
+**Validation.** 2026-12-16 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab (both models) at 0 B: one HOST node. It answers at 0 B on a Smartscape-only tenant too.
 
 #### `cov.inventory.day0`
 

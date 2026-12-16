@@ -140,6 +140,7 @@ import { v3916Strings } from './v3916';
 import { v3917Strings } from './v3917';
 import { v3918Strings } from './v3918';
 import { v3919Strings } from './v3919';
+import { v3920Strings } from './v3920';
 import { helpStrings } from './help';
 import { screenAutoStrings } from './screenAuto';
 import { impactStrings } from './impact';
@@ -976,6 +977,7 @@ const dictionary = {
   ...v3917Strings,
   ...v3918Strings,
   ...v3919Strings,
+  ...v3920Strings,
   ...helpStrings,
   ...screenAutoStrings,
   ...impactStrings,
