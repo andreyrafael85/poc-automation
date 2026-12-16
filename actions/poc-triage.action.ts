@@ -3,7 +3,7 @@ import { userLogger } from '@dynatrace-sdk/automation-action-utils/actions';
 import { queryExecutionClient, type QueryResult } from '@dynatrace-sdk/client-query';
 
 import { getQuery, type CatalogId } from '../ui/app/queries/catalog';
-import { errorText, isClassicModelMissing, setEntityModel } from '../ui/app/queries/entityModel';
+import { detectEntityModelWith } from '../ui/app/queries/entityModel';
 import { runTriage, type QueryWindow, type TriageInput } from '../ui/app/features/triage/triage';
 import type { GrailRecord } from '../ui/app/utils/records';
 
@@ -18,20 +18,32 @@ const APP_ID = 'my.poc.automation';
 const POLL_MS = 1000;
 const MAX_POLLS = 60;
 
-async function readCatalog(id: CatalogId, dql: string, window: QueryWindow): Promise<GrailRecord[]> {
+/** How long a read may wait: the server's first answer, then the polls of one second. */
+interface ReadBudget {
+  requestMs: number;
+  polls: number;
+}
+const FULL_READ: ReadBudget = { requestMs: 15000, polls: MAX_POLLS };
+/**
+ * 3.9.19: the probe of the entity model (0 B, it answers in milliseconds) waits at most 10 s a try. It is tried twice now,
+ * and the function has 120 s in all: two tries of a full read's 75 s would have left nothing for the reads.
+ */
+const PROBE_READ: ReadBudget = { requestMs: 5000, polls: 5 };
+
+async function readCatalog(id: CatalogId, dql: string, window: QueryWindow, budget: ReadBudget = FULL_READ): Promise<GrailRecord[]> {
   const guards = getQuery(id).guards ?? {};
   const started = await queryExecutionClient.queryExecute({
     body: {
       query: dql,
       defaultTimeframeStart: window.startIso,
       defaultTimeframeEnd: window.endIso,
-      requestTimeoutMilliseconds: 15000,
+      requestTimeoutMilliseconds: budget.requestMs,
       ...(guards.scanLimitGbytes === undefined ? {} : { defaultScanLimitGbytes: guards.scanLimitGbytes }),
       ...(guards.maxResultRecords === undefined ? {} : { maxResultRecords: guards.maxResultRecords }),
     },
   });
   let result: QueryResult | undefined = started.result;
-  for (let poll = 0; result === undefined && started.requestToken !== undefined && poll < MAX_POLLS; poll += 1) {
+  for (let poll = 0; result === undefined && started.requestToken !== undefined && poll < budget.polls; poll += 1) {
     const response = await queryExecutionClient.queryPoll({ requestToken: started.requestToken, requestTimeoutMilliseconds: POLL_MS });
     if (response.state === 'SUCCEEDED') result = response.result;
     else if (response.state !== 'RUNNING' && response.state !== 'NOT_STARTED') throw new Error(`${id}: the query ended ${response.state}`);
@@ -43,20 +55,17 @@ async function readCatalog(id: CatalogId, dql: string, window: QueryWindow): Pro
 /**
  * 3.9.17: which entity model the environment has, read once before the catalog reads (the probe the app runs too): on an
  * environment with only Smartscape the classic host table is refused at parse time, and every catalog read then takes
- * its Smartscape twin (`getQuery` follows the model). Any other failure keeps the classic reads.
+ * its Smartscape twin (`getQuery` follows the model). Any other failure keeps the classic reads. 3.9.19: a probe that
+ * does not answer is tried once more, and the run log says when it still did not (`detectEntityModelWith`).
  */
 async function detectEntityModel(): Promise<void> {
-  const end = new Date();
-  const window: QueryWindow = { startIso: new Date(end.getTime() - 30 * 60_000).toISOString(), endIso: end.toISOString() };
-  try {
-    await readCatalog('env.entity.model', getQuery('env.entity.model').dql, window);
-    setEntityModel('classic', 'probe');
-  } catch (error) {
-    if (isClassicModelMissing(errorText(error))) {
-      setEntityModel('smartscape', 'probe');
-      userLogger.info('This environment has only the Smartscape entity model: the reads use their Smartscape form.');
-    }
-  }
+  const verdict = await detectEntityModelWith(() => {
+    const end = new Date();
+    const window: QueryWindow = { startIso: new Date(end.getTime() - 30 * 60_000).toISOString(), endIso: end.toISOString() };
+    return readCatalog('env.entity.model', getQuery('env.entity.model').dql, window, PROBE_READ);
+  });
+  if (verdict === 'smartscape') userLogger.info('This environment has only the Smartscape entity model: the reads use their Smartscape form.');
+  if (verdict === 'inconclusive') userLogger.info('The entity model could not be read (the probe did not answer, twice): the reads use the classic model.');
 }
 
 export default async (payload: TriageInput) => {

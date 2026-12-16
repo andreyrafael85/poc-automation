@@ -4,7 +4,7 @@
 
 ### All in One — run a Dynatrace proof of concept end to end, from one app
 
-![Version](https://img.shields.io/badge/version-3.9.18-1496ff)
+![Version](https://img.shields.io/badge/version-3.9.19-1496ff)
 ![Dynatrace AppEngine](https://img.shields.io/badge/Dynatrace-AppEngine-6f2da8)
 ![Strato](https://img.shields.io/badge/Strato%20Design%20System-3.19-00a1b2)
 ![React](https://img.shields.io/badge/React-18-61dafb)
@@ -27,16 +27,25 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 </p>
 <p align="center"><em>The Overview, in the menu's Follow-up group (fictitious company ACME Corp, synthetic data).</em></p>
 
-> **What's new in 3.9.18** — the fix of 3.9.17, from comparing two environments read by read: a read that joins several
+> **What's new in 3.9.19** — the fix of 3.9.18, from a code review: on an environment with only the Smartscape entity
+> model, Tech Wrapup Auto offers the web frontends and reads the evidence of the incident's frontend; a check of the
+> entity model that gets no answer no longer keeps the session on the classic model (the workflow actions try it twice);
+> the SRE and AIOps dashboards draw the root-cause trend over the window you select (a past week, a whole month); the
+> Kubernetes fleet SLO is planned only where a cluster reports; the AI reading of the triage, weekly, capacity and token
+> workflows uses the platform's built-in "Prompt generative AI" action — the preview "Define prompt" it replaces is
+> missing on newer environments ("App not found"), so open those workflows again from the PoC Builder and save them; and
+> the twin comparison script compares whole rows. The
+> ready-to-install app is in [`release/`](release) — `poc-automation-app-3.9.19.zip`, Hub → Manage → Upload app
+> ([how](#install-from-hub-no-terminal)).
+>
+> **In 3.9.18** the fix of 3.9.17, from comparing two environments read by read: a read that joins several
 > measures keeps what one of them lacks (frontends without an error series, workloads throttled without an out-of-memory
 > kill, namespaces with errors only); the sparklines of AIOps & RCA read the problems that began in the latest week; a
 > page opened from the menu starts at its top; Day 0 says when nothing was monitored yet. The Smart Dashboards take the
 > best of two dashboard skills: the success share with its own sparkline, real users on a world map, when problems begin
 > as a weekday × hour heat map, the services as points, the services' response time as a band (the median within
 > p10–p90), the time to close problems as a histogram, each database through the services that call it, compact tables
-> without entity ids, one unit per bar chart, and a footer that says what else the dashboard can show. The
-> ready-to-install app is in [`release/`](release) — `poc-automation-app-3.9.18.zip`, Hub → Manage → Upload app
-> ([how](#install-from-hub-no-terminal)).
+> without entity ids, one unit per bar chart, and a footer that says what else the dashboard can show.
 >
 > **In 3.9.17** the app works on an environment that has only the Smartscape entity model: it finds the model once a
 > session and reads, writes and builds everything in that model's form — the pages, the dashboards and notebooks, the
@@ -272,7 +281,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 The quickest way, for SEs and partners alike — only a browser and permission to install apps on the environment:
 
-1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.18.zip` (its SHA-256 is beside it).
+1. Download the ready app from [`release/`](release): `poc-automation-app-3.9.19.zip` (its SHA-256 is beside it).
 2. In Dynatrace open **Hub → Manage** (`https://<your-environment-id>.apps.dynatrace.com/ui/apps/dynatrace.hub/manage`)
    and click **Upload app**.
 3. Choose the .zip and confirm with **Install**; accept the app's permissions.
@@ -365,11 +374,11 @@ user's own permissions.
 
 ## Quality
 
-| Gate | Command | Result for 3.9.18 |
+| Gate | Command | Result for 3.9.19 |
 | --- | --- | --- |
 | Types (UI and workflow actions) | `npm run typecheck` | clean |
 | Lint | `npm run lint` | clean |
-| Unit and component tests | `npm test` | **2,573 passed**, 182 test files |
+| Unit and component tests | `npm test` | **2,641 passed**, 186 test files |
 | Query catalog | `npm run docs:catalog` | 134 queries |
 | AppEngine analysis | `npm run analyze` | part of `scripts/release-gates.sh` |
 | Delivery build | `npm run build -- --optimize --enable-code-splitting` | part of `scripts/release-gates.sh` |

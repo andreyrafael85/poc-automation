@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.9.19 — the fix of 3.9.18, from a code review
+
+- **Environments with only the Smartscape entity model:** Tech Wrapup Auto offers the web frontends there (each
+  frontend is its own Experience Vitals id) and the incident's frontend keeps its id, so its evidence is read; the
+  narrative's propagation chain and the cross-links find that frontend too.
+- **The entity model's check:** only a check that answered decides the model. One that gets no answer — a timeout, a
+  missing permission — lets the reads go on with the classic model and leaves the session free to move to Smartscape
+  when a read fails the classic way; the workflow actions try the check twice and say in their log when it did not answer.
+- **SRE and AIOps dashboards:** the root-cause trend counts each problem on the day it began inside the window the
+  dashboard selects — a past week, a whole month —, in one series (it read the app's fixed last 7 days, and past 8 days
+  the oldest ones).
+- **PoC Builder:** the Kubernetes fleet SLO is planned only where a cluster reports, also when another box was ticked
+  while the clusters were being read.
+- **Workflows' AI reading:** the triage, weekly, capacity and token workflows ask "Prompt generative AI" of the
+  built-in Dynatrace Intelligence app (`dynatrace.davis.workflow.actions:prompt-generative-ai`). They asked "Define
+  prompt" of a preview app, deprecated and missing on newer environments, where Workflows answered "App not found:
+  dynatrace.davis.copilot.workflow.actions". Workflows saved before keep the old task until opened again from the PoC
+  Builder and saved. The reading needs generative AI on for the environment and `davis-copilot:conversations:execute`
+  for the workflow's actor; without them the e-mail goes out without it.
+- **Idle CPU:** both averages of the idle-CPU list are guarded explicitly (the rows were already right).
+- **Development:** the twin comparison script compares whole rows and record counts, not only each column's values.
+- **Release package:** `npm run release:pack` writes `out/poc-automation-x.y.z.zip` (with its `.sha256` and `.json`),
+  named after the app; up to 3.9.18 it kept the historic `poc-value-studio` prefix.
+
 ## 3.9.18 — the fix of 3.9.17, from comparing two environments read by read
 
 - **Reads that join several measures** keep what one of them lacks: frontends without an error series, workloads

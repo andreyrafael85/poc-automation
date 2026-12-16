@@ -125,6 +125,11 @@ export const Confirm = ({
   );
 };
 
+/** 3.9.19: the fleet SLOs to create — the boxes ticked (all by default), less those this environment cannot measure. */
+export function fleetSelection(picked: ReadonlySet<SloKind> | null, noKubernetes: boolean): Set<SloKind> {
+  return new Set([...(picked ?? FLEET_SLO_KINDS)].filter((kind) => !(kind === 'k8sRestarts' && noKubernetes)));
+}
+
 export const SloKit = () => {
   const { t, tCount, formatNumber } = useTranslation();
   const { parameters, pocPlan, setPocPlan } = useStudio();
@@ -144,7 +149,10 @@ export const SloKit = () => {
   const chosen = picked ?? new Set(services.slice(0, SLO_SERVICES_PRESELECTED).map((service) => service.id));
   const [kinds, setKinds] = useState<Set<ServiceSloKind>>(new Set(SERVICE_SLO_KINDS));
   const [fleetPicked, setFleet] = useState<Set<SloKind> | null>(null);
-  const fleet = fleetPicked ?? new Set(FLEET_SLO_KINDS.filter((kind) => !(kind === 'k8sRestarts' && noKubernetes)));
+  // 3.9.19 (the review of the internal library's pull request 107): what is offered filters the boxes ticked too, not
+  // only the default — a box ticked while the clusters were still being read kept the Kubernetes SLO in the plan, and
+  // it was created after the read came back empty, its box disabled but still ticked.
+  const fleet = fleetSelection(fleetPicked, noKubernetes);
   const [busy, setBusy] = useState<Busy>({ kind: 'idle' });
   const existing = pocPlan.slos ?? [];
   const has = (kind: SloKind, id: string) => existing.some((slo) => slo.kind === kind && slo.serviceId === id);
@@ -550,6 +558,9 @@ export const WeeklyKit = () => {
           <li>{t('builder.weekly.step2')}</li>
           <li>{t('builder.weekly.step3')}</li>
         </ol>
+        <Text className="pvs-caption" data-testid="builder-weekly-ai-needs">
+          {t('builder.ai.needs')}
+        </Text>
         <Stack gap="tight">
           <Text className="pvs-label">{t('builder.wf.to')}</Text>
           <TextInput value={to} onChange={setTo} aria-label={t('builder.wf.to')} data-testid="builder-weekly-to" />
@@ -637,6 +648,9 @@ export const WorkflowKit = () => {
           <li>{t('builder.wf.step2')}</li>
           <li>{t('builder.wf.step3')}</li>
         </ol>
+        <Text className="pvs-caption" data-testid="builder-wf-ai-needs">
+          {t('builder.ai.needs')}
+        </Text>
         <Stack gap="tight">
           <Text className="pvs-label">{t('builder.wf.to')}</Text>
           <TextInput value={to} onChange={setTo} aria-label={t('builder.wf.to')} data-testid="builder-wf-to" />

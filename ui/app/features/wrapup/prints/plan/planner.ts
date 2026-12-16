@@ -11,6 +11,7 @@ import {
   entityType,
   frontendPath,
   hostUrl,
+  isWebAppId,
   k8sClusterPath,
   logsFilterPath,
   servicePath,
@@ -54,8 +55,6 @@ import type { PlannerInputs } from './usePlannerInputs';
  */
 
 
-/** 3.9.17: a web application's id — classic `APPLICATION-…`, or its Smartscape node `FRONTEND-…` on a Smartscape-only environment. */
-const isWebAppType = (type: string | null): boolean => type === 'APPLICATION' || type === 'FRONTEND';
 export interface CustomShot {
   url: string;
   /** `prt.title.custom` with `{title}`. */
@@ -400,7 +399,7 @@ function problemDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
   const empty = { kind: 'problem' as const, emptyTitle: text('prt.title.problem.none'), incident, swappable: false };
   if (incident === null) return { ...empty, candidates: [], reason: noIncidentReason(inputs) };
   const events = incidentEvents(inputs);
-  const frontendApp = incident.affectedIds.find((id) => isWebAppType(entityType(id))) ?? null;
+  const frontendApp = incident.affectedIds.find((id) => isWebAppId(id)) ?? null;
   const frontendName =
     frontendApp === null ? null : (inputs.frontendRows.find((row) => row.applicationId === frontendApp)?.name ?? events.find((event) => event.source === frontendApp)?.sourceName ?? null);
   const firstRootEventName = events.find((event) => event.source === incident.rootCauseId)?.name ?? null;
@@ -519,13 +518,16 @@ function frontendDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
   const { incident } = inputs;
   const events = incidentEvents(inputs);
   const rows = inputs.frontendRows
-    .filter((row) => entityType(row.applicationId) === 'APPLICATION' && entityType(row.frontendId) === 'FRONTEND')
+    // 3.9.19: a frontend mapped to itself (`FRONTEND-…` → `FRONTEND-…`, a Smartscape-only environment) is offered too —
+    // until 3.9.18 only `APPLICATION-…` rows were, so there the busiest and the other frontends were never candidates.
+    .filter((row) => isWebAppId(row.applicationId) && entityType(row.frontendId) === 'FRONTEND')
     .sort((a, b) => b.requests - a.requests || a.frontendId.localeCompare(b.frontendId));
   const list: (Candidate | null)[] = [];
-  const appId = incident?.affectedIds.find((id) => isWebAppType(entityType(id))) ?? null;
+  const appId = incident?.affectedIds.find((id) => isWebAppId(id)) ?? null;
   if (incident !== null && appId !== null) {
     const mapped = inputs.frontendIds.get(appId) ?? rows.find((row) => row.applicationId === appId)?.frontendId ?? null;
-    const frontendId = entityType(mapped) === 'FRONTEND' ? mapped : null;
+    // 3.9.19: the incident's own `FRONTEND-…` is its Experience Vitals id — the evidence reads need it (it was left empty).
+    const frontendId = entityType(mapped) === 'FRONTEND' ? mapped : entityType(appId) === 'FRONTEND' ? appId : null;
     const name = rows.find((row) => row.applicationId === appId)?.name ?? events.find((event) => event.source === appId)?.sourceName ?? appId;
     const entityId = frontendId ?? appId;
     list.push(

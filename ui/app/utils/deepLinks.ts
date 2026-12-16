@@ -28,6 +28,15 @@ export function entityType(id: string | null | undefined): string | null {
   return match === null || match[1] === undefined ? null : match[1];
 }
 
+/**
+ * 3.9.19: a web application's id — the classic `APPLICATION-…`, or its Smartscape node `FRONTEND-…`, the only one an
+ * environment with only Smartscape has (there `rum.frontend.ids` maps each frontend to itself).
+ */
+export function isWebAppId(id: string | null | undefined): boolean {
+  const type = entityType(id);
+  return type === 'APPLICATION' || type === 'FRONTEND';
+}
+
 /** The tenant's origin (`https://abc.apps.dynatrace.com`), or '' outside the platform. */
 export function environmentBase(): string {
   try {

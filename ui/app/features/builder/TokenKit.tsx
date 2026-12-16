@@ -110,6 +110,9 @@ export const TokenKit = () => {
           <li>{t('tok.step2')}</li>
           <li>{t('tok.step3')}</li>
         </ol>
+        <Text className="pvs-caption" data-testid="tok-ai-needs">
+          {t('builder.ai.needs')}
+        </Text>
         <Stack gap="tight">
           <Text className="pvs-label">{t('builder.wf.to')}</Text>
           <TextInput value={to} onChange={setTo} aria-label={t('builder.wf.to')} data-testid="builder-token-to" />

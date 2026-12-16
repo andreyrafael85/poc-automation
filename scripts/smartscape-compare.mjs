@@ -1,6 +1,7 @@
 /**
  * 3.9.17: runs a catalog read and its Smartscape twin side by side on an environment that has both entity models, and
- * says whether they answer alike — the same fields, the same number of records, the same values in each field.
+ * says whether they answer alike — the same fields, the same number of records, the same values in each field, and
+ * (3.9.19) the same rows: the values of each record kept together (`smartscape-compare-lib.mjs`).
  *
  *   node scripts/smartscape-compare.mjs --context <dtctl context> [--params params.json] [--window 2h] [--json out.json] id…
  *   node scripts/smartscape-compare.mjs --all          every id that has a twin
@@ -15,6 +16,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { compare, verdict } from './smartscape-compare-lib.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -99,22 +102,6 @@ function run(dql, entry, window) {
   }
 }
 
-const norm = (v) => (v === null || v === undefined ? '∅' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-function compare(a, b) {
-  const colsA = new Set(a.flatMap((r) => Object.keys(r)));
-  const colsB = new Set(b.flatMap((r) => Object.keys(r)));
-  const onlyA = [...colsA].filter((c) => !colsB.has(c));
-  const onlyB = [...colsB].filter((c) => !colsA.has(c));
-  const same = [];
-  const differ = [];
-  for (const col of [...colsA].filter((c) => colsB.has(c))) {
-    if (['timeframe', 'interval'].includes(col)) continue;
-    const va = a.map((r) => norm(r[col])).sort().join('|');
-    const vb = b.map((r) => norm(r[col])).sort().join('|');
-    (va === vb ? same : differ).push(col);
-  }
-  return { onlyA, onlyB, same, differ };
-}
 
 const report = [];
 if (dashboards) {
@@ -136,11 +123,11 @@ if (dashboards) {
     const B = run(twin, guards, window);
     const row = { id: key, classic: A.error ? { error: A.error } : { rows: A.records.length, scanned: A.scanned }, twin: B.error ? { error: B.error } : { rows: B.records.length, scanned: B.scanned } };
     if (!A.error && !B.error) row.diff = compare(A.records, B.records);
-    row.status = A.error || B.error ? 'error' : row.diff.onlyA.length || row.diff.onlyB.length ? 'fields-differ' : row.diff.differ.length ? 'values-differ' : 'same';
+    row.status = verdict(A, B, row.diff ?? { onlyA: [], onlyB: [], differ: [], counts: [0, 0], rowsSame: true });
     report.push(row);
     const d = row.diff;
     console.log(`${key.padEnd(30)} ${row.status.padEnd(14)} rows ${A.error ? 'ERR' : A.records.length}→${B.error ? 'ERR' : B.records.length}` +
-      (d ? `  differ:[${d.differ.join(',')}] onlyClassic:[${d.onlyA.join(',')}] onlyTwin:[${d.onlyB.join(',')}]` : '') +
+      (d ? `${d.rowsSame ? '' : '  rows paired differently'}  differ:[${d.differ.join(',')}] onlyClassic:[${d.onlyA.join(',')}] onlyTwin:[${d.onlyB.join(',')}]` : '') +
       (A.error ? `\n   classic error: ${A.error.slice(0, 300)}` : '') + (B.error ? `\n   twin error: ${B.error.slice(0, 300)}` : ''));
   }
 }
@@ -169,13 +156,13 @@ for (const id of dashboards ? [] : ids) {
   const B = run(rt.dql, classic, window);
   const row = { id, window, classic: A.error ? { error: A.error } : { rows: A.records.length, scanned: A.scanned }, twin: B.error ? { error: B.error } : { rows: B.records.length, scanned: B.scanned } };
   if (!A.error && !B.error) row.diff = compare(A.records, B.records);
-  row.status = A.error || B.error ? 'error' : row.diff.onlyA.length || row.diff.onlyB.length ? 'fields-differ' : row.diff.differ.length ? 'values-differ' : 'same';
+  row.status = verdict(A, B, row.diff ?? { onlyA: [], onlyB: [], differ: [], counts: [0, 0], rowsSame: true });
   report.push(row);
   const d = row.diff;
   console.log(`${id.padEnd(30)} ${row.status.padEnd(14)} rows ${A.error ? 'ERR' : A.records.length}→${B.error ? 'ERR' : B.records.length}` +
-    (d ? `  differ:[${d.differ.join(',')}] onlyClassic:[${d.onlyA.join(',')}] onlyTwin:[${d.onlyB.join(',')}]` : '') +
+    (d ? `${d.rowsSame ? '' : '  rows paired differently'}  differ:[${d.differ.join(',')}] onlyClassic:[${d.onlyA.join(',')}] onlyTwin:[${d.onlyB.join(',')}]` : '') +
     (A.error ? `\n   classic error: ${A.error.slice(0, 300)}` : '') + (B.error ? `\n   twin error: ${B.error.slice(0, 300)}` : ''));
 }
-if (!dashboards) for (const r of report.filter((r) => !['same', 'values-differ', 'fields-differ', 'error', 'twin-only'].includes(r.status))) console.log(`${r.id.padEnd(30)} ${r.status}`);
+if (!dashboards) for (const r of report.filter((r) => !['same', 'values-differ', 'rows-differ', 'count-differs', 'fields-differ', 'error', 'twin-only'].includes(r.status))) console.log(`${r.id.padEnd(30)} ${r.status}`);
 if (jsonOut) await writeFile(jsonOut, JSON.stringify(report, null, 2));
 await rm(work, { recursive: true, force: true });

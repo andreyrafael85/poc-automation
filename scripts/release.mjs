@@ -5,7 +5,8 @@
  * Faz três coisas, e só elas — nunca implanta nada:
  *   --check               confere que a versão bate nos 5 lugares;
  *   --version <x.y.z>     sobe a versão nos 5 lugares (e só neles);
- *   --pack                roda o build otimizado e grava out/<versão>.zip + .sha256.
+ *   --pack                roda o build otimizado e grava out/poc-automation-<versão>.zip
+ *                         + .sha256 + .json (até a 3.9.18, out/poc-value-studio-<versão>.zip).
  * Sem argumento vale `--check`. `--version` e `--pack` podem vir juntos.
  *
  * Os 5 lugares:
@@ -15,7 +16,7 @@
  *   app.config.json .app.version
  *   ui/app/config/appInfo.ts  APP_VERSION
  *
- * O pacote é recusado quando out/<versão>.zip já existe (uma versão implantada
+ * O pacote é recusado quando out/poc-automation-<versão>.zip já existe (uma versão implantada
  * nunca é regravada) e quando o dist contém a estação, o tenant de laboratório
  * ou um tenant de cliente.
  */
@@ -179,7 +180,7 @@ function run(command, args) {
 
 async function pack(version) {
   await mkdir(OUT, { recursive: true });
-  const zipPath = join(OUT, `poc-value-studio-${version}.zip`);
+  const zipPath = join(OUT, `poc-automation-${version}.zip`);
   const exists = await stat(zipPath).then(() => true, () => false);
   if (exists) die(`${relative(ROOT, zipPath)} já existe — uma versão arquivada nunca é regravada`);
 
@@ -211,7 +212,7 @@ async function pack(version) {
     zip: relative(ROOT, zipPath).split(sep).join('/'),
     sha256: digest,
   };
-  await writeFile(join(OUT, `poc-value-studio-${version}.json`), `${JSON.stringify(manifest, null, 2)}\n`);
+  await writeFile(join(OUT, `poc-automation-${version}.json`), `${JSON.stringify(manifest, null, 2)}\n`);
   say(`pacote: ${manifest.zip}`);
   say(`sha256: ${digest}`);
 }

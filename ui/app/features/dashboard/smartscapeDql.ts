@@ -539,6 +539,24 @@ export const VALIDATED_DQL_SMARTSCAPE: Readonly<Record<string, DashboardTwin>> =
         'Side by side with the classic read on the lab (both models), 1 h on 2026-12-15: 20 → 20 rows; display_id, event.name, event.category and openHours equal. The classic column root_cause_entity_name is rootCause here (a twin does not write a classic field name): the Smartscape root cause, its id when it has no name. reach differs on some rows, not inspected one by one to keep the scan low; measured on the lab over 6 h, 5 of 298 problems have no Smartscape affected entity (their classic one was a web application, the environment or an OpenTelemetry host). Alone on a Smartscape-only tenant (2026-12-15, 7 d): it parsed and ran; the same expressions answer in the catalog twins (rca.top).',
     },
   },
+  // 3.9.19: the root-cause trend of the SRE and AIOps dashboards, on the dashboard's own window (`blueprints.ts`).
+  rcaTrend: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter not dt.davis.is_duplicate',
+      '| makeTimeseries {opened = count(), rootCaused = countIf(isNotNull(root_cause.smartscape_entity[id]))}, time: event.start, interval: 1d',
+    ].join('\n'),
+    validation: {
+      validatedOn: '2026-12-16',
+      window: '3 d (past)',
+      records: 1,
+      scannedBytes: 147_974_682,
+      notes:
+        'Side by side with the classic read on the lab (both models), over the past window 2026-12-08 to 2026-12-11: one record of 3 days, opened equal ' +
+        '(890 / 805 / 433); rootCaused 5 / 20 / 9 against the classic 7 / 20 / 10 — the root causes Smartscape names, as `rca.trend`\'s twin. ' +
+        'On a Smartscape-only tenant (2026-12-16, 3 d) it answered one record with the same fields.',
+    },
+  },
 };
 
 export const DQL_SMARTSCAPE: Readonly<Record<string, DashboardTwin>> = {

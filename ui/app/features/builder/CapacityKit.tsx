@@ -107,6 +107,9 @@ export const CapacityKit = () => {
           <li>{t('cap.step2')}</li>
           <li>{t('cap.step3')}</li>
         </ol>
+        <Text className="pvs-caption" data-testid="cap-ai-needs">
+          {t('builder.ai.needs')}
+        </Text>
         <Cluster>
           <Stack gap="tight">
             <Text className="pvs-label" id="cap-horizon-label">

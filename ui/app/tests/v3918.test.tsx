@@ -94,7 +94,8 @@ describe('3.9.18 — a read that joins several measures keeps what one of them l
   it('the dashboards and the guardian ask for it too', () => {
     expect(VALIDATED_DQL.expPulse.dql).toMatch(/union: true/);
     expect(VALIDATED_DQL.capK8sIdle.dql).toMatch(/union: true/);
-    expect(VALIDATED_DQL.capK8sIdle.dql).toMatch(/usedMillicores = coalesce\(/);
+    // 3.9.19: both averages guarded (the review of the internal library's pull request 107).
+    expect(VALIDATED_DQL.capK8sIdle.dql).toMatch(/usedMillicores = if\(arraySize\(arrayRemoveNulls\(use\)\) > 0, /);
     const apps = guardianSpecs('apps', { slos: [], serviceIds: [], targets: () => ({ target: 99, warning: 99.5 }) });
     expect(apps.find((spec) => spec.key === 'requestErrors')?.dql).toMatch(/union: true/);
   });
@@ -407,7 +408,7 @@ describe('3.9.18 — the Smart Dashboards', () => {
       expect(entry.es, key).toBeTruthy();
     }
     expect(entryFor('dash.weekdays').es?.split(',')).toHaveLength(7);
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i146', published: '2026-12-16' });
+    expect(WHATS_NEW[1]).toEqual({ key: 'help.whatsNew.i146', published: '2026-12-16' }); // 3.9.19 opens it now
   });
 });
 

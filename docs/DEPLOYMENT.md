@@ -1,6 +1,6 @@
 # Deployment
 
-PoC Automation 3.0 (release 3.9.18) is deployed with the Dynatrace App Toolkit (`dt-app`, a dev dependency of this
+PoC Automation 3.0 (release 3.9.19) is deployed with the Dynatrace App Toolkit (`dt-app`, a dev dependency of this
 project).
 
 ## Before the first deploy
@@ -104,12 +104,13 @@ The version lives in five places that move together: `package.json` `version`, `
 ```bash
 npm run release -- --version x.y.z   # bumps exactly those five
 npm run release:check                # verifies they agree
-npm run release:pack                 # optimized build → out/poc-value-studio-x.y.z.zip + .sha256
+npm run release:pack                 # optimized build → out/poc-automation-x.y.z.zip + .sha256 + .json
 ```
 
 `release:pack` refuses to overwrite an existing archive and refuses a bundle that contains the builder's home path
 or any string listed in `PVS_RELEASE_FORBIDDEN` (comma-separated, for example environment ids you never want in a
-bundle). The archive name keeps the project's historic `poc-value-studio` prefix.
+bundle). Since 3.9.19 the archive is named after the app, `poc-automation-x.y.z.zip`; up to 3.9.18 it kept the
+project's historic `poc-value-studio` prefix.
 
 The Lens has a version of its own (`scripts/deck-screen-auto/lens/manifest.json`, 0.3.1 in this release); an older
 lens keeps working and the tab says when a newer one exists.

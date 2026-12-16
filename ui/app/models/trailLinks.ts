@@ -1,6 +1,6 @@
 import { renderQuery } from '../queries/catalog';
 import { num, str, type GrailRecord } from '../utils/records';
-import { entityType } from '../utils/deepLinks';
+import { entityType, isWebAppId } from '../utils/deepLinks';
 
 /**
  * Where the boxes of a root-cause trail open (3.2.7).
@@ -63,13 +63,17 @@ export function isDatabaseRoot(callers: RootCallers): boolean {
   return callers.rootType === 'DATABASE_SERVICE' && callers.callers.length > 0;
 }
 
-/** `APPLICATION-…` → `FRONTEND-…`, from `rum.frontend.ids`. */
+/**
+ * `APPLICATION-…` → `FRONTEND-…`, from `rum.frontend.ids`. 3.9.19: on an environment with only Smartscape its twin maps
+ * each `FRONTEND-…` to itself, kept too — refused as not `APPLICATION-…` until 3.9.18, the frontends had no Experience
+ * Vitals id there (the review of the internal library's pull request 107).
+ */
 export function frontendIdMap(records: readonly GrailRecord[]): ReadonlyMap<string, string> {
   const map = new Map<string, string>();
   for (const record of records) {
     const applicationId = str(record, 'applicationId');
     const frontendId = str(record, 'frontendId');
-    if (entityType(applicationId) === 'APPLICATION' && entityType(frontendId) === 'FRONTEND' && !map.has(applicationId as string)) {
+    if (isWebAppId(applicationId) && entityType(frontendId) === 'FRONTEND' && !map.has(applicationId as string)) {
       map.set(applicationId as string, frontendId as string);
     }
   }

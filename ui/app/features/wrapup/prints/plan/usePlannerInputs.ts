@@ -12,7 +12,7 @@ import { summarisePosture } from '../../../../models/security';
 import type { PocDashboardRef, PocPlan } from '../../../../models/pocPlan';
 import { frontendIdMap } from '../../../../models/trailLinks';
 import type { CatalogId } from '../../../../queries/catalog';
-import { entityType, environmentBase } from '../../../../utils/deepLinks';
+import { entityType, environmentBase, isWebAppId } from '../../../../utils/deepLinks';
 import { num, str, type GrailRecord } from '../../../../utils/records';
 import { EVENT_ID } from '../evidence/builders';
 import { useIncidentEvidence } from '../evidence/useEvidencePacks';
@@ -203,7 +203,8 @@ export function plannerInputsFrom(reads: PlannerReads): PlannerInputs {
       frontendId: str(record, 'frontendId') ?? '',
       requests: num(record, 'requests') ?? 0,
     }))
-    .filter((row) => entityType(row.applicationId) === 'APPLICATION' && entityType(row.frontendId) === 'FRONTEND');
+    // 3.9.19: a frontend mapped to itself (a Smartscape-only environment) is a frontend too.
+    .filter((row) => isWebAppId(row.applicationId) && entityType(row.frontendId) === 'FRONTEND');
 
   const services = readable(reads.svcRanking)
     .map((record) => {

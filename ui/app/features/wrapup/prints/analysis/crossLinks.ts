@@ -1,4 +1,4 @@
-import { entityType } from '../../../../utils/deepLinks';
+import { isWebAppId } from '../../../../utils/deepLinks';
 import { printText } from '../text';
 import type { AnalysisCtx, CrossLink, CrossLinkId, EvidenceBundle, EvidencePack, ShotKind, ShotPlan, ShotSlot, Sourced } from '../types';
 import { anchorFor, serviceSignals, type SeriesRun } from './anomalies';
@@ -42,10 +42,10 @@ export function rootOutage(bundle: EvidenceBundle, rootId: string | null): (Seri
   return null;
 }
 
-/** The first Davis event on a frontend (APPLICATION), from any pack that read the problem's events. */
+/** The first Davis event on a frontend (APPLICATION, or FRONTEND on a Smartscape-only environment — 3.9.19), from any pack that read the problem's events. */
 export function frontendEvent(bundle: EvidenceBundle, applicationId: string | null): { startIso: string; name: string | null } | null {
   for (const pack of Object.values(bundle)) {
-    const event = pack.problem?.events.find((item) => entityType(item.sourceId) === 'APPLICATION' && (applicationId === null || item.sourceId === applicationId));
+    const event = pack.problem?.events.find((item) => isWebAppId(item.sourceId) && (applicationId === null || item.sourceId === applicationId));
     if (event !== undefined) return { startIso: event.startIso, name: event.sourceName };
   }
   return null;

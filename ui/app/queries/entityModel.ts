@@ -14,7 +14,7 @@ import type { EntityModel } from './types';
 
 export type EntityModelState = EntityModel | 'detecting';
 
-/** How the model was decided: the probe, a read that failed the classic way, or nothing yet (the classic default). */
+/** How the model was decided: the probe, a read that failed the classic way, or nothing yet (the classic default — also after a probe that did not answer, 3.9.19). */
 export type EntityModelSource = 'probe' | 'fallback' | 'default';
 
 let state: EntityModelState = 'classic';
@@ -30,6 +30,64 @@ export const getEntityModel = (): EntityModel => (state === 'smartscape' ? 'smar
 /** The probe is starting: the reads that have a Smartscape twin wait for it. No notification (called during a render). */
 export function beginEntityModelDetection(): void {
   if (source === 'default' && state === 'classic') state = 'detecting';
+}
+
+/**
+ * 3.9.19: the probe ended without an answer — a timeout, a missing permission, an outage (the review of the internal
+ * library's pull request 107). Until 3.9.18 that was recorded as the probe's "classic", which then refused every later
+ * switch: on an environment with only Smartscape, even a read failing the classic way could no longer move the session to
+ * its twins. Now the reads that wait for the probe go on with the classic model and nothing is decided, so a read that
+ * fails the classic way still switches the session (`useCatalogQuery`).
+ */
+export function endEntityModelDetection(): void {
+  if (state !== 'detecting') return;
+  state = 'classic';
+  listeners.forEach((listener) => listener());
+}
+
+/** 3.9.19: what the probe's answer decides — `null` while it runs. Only a probe that answered decides the classic model. */
+export type ProbeVerdict = EntityModel | 'inconclusive';
+export function probeVerdict(outcome: string, classicMissing: boolean | undefined): ProbeVerdict | null {
+  if (outcome === 'loading' || outcome === 'deferred') return null;
+  if (classicMissing === true) return 'smartscape';
+  // The classic host table answered — with a host, with none, or past its scan ceiling: it exists.
+  if (outcome === 'ok' || outcome === 'empty' || outcome === 'scan-limit') return 'classic';
+  return 'inconclusive';
+}
+
+/** 3.9.19: records the probe's verdict — a model it decided, or the end of the wait when it decided nothing. */
+export function applyProbeVerdict(verdict: ProbeVerdict): void {
+  if (verdict === 'inconclusive') endEntityModelDetection();
+  else setEntityModel(verdict, 'probe');
+}
+
+/** 3.9.19: how many times the workflow actions try the probe, and the pause between two tries. */
+export const PROBE_ATTEMPTS = 2;
+export const PROBE_RETRY_MS = 1500;
+
+/**
+ * 3.9.19: the probe of the two workflow actions, which have no later read to fall back on: tried again once when it does
+ * not answer (a timeout or an outage may pass). The classic table answering decides classic; its refusal at parse time,
+ * Smartscape; a probe that still does not answer decides nothing, and the reads keep the classic model.
+ */
+export async function detectEntityModelWith(
+  probe: () => Promise<unknown>,
+  pause: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<ProbeVerdict> {
+  for (let attempt = 1; attempt <= PROBE_ATTEMPTS; attempt += 1) {
+    try {
+      await probe();
+      setEntityModel('classic', 'probe');
+      return 'classic';
+    } catch (error) {
+      if (isClassicModelMissing(errorText(error))) {
+        setEntityModel('smartscape', 'probe');
+        return 'smartscape';
+      }
+      if (attempt < PROBE_ATTEMPTS) await pause(PROBE_RETRY_MS);
+    }
+  }
+  return 'inconclusive';
 }
 
 export function setEntityModel(next: EntityModel, how: Exclude<EntityModelSource, 'default'>): void {

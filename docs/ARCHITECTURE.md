@@ -1,6 +1,6 @@
 # Architecture
 
-> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.9.18
+> **App:** PoC Automation 3.0 · **id:** `my.poc.automation` · **platform:** Dynatrace AppEngine · **release:** 3.9.19
 >
 > The code is the source of truth. This document describes how the app is built and the rules it keeps.
 
@@ -70,7 +70,7 @@ What the app never does:
 | **Settings 2.0** | The anomaly detectors (run by a service user), the OpenPipeline logs pipeline and its route in the logs routing | `features/builder/pocSettings.ts` |
 | **Intents** | Hand a ready workflow to the Workflows app (with its actor, when a service user is saved), and optionally an anomaly detector (event filled in) to the Anomaly Detection app; a person saves them there | `pocAutomation.ts`, `pocSettings.ts` |
 | **Workflow actions** | "PoC Automation · Triage" and "PoC Automation · Weekly", offered inside Workflows | `actions/*.action.ts`, `features/triage`, `features/weekly` |
-| **Dynatrace Assist** | A workflow task that reads the summary and writes a short reading into the e-mail | `dynatrace.davis.copilot.workflow.actions:davis-copilot` |
+| **Dynatrace Assist** | A workflow task that reads the summary and writes a short reading into the e-mail | `dynatrace.davis.workflow.actions:prompt-generative-ai` ("Prompt generative AI", since 3.9.19) |
 | **The incident agent** | The platform's built-in agent, run as a workflow task by the SRE Agent and the problem-impact report | `dynatrace.davis.workflow.actions:run-agent` |
 | **Pulse Assessment** | The embedded analysis engine: its own screens under `/pulse` and its latest reading, read by the Value cycle page | `ui/app/pulse-assessment/` (generated, never edited), [PULSE.md](PULSE.md) |
 | **PoC Automation Lens** | A Chrome / Edge extension the SE Report hands out; it captures the environment's own screens in the user's browser | `scripts/deck-screen-auto/lens/`, `features/wrapup/screenauto/` |

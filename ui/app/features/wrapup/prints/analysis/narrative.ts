@@ -1,6 +1,6 @@
 import type { StringKey } from '../../../../i18n/strings';
 import { ROOT_CALLER_LIMIT } from '../../../../models/trailLinks';
-import { entityType } from '../../../../utils/deepLinks';
+import { entityType, isWebAppId } from '../../../../utils/deepLinks';
 import { PRINT_BUDGET } from '../deck/budget';
 import type { AnalysisVisual } from '../deck/slides';
 import type {
@@ -365,7 +365,8 @@ function chainCandidate(slot: ShotSlot, pack: EvidencePack, ctx: AnalysisCtx): C
   const incident = slot.incident;
   const events = firstEventPerSource(pack);
   const rootEvent = events.find((event) => event.sourceId === incident?.rootCauseId);
-  const frontend = events.find((event) => entityType(event.sourceId) === 'APPLICATION');
+  // 3.9.19: on a Smartscape-only environment the frontend's event names its `FRONTEND-…` node.
+  const frontend = events.find((event) => isWebAppId(event.sourceId));
   const mid = events.find((event) => event !== rootEvent && event !== frontend);
   if (incident === null || rootEvent === undefined || frontend === undefined || mid === undefined || pack.problem === undefined) return null;
   const fact = makeFact(pack, ctx);

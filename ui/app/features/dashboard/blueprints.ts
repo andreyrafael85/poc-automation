@@ -766,15 +766,17 @@ export const VALIDATED_DQL = {
   capK8sIdle: {
     dql: [
       // 3.9.18: union — a workload that requests CPU and reported no usage at all (the idlest) was left out by the intersection.
+      // 3.9.19: with union a series with no values averages NaN; both averages are guarded, so the list never rests on
+      // `round()` turning that NaN into 0 (it does, measured: the same rows in the same order with and without the guard).
       'timeseries { req = sum(dt.kubernetes.container.requests_cpu), use = sum(dt.kubernetes.container.cpu_usage) }, by: {k8s.namespace.name, k8s.workload.name}, interval: 1h, union: true',
-      '| fieldsAdd requestedMillicores = round(arrayAvg(req), decimals: 0), usedMillicores = coalesce(round(arrayAvg(use), decimals: 0), 0)',
+      '| fieldsAdd requestedMillicores = if(arraySize(arrayRemoveNulls(req)) > 0, round(arrayAvg(req), decimals: 0)), usedMillicores = if(arraySize(arrayRemoveNulls(use)) > 0, round(arrayAvg(use), decimals: 0), else: 0)',
       '| filter isNotNull(requestedMillicores) and requestedMillicores > 0',
       '| fieldsAdd usedPct = round(100.0 * usedMillicores / requestedMillicores, decimals: 1), idleMillicores = requestedMillicores - usedMillicores',
       '| fields k8s.namespace.name, k8s.workload.name, requestedMillicores, usedMillicores, usedPct, idleMillicores',
       '| sort idleMillicores desc',
       '| limit 15',
     ].join('\n'),
-    validation: { validatedOn: '2026-12-15', window: '24 h', records: 15, scannedBytes: 0, notes: '3.9.18: `union: true` — a workload requesting CPU with no usage series at all (the idlest) was left out; lab 24 h: 15 rows, first a workload requesting 344,182 m and using none. Before: Workloads with most CPU requested and unused (millicores; a list): a 1,250 m request using 120 m.' },
+    validation: { validatedOn: '2026-12-16', window: '24 h', records: 15, scannedBytes: 0, notes: '3.9.19: both averages guarded (`if(arraySize(arrayRemoveNulls(x)) > 0, …)`); lab 24 h: the same 15 rows in the same order as the 3.9.18 text, first a workload requesting 341,212 m and using none — `round()` had already turned the NaN of a series with no values into 0; it parsed and ran on a Smartscape-only tenant too (no Kubernetes there, no rows). 3.9.18: `union: true` — a workload requesting CPU with no usage series at all (the idlest) was left out; lab 24 h: 15 rows, first a workload requesting 344,182 m and using none. Before: Workloads with most CPU requested and unused (millicores; a list): a 1,250 m request using 120 m.' },
   },
   // 3.9.18 (the owner's order of 2026-12-16, "Preciso que seja entregue na 3.9.18"): the three improvements the analysis of
   // the dashboard skills had left for later. None reads an entity, so one text serves both entity models.
@@ -786,6 +788,21 @@ export const VALIDATED_DQL = {
       '| fields timeframe, interval, medianMs, p10Ms, p90Ms',
     ].join('\n'),
     validation: { validatedOn: '2026-12-16', window: '7 d', records: 1, scannedBytes: 0, notes: 'Lab 2026-12-16 over 7 days: one series of 169 hours, the median about 3 ms inside p10 about 0.5 ms and p90 about 265 ms (at most 1.2 s), 0 B. No entity in the text: it answered on a Smartscape-only tenant too.' },
+  },
+  // 3.9.19 (the review of the internal library's pull request 107): the root-cause trend of the SRE and AIOps dashboards.
+  // They read `rca.trend`, the app's sparklines — pinned there to the last 7 days, where `event.start >= now() - 7d` is the
+  // window itself. On a dashboard the window is the one chosen: a past window drew nothing, a longer one only its last
+  // week, and past 8 days the catalog's record limit cut the days to the oldest 8 again. `makeTimeseries … time:
+  // event.start` counts each problem on the day it began inside the query's own window, whatever it is, in one record (no
+  // row limit) — as `problemTimeline` does on the overview. The mean of affected entities (about 1) is left out: drawn on
+  // one axis beside counts of hundreds it was a flat line.
+  rcaTrend: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter not dt.davis.is_duplicate',
+      '| makeTimeseries {opened = count(), rootCaused = countIf(isNotNull(root_cause_entity_name))}, time: event.start, interval: 1d',
+    ].join('\n'),
+    validation: { validatedOn: '2026-12-16', window: '3 d (past) and 30 d', records: 1, scannedBytes: 1_112_199_354, notes: 'Lab 2026-12-16, read with the request\'s own window as a dashboard sends it: over the past window 2026-12-08 to 2026-12-11, 3 days of opened 890 / 805 / 433 and root-caused 7 / 20 / 10 — exactly the problems that began in that window (the same read with `event.start` bounded to it and `bin(event.start, 1d)`), 147,974,682 B; over the last 30 days one record of 31 days from midnight UTC, 1,112,199,354 B. The 3.9.18 text answered nothing over a past window.' },
   },
   // The problems closed within 24 hours, by the half hour they took to close (a histogram; `range()` gives each bucket its
   // start and end). The same problems as the other problem tiles: one record per problem, duplicates out.
@@ -969,7 +986,8 @@ const SRE_TILES: readonly DashboardTilePlan[] = [
   { key: 'sre.worstPattern', section: 'problems', queryId: 'prob.recurrent.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'worst', better: 'none' } },
   { key: 'sre.recurring', section: 'problems', queryId: 'prob.recurrent', visualization: 'table', w: 24, h: 6 },
   // 3.7.2: the owner's resize left out the root-cause share — the trend and the mix tell it.
-  { key: 'sre.rcaTrend', section: 'rca', queryId: 'rca.trend', visualization: 'lineChart', w: 16, h: 5 },
+  // 3.9.19: the dashboard's own window (`rcaTrend`), not the app's pinned `rca.trend`.
+  { key: 'sre.rcaTrend', section: 'rca', dql: V.rcaTrend.dql, visualization: 'lineChart', w: 16, h: 5 },
   { key: 'sre.rcaMix', section: 'rca', queryId: 'rca.catmix', visualization: 'categoricalBarChart', w: 24, h: 5 },
   { key: 'golden', section: 'services', dql: DQL.golden, visualization: 'lineChart', w: 12, h: 5 },
   { key: 'responseBand', section: 'services', dql: V.responseBand.dql, visualization: 'bandChart', w: 12, h: 5, units: { medianMs: 'ms', p10Ms: 'ms', p90Ms: 'ms' }, settings: RESPONSE_BAND },
@@ -1202,7 +1220,7 @@ const AIOPS_TILES: readonly DashboardTilePlan[] = [
   { key: 'aiops.topNames', section: 'noise', dql: V.aiopsTopNames.dql, visualization: 'table', w: 12, h: 6 },
   { key: 'aiops.recurrent', section: 'noise', queryId: 'prob.recurrent', visualization: 'table', w: 12, h: 6 },
   { key: 'aiops.topEntities', section: 'impact', queryId: 'prob.topentities', visualization: 'table', w: 12, h: 6 },
-  { key: 'aiops.rcaTrend', section: 'impact', queryId: 'rca.trend', visualization: 'lineChart', w: 12, h: 6 },
+  { key: 'aiops.rcaTrend', section: 'impact', dql: V.rcaTrend.dql, visualization: 'lineChart', w: 12, h: 6 },
 ];
 
 /** 3.8.5 — "Capacity and efficiency": room to give back, hosts at their ceiling and what will run out first. */

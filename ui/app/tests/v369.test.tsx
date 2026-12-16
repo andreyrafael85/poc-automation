@@ -77,7 +77,8 @@ describe('the problem-triage workflow', () => {
     expect(off.trigger.eventTrigger.triggerConfiguration).toMatchObject({ type: 'davis-problem', value: { analysisReady: true } });
     // 3.7.0: the app's triage action comes first; the e-mail sends its summary.
     // 3.7.3: Dynatrace Assist (the platform's generative AI) reads the triage before the e-mail.
-    expect(Object.values(off.tasks).map((task) => task.action)).toEqual(['my.poc.automation:poc-triage', 'dynatrace.davis.copilot.workflow.actions:davis-copilot', 'dynatrace.email:send-email']);
+    // 3.9.19: through the built-in "Prompt generative AI" action (the preview "Define prompt" is missing on newer tenants).
+    expect(Object.values(off.tasks).map((task) => task.action)).toEqual(['my.poc.automation:poc-triage', 'dynatrace.davis.workflow.actions:prompt-generative-ai', 'dynatrace.email:send-email']);
     expect(off.tasks['notify_team']?.input).toMatchObject({ to: ['team@example.com'] });
     expect(off.isPrivate).toBe(false);
     expect(buildTriageWorkflow(words, ['a@b.co'], true, false)).toMatchObject({ isPrivate: true, trigger: { eventTrigger: { isActive: true } } });
