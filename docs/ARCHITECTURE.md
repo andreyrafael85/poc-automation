@@ -345,10 +345,10 @@ it reads:
 **The environment's profile (since 3.9.20).** Before the first page, `features/entityModel/EntityModelProbe.tsx` reads
 at 0 B which entity model the environment has — the classic host table (`env.entity.model`), the host series by the
 classic and the Smartscape dimension (`env.entity.dims`), the same series named through `entityName()`
-(`env.entity.names`), and Smartscape (`env.smartscape`) only when a switch is on the table — and whether DPS usage was
-recorded in the last 30 days (`env.billing.dps`). A read written for the classic model runs its Smartscape twin only on
+(`env.entity.names`), and Smartscape (`env.smartscape`) only when a switch is on the table — and whether the
+environment recorded a usage event in the last 30 days. A read written for the classic model runs its Smartscape twin only on
 positive evidence (`decideEntityModel` in `queries/entityModel.ts`); classic stays wherever it answers, and past 8 s a
-check still running never holds the pages up. The licence itself is never read. A read the environment does not include
+check still running never holds the pages up. A read the environment does not include
 at all (an entitlement it lacks, as spans without Traces on Grail) is `unavailable` with its own words. Settings →
 overview shows the profile ("This environment"); the workflow actions run the same rule.
 

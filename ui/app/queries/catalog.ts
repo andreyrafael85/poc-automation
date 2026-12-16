@@ -2918,10 +2918,10 @@ const catalogEntries = {
 
   // ------------------------------------------------------------------ 3.9.20
   // The rest of the environment's profile (`queries/entityModel.ts`, `queries/environmentProfile.ts`), each read once a
-  // session at 0 B. A platform notice of 2026-12-16 says the classic entity functions (`entityName`) leave the platform
-  // before the classic tables do, and Dynatrace documents that classic entity queries stay supported "for the next year":
-  // an environment may answer the classic host table and refuse `entityName()`, or carry its metrics without the classic
-  // dimension. The model moves to Smartscape only on positive evidence that Smartscape answers there.
+  // session at 0 B. Dynatrace is moving from the classic entity model to Smartscape and documents that classic entity
+  // queries stay supported "for the next year" (SaaS 1.334); the classic entity functions (`entityName`) need not leave
+  // together with the classic tables, so an environment may answer the classic host table and refuse `entityName()`, or
+  // carry its metrics without the classic dimension. The model moves to Smartscape only on positive evidence that Smartscape answers there.
   'env.entity.names': {
     id: 'env.entity.names',
     domain: 'coverage',
@@ -2947,7 +2947,7 @@ const catalogEntries = {
       outcome: 'ok',
       notes:
         'Lab (both models) at 0 B: 25 series, 25 named. The form of the 14 catalog reads that name a classic entity ' +
-        '(entityName of a dt.entity.* dimension) and of the platform notice\'s failing example. On a Smartscape-only tenant ' +
+        '(entityName of a dt.entity.* dimension). On a Smartscape-only tenant ' +
         'it is refused at parse time: UNKNOWN_FUNCTION "There\'s no function `entityName`" (HTTP 400, 0 B). A first form, ' +
         'entityName(id) on the classic table without `type:`, is refused on the lab too (INVALID_ENTITY_TYPE, HTTP 400) — ' +
         'a refusal that is no removal, which this form and its contrast with env.entity.dims keep out.',

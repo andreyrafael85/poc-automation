@@ -34,9 +34,8 @@ import { v3920Strings } from '../i18n/v3920';
 import { WHATS_NEW } from '../components/HelpPanels';
 
 /**
- * 3.9.20 — the environment's profile (the owner's orders of 2026-12-16, after a platform notice that the classic entity
- * functions are deprecated: "precisamos garantir essa inteligência no App"; "ainda existirá clientes com a licença
- * classic, então o app precisa ter a inteligência de decidir e descobrir"). The app decides by what the environment
+ * 3.9.20 — the environment's profile (the owner's orders of 2026-12-16: "precisamos garantir essa inteligência no App";
+ * "ainda existirá clientes com a licença classic, então o app precisa ter a inteligência de decidir e descobrir"). The app decides by what the environment
  * answers, never by its licence; Smartscape only on positive evidence; classic kept wherever it answers.
  *
  * The answers pinned here are the shapes two real environments gave on 2026-12-16 at 0 B: the lab (both models) and a

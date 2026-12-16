@@ -1,9 +1,9 @@
 import { type Entry } from './locales';
 
 /**
- * PoC Automation 3.0 — 3.9.20 (the environment's profile: the owner's orders of 2026-12-16 after a platform notice that
- * the classic entity functions are deprecated — "precisamos garantir essa inteligência no App" and "ainda existirá clientes
- * com a licença classic, então o app precisa ter a inteligência de decidir e descobrir"). Merged in `strings.ts`; en,
+ * PoC Automation 3.0 — 3.9.20 (the environment's profile: the owner's orders of 2026-12-16, "precisamos garantir essa
+ * inteligência no App" and "ainda existirá clientes com a licença classic, então o app precisa ter a inteligência de
+ * decidir e descobrir"). Merged in `strings.ts`; en,
  * pt-BR and es.
  */
 export const v3920Strings = {

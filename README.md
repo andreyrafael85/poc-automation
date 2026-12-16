@@ -28,11 +28,11 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 <p align="center"><em>The Overview, in the menu's Follow-up group (fictitious company ACME Corp, synthetic data).</em></p>
 
 > **What's new in 3.9.20** — the app reads the environment's profile by itself, in reads of 0 B, and decides by what
-> the environment answers, never by its licence: beside the classic entity tables, whether `entityName()` still answers
+> the environment answers: beside the classic entity tables, whether `entityName()` still answers
 > (in the form the app's reads use it) and whether the metrics still carry the classic entity dimension — Smartscape is
 > taken only on positive evidence, classic is kept wherever it answers, and a slow check never holds the pages up; whether
-> DPS usage was recorded in the last 30 days (Licensing then opens on the Classic sizing); and Traces on Grail from the
-> first spans read — a read the environment does not include says so instead of asking for a permission. Settings →
+> the environment recorded a usage event in the last 30 days (Licensing then opens on the matching sizing); and Traces on
+> Grail from the first spans read — a read the environment does not include says so instead of asking for a permission. Settings →
 > overview shows it all ("This environment"). The ready-to-install app is in [`release/`](release) —
 > `poc-automation-app-3.9.20.zip`, Hub → Manage → Upload app ([how](#install-from-hub-no-terminal)).
 >

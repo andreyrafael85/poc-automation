@@ -87,9 +87,9 @@ export function applyProbeVerdict(verdict: ProbeVerdict): void {
 }
 
 /*
- * 3.9.20 — the entity model from more than one answer. A platform notice of 2026-12-16 says the classic entity functions
- * (`entityName`) leave the platform ahead of the classic tables, and Dynatrace documents that classic entity queries stay
- * supported "for the next year" (SaaS 1.334). So an environment may answer the classic host table and refuse
+ * 3.9.20 — the entity model from more than one answer. Dynatrace is moving from the classic entity model to Smartscape
+ * and documents that classic entity queries stay supported "for the next year" (SaaS 1.334); the classic entity functions
+ * (`entityName`) need not leave together with the classic tables. So an environment may answer the classic host table and refuse
  * `entityName()`, or carry its metrics without the classic dimension — a read grouped by it then comes back as one empty
  * row with all the traffic, with no error at all (measured on a Smartscape-only tenant). Neither state was observed on a
  * tenant yet; the harness plays them. The rule: the session moves to Smartscape only on positive evidence — the table

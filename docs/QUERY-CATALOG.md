@@ -727,7 +727,7 @@ timeseries c = avg(dt.host.cpu.usage), by:{dt.entity.host, dt.smartscape.host}
 
 **Validation.** 2026-12-16 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Lab (both models) at 0 B: 25 series, 25 named. The form of the 14 catalog reads that name a classic entity (entityName of a dt.entity.* dimension) and of the platform notice's failing example. On a Smartscape-only tenant it is refused at parse time: UNKNOWN_FUNCTION "There's no function `entityName`" (HTTP 400, 0 B). A first form, entityName(id) on the classic table without `type:`, is refused on the lab too (INVALID_ENTITY_TYPE, HTTP 400) — a refusal that is no removal, which this form and its contrast with env.entity.dims keep out.
+**Notes.** Lab (both models) at 0 B: 25 series, 25 named. The form of the 14 catalog reads that name a classic entity (entityName of a dt.entity.* dimension). On a Smartscape-only tenant it is refused at parse time: UNKNOWN_FUNCTION "There's no function `entityName`" (HTTP 400, 0 B). A first form, entityName(id) on the classic table without `type:`, is refused on the lab too (INVALID_ENTITY_TYPE, HTTP 400) — a refusal that is no removal, which this form and its contrast with env.entity.dims keep out.
 
 #### `env.entity.dims`
 
