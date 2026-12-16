@@ -1,4 +1,6 @@
 import { documentsClient } from '@dynatrace-sdk/client-document';
+import { getEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
 import { httpClient } from '@dynatrace-sdk/http-client';
 
 import { platformUrl } from '../../utils/deepLinks';
@@ -250,6 +252,12 @@ export const RUN_AGENT_ACTION = 'dynatrace.davis.workflow.actions:run-agent';
 export const SRE_AGENT = { agent: 'dt-system-incident-agent', agentTemplate: 'dt-system-incident-agent', agentType: 'incident-agent', builtIn: true } as const;
 /** Only analysed problems that are not duplicates and have a root cause start the agent. */
 export const SRE_PROBLEM_FILTER = 'dt.davis.is_duplicate == false and not isNull(root_cause_entity_id)';
+/**
+ * 3.9.17: on a Smartscape-only environment a problem's root cause is `root_cause.smartscape_entity` (its classic field is
+ * empty on every problem there), so the trigger reads that one — else the agent would never start.
+ */
+export const SRE_PROBLEM_FILTER_SMARTSCAPE = 'dt.davis.is_duplicate == false and not isNull(root_cause.smartscape_entity)';
+export const sreProblemFilter = (model: EntityModel = getEntityModel()): string => (model === 'smartscape' ? SRE_PROBLEM_FILTER_SMARTSCAPE : SRE_PROBLEM_FILTER);
 /** Where the annotations say they came from. */
 export const SRE_ANNOTATION_SOURCE = 'PoC Automation · SRE Agent';
 /** The agent's answer, as the next tasks read it. */
@@ -396,7 +404,7 @@ export function buildSreAgentWorkflow(
     title: words.title.slice(0, 200),
     description: words.description.slice(0, 500),
     isPrivate: !shared,
-    trigger: problemTrigger(true, SRE_PROBLEM_FILTER),
+    trigger: problemTrigger(true, sreProblemFilter()),
     ...(actor === undefined || actor === '' ? {} : { actor }),
     tasks,
   };

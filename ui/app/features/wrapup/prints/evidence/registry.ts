@@ -63,7 +63,7 @@ export const EVIDENCE_QUERIES: Readonly<Record<EvidenceQueryId, EvidenceQueryMet
   'ev.service.endpoints': meta('ev.service.endpoints', 'ev.service.endpoints', /by: \{dt\.entity\.service, endpoint\.name\}, filter: in\(/),
   'ev.service.screen': meta('ev.service.screen', 'ev.service.screen', /^timeseries \{ requests = sum\(dt\.service\.request\.count, scalar: true\), failures = sum\(dt\.service\.request\.failure_count, scalar: true\), p50 = .*by: \{endpoint\.name\}, filter: dt\.entity\.service ==.*\n\| fieldsAdd p50Ms/),
   'ev.frontend.summary': meta('ev.frontend.summary', 'ev.frontend.summary', /^timeseries \{ lcp_p75/),
-  'ev.frontend.minutes': meta('ev.frontend.minutes', 'ev.frontend.minutes', /^timeseries \{ reqs = sum\(dt\.frontend\.request\.count\), errs/),
+  'ev.frontend.minutes': meta('ev.frontend.minutes', 'ev.frontend.minutes', /^timeseries \{ reqs = sum\(dt\.frontend\.request\.count(?:, default: 0)?\), errs/),
   // The spec's signature stops at `cpuReq`, which B11 shares; `cpuLim` tells them apart.
   'ev.k8s.capacity': meta('ev.k8s.capacity', 'ev.k8s.capacity', /^timeseries \{ cpu = sum\(dt\.kubernetes\.container\.cpu_usage, rollup: avg\), cpuReq = sum\(dt\.kubernetes\.container\.requests_cpu, rollup: avg\), cpuLim/),
   'ev.k8s.workloads': meta('ev.k8s.workloads', 'ev.k8s.workloads', /rollup: avg\) \}, by: \{k8s\.workload\.name, k8s\.namespace\.name\}, filter: dt\.smartscape\.k8s_cluster/),

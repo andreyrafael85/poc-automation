@@ -56,7 +56,11 @@ export const GuardianKit = () => {
     .slice(0, SLO_SERVICES_SHOWN);
   const existing = pocPlan.guardians ?? [];
   const createdKind = (kind: GuardianKind) => existing.find((guardian) => guardian.kind === kind);
-  const slos = pocPlan.slos ?? [];
+  // 3.9.18: an SLO on Kubernetes workloads has nothing to measure where no cluster reports; the guardian leaves it out
+  // (its objective would never be evaluated).
+  const clusters = useCatalogQuery('k8s.clusters', useQueryScope());
+  const noKubernetes = clusters.outcome === 'empty';
+  const slos = (pocPlan.slos ?? []).filter((slo) => !(noKubernetes && slo.kind === 'k8sRestarts'));
   const [kinds, setKinds] = useState<Set<GuardianKind>>(new Set(GUARDIAN_KINDS));
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<Busy>({ kind: 'idle' });

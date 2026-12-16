@@ -3,8 +3,9 @@ import { createContext, useContext } from 'react';
 import { isSafeImageDataUrl } from '../../utils/logo';
 import { useStudio } from '../../config/StudioContext';
 import { BRAND_COLOR, type BrandTone } from '../../design/palette';
+import type { StringKey } from '../../i18n/strings';
 import { useTranslation } from '../../i18n/useTranslation';
-import type { DashboardWords } from './pocDashboard';
+import { CAPACITY_CLASS_FIELDS, type DashboardWords } from './pocDashboard';
 
 /**
  * 3.6.6 — the customer's logo in the dashboards the PoC creates (the owner: "ao fazer o upload … se automaticamente esta
@@ -76,13 +77,23 @@ export const useDashboardBanner = (): string | undefined => bannerFor(useStudio(
  * 3.9.5 (proposal v10, item 4): the words of the dashboards' new look in the screen's language — each tile's review lines
  * (its description), the bands drawn on a chart and the label under a donut's total.
  */
-export function useDashboardLookWords(): Pick<DashboardWords, 'lineNote' | 'formatNumber' | 'statusWords' | 'totalLabel'> {
-  const { t, formatNumber } = useTranslation();
+export function useDashboardLookWords(): Pick<
+  DashboardWords,
+  'lineNote' | 'formatNumber' | 'statusWords' | 'totalLabel' | 'weekdays' | 'sourceNote' | 'capacityClasses' | 'leftOut' | 'axisLabel'
+> {
+  const { t, tCount, formatNumber } = useTranslation();
   return {
     lineNote: ({ better, good, bad, one }) =>
       t(better === 'lower' ? (one ? 'dash.look.line.lowerOne' : 'dash.look.line.lower') : one ? 'dash.look.line.higherOne' : 'dash.look.line.higher', { good, bad }),
     formatNumber: (value) => formatNumber(value),
     statusWords: { ideal: t('dash.look.status.ideal'), warning: t('dash.look.status.warning'), critical: t('dash.look.status.critical') },
     totalLabel: t('dash.look.total'),
+    // 3.9.18: the weekday names of the heat map and the weekday table, and where each tile's figures come from.
+    weekdays: t('dash.weekdays').split(','),
+    sourceNote: (source) => t(`dash.source.${source}` as StringKey),
+    capacityClasses: CAPACITY_CLASS_FIELDS.map((field) => t(`p.infra.class.${field}` as StringKey)),
+    // One section or several ("Também pode entrar…" / "Também podem entrar…").
+    leftOut: (kind, sections) => tCount(kind === 'evidence' ? 'dash.leftOut.evidence' : 'dash.leftOut.model', sections.length, { sections: sections.join(', ') }),
+    axisLabel: (id) => t(id === 'minutesToClose' ? 'dash.axis.minutesToClose' : 'dash.axis.problemsLog'),
   };
 }

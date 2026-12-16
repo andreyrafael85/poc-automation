@@ -343,16 +343,16 @@ describe('A6 · the findings validated by the facts', () => {
       'FACT=services.1 | Services traced of 70 shows comprehensive application coverage, allowing the operations team to monitor and optimize end-to-end transaction flows across the entire technology stack.';
     const findings = parseFindings(answer, lab);
     expect(findings.map((finding) => finding.factId)).toEqual(['problems.3', 'security.1', 'services.1']);
-    expect(findings.every((finding) => finding.text.length <= 220)).toBe(true);
+    expect(findings.every((finding) => finding.text.length <= 280)).toBe(true); // 3.9.17: 280 (was 220)
   });
 
   it('redacts tenant text and cuts a long sentence; the prompt lists the facts and the agreed form, in the deck’s language', () => {
     const [finding] = parseFindings(`FACT=problems.2 | ${'97% '.repeat(80)}contact ops@contoso.com`, facts);
-    expect(finding?.text.length).toBeLessThanOrEqual(220);
+    expect(finding?.text.length).toBeLessThanOrEqual(280); // 3.9.17: 280 (was 220)
     expect(finding?.text).not.toContain('ops@contoso.com');
     const prompt = findingsPrompt(facts, 'pt-BR');
     expect(prompt.text).toContain('problems.1: Problems detected = 2,606');
-    expect(prompt.instruction).toContain('FACT=<id> | <uma frase>');
+    expect(prompt.instruction).toContain('FACT=<id>[,<id>] | <o que mostra e por que importa, uma ou duas frases> | <o próximo passo, uma frase>'); // 3.9.17
   });
 
   it('takes the facts from a Tech Wrapup model without the commercial sections, and from a prints deck’s analysis slides', () => {
@@ -361,9 +361,9 @@ describe('A6 · the findings validated by the facts', () => {
       technical: [{ id: 'consumption', title: 'c', narrative: [], kpis: [{ label: 'Scanned', value: '2 TB' }] }],
       business: [{ id: 'roi', title: 'r', narrative: [], kpis: [{ label: 'Exposure', value: 'USD 1,000' }] }],
     };
-    expect(factsOfModel(model)).toEqual([{ id: 'summary.1', label: 'Problems closed', value: '100%', source: 'summary' }]);
+    expect(factsOfModel(model)).toEqual([{ id: 'summary.1', label: 'Problems closed', value: '100%', source: 'summary', section: 's' }]); // 3.9.17: with its section
     const spec = buildPrintDeckSpec(input({ shots: [{ ...shot('problem--p1', 'problem', 10, null), analysis: { shotId: 'problem--p1', kind: 'problem', headline: null, kpis: [{ label: 'Events', value: { value: 5, display: '5', source: 'davis', queryId: 'ev.problem.events', window: null, collectedAtIso: null, quality: 'exact' }, footer: 'Davis · 22/09' }], visual: null, dql: null, dqlSource: null, findings: [], matters: 'm', reco: [], anomalies: [] } }] }));
-    expect(factsOfSpec(spec)).toEqual([{ id: 'problem--p1.1', label: 'Events', value: '5', source: 'Davis · 22/09' }]);
+    expect(factsOfSpec(spec)).toMatchObject([{ id: 'problem--p1.1', label: 'Events', value: '5', source: 'Davis · 22/09' }]); // 3.9.17: plus the slide's title
   });
 
   it('never sends money: the executive and commercial sections, and any tile that reads as money, stay out of the facts', () => {
@@ -372,7 +372,7 @@ describe('A6 · the findings validated by the facts', () => {
       technical: [{ id: 'problems', title: 'p', narrative: [], kpis: [{ label: 'Detected', value: '2,606' }, { label: 'Operational cost', value: 'BRL 12,000' }] }],
       business: [{ id: 'executive', title: 'e', narrative: [], kpis: [{ label: 'Entities', value: '1,204' }, { label: 'Cost of problem time', value: 'USD 9,100' }] }],
     };
-    expect(factsOfModel(model)).toEqual([{ id: 'problems.1', label: 'Detected', value: '2,606', source: 'problems' }]);
+    expect(factsOfModel(model)).toEqual([{ id: 'problems.1', label: 'Detected', value: '2,606', source: 'problems', section: 'p' }]); // 3.9.17: with its section
   });
 
   it('shows findings only for the facts and the profile they were asked in: other facts or the other profile start over', async () => {
@@ -406,7 +406,7 @@ describe('A6 · the findings validated by the facts', () => {
     const context = body.context as { type: string; value: string }[];
     expect(context).toHaveLength(1);
     expect(context[0]?.type).toBe('instruction');
-    expect(context[0]?.value).toContain('FACT=<id> | <one sentence>');
+    expect(context[0]?.value).toContain('FACT=<id>[,<id>] | <what it shows and why it matters, one or two sentences> | <the next step, one sentence>'); // 3.9.17
     expect(body.annotations).toMatchObject({ origin_app: 'my.poc.automation' });
     expect(result.current.phase).toBe('done');
     expect(result.current.kept.map((finding) => finding.factId)).toEqual(['problems.2', 'problems.1']);

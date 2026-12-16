@@ -60,6 +60,20 @@ const evidenceValidation = (builder: string, records: number, notes: string, sca
   notes: `${notes} ${UNCHANGED} ${builder} validated on ${BUILDERS_VALIDATED}.`,
 });
 
+/**
+ * 3.9.18: an evidence read whose text changed — `union: true` on its timeseries (a group or a whole aggregation with no
+ * series no longer empties the read) — validated again on the lab and, for the frontend reads, on a Smartscape-only tenant.
+ */
+const evidenceRevalidated = (builder: string, records: number, notes: string): ValidationRecord => ({
+  validatedOn: '2026-12-15',
+  environmentId: ENV,
+  durationMs: null,
+  scannedBytesOnDemand: 0,
+  records,
+  outcome: 'ok',
+  notes: `${builder}, 3.9.18: \`union: true\` — a timeseries with several aggregations keeps by default only what is present in every one. ${notes}`,
+});
+
 const EVIDENCE_PURPOSE_TAIL = 'read over the same entity and window as the screenshot, for its analysis slide in the real-prints deck.';
 
 // ------------------------------------------------------------------ the RCA trail and the incident
@@ -375,7 +389,7 @@ export const TEMPLATE_ENTRIES = {
     domain: 'experience',
     purpose: `Core Web Vitals, errors, users and sessions of the real users of one frontend, ${EVIDENCE_PURPOSE_TAIL}`,
     dql: [
-      'timeseries { lcp_p75 = percentile(dt.frontend.web.page.largest_contentful_paint, 75, scalar: true), inp_p75 = percentile(dt.frontend.web.page.interaction_to_next_paint, 75, scalar: true), cls_x10k_p75 = percentile(dt.frontend.web.page.cumulative_layout_shift, 75, scalar: true), ttfb_p75 = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, scalar: true), reqs = sum(dt.frontend.request.count, scalar: true), errs = sum(dt.frontend.error.count, scalar: true), ua_p75 = percentile(dt.frontend.user_action.duration, 75, scalar: true), users = countDistinct(dt.frontend.user.active.estimated_count, scalar: true), sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user"',
+      'timeseries { lcp_p75 = percentile(dt.frontend.web.page.largest_contentful_paint, 75, scalar: true), inp_p75 = percentile(dt.frontend.web.page.interaction_to_next_paint, 75, scalar: true), cls_x10k_p75 = percentile(dt.frontend.web.page.cumulative_layout_shift, 75, scalar: true), ttfb_p75 = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, scalar: true), reqs = sum(dt.frontend.request.count, scalar: true, default: 0), errs = sum(dt.frontend.error.count, scalar: true, default: 0), ua_p75 = percentile(dt.frontend.user_action.duration, 75, scalar: true), users = countDistinct(dt.frontend.user.active.estimated_count, scalar: true), sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user", union: true',
       '| fieldsAdd cls = cls_x10k_p75 / 10000.0, errorsPer100 = round(100.0 * errs / reqs, decimals: 2)',
     ].join('\n'),
     params: { frontendId: FRONTEND_PARAM },
@@ -384,7 +398,7 @@ export const TEMPLATE_ENTRIES = {
     requiredScope: 'storage:metrics:read',
     timeframe: evidenceWindow(31 * DAY_MS),
     guards: { scanLimitGbytes: 1, maxResultRecords: 1 },
-    validation: evidenceValidation('B6', 1, 'A5 over W (INP 4,978.8 ms) and A6 over the problem window: 30 users, 46 sessions — the screen’s numbers.'),
+    validation: evidenceRevalidated('B6', 1, 'A frontend with no INP series came back empty (no row at all); now one row with INP null and the rest read. `default: 0` on the request and error counts. Lab: 1 row, the same values as before.'),
   },
 
   'ev.frontend.minutes': {
@@ -392,7 +406,7 @@ export const TEMPLATE_ENTRIES = {
     domain: 'experience',
     purpose: `Real-user requests and errors per minute of one frontend, ${EVIDENCE_PURPOSE_TAIL}`,
     dql: [
-      'timeseries { reqs = sum(dt.frontend.request.count), errs = sum(dt.frontend.error.count) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user", interval: 1m',
+      'timeseries { reqs = sum(dt.frontend.request.count, default: 0), errs = sum(dt.frontend.error.count, default: 0) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user", interval: 1m, union: true',
       '| fieldsAdd totalReqs = arraySum(reqs), totalErrs = arraySum(errs)',
       '| fields timeframe, interval, reqs, errs, totalReqs, totalErrs',
     ].join('\n'),
@@ -402,7 +416,7 @@ export const TEMPLATE_ENTRIES = {
     requiredScope: 'storage:metrics:read',
     timeframe: evidenceWindow(7 * HOUR_MS),
     guards: { scanLimitGbytes: 1, maxResultRecords: 1 },
-    validation: evidenceValidation('B7', 1, 'A7 over W, 1 minute: errors per minute peak 81 at 22:54 against a median of 3.'),
+    validation: evidenceRevalidated('B7', 1, 'A frontend with no error series in the window emptied the read; `default: 0` on both counts. Lab: 1 row; it answered on a Smartscape-only tenant too.'),
   },
 
   'ev.k8s.capacity': {
@@ -410,7 +424,7 @@ export const TEMPLATE_ENTRIES = {
     domain: 'kubernetes',
     purpose: `CPU and memory used, requested and limited against what the nodes can allocate, for one Kubernetes cluster, ${EVIDENCE_PURPOSE_TAIL}`,
     dql: [
-      `timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), cpuLim = sum(dt.kubernetes.container.limits_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg), memLim = sum(dt.kubernetes.container.limits_memory, rollup: avg) }, ${K8S_FILTER}, interval: 5m`,
+      `timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), cpuLim = sum(dt.kubernetes.container.limits_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg), memLim = sum(dt.kubernetes.container.limits_memory, rollup: avg) }, ${K8S_FILTER}, interval: 5m, union: true`,
       '| fieldsAdd cpuUsedCores = arrayAvg(cpu) / 1000, cpuReqCores = arrayAvg(cpuReq) / 1000, cpuLimCores = arrayAvg(cpuLim) / 1000, memUsedGiB = arrayAvg(mem) / 1073741824, memReqGiB = arrayAvg(memReq) / 1073741824, memLimGiB = arrayAvg(memLim) / 1073741824',
       '| fields cpuUsedCores, cpuReqCores, cpuLimCores, memUsedGiB, memReqGiB, memLimGiB',
       `| append [timeseries { cpuA = sum(dt.kubernetes.node.cpu_allocatable, rollup: avg), memA = sum(dt.kubernetes.node.memory_allocatable, rollup: avg) }, ${K8S_FILTER}, interval: 5m | fieldsAdd cpuAllocCores = arrayAvg(cpuA) / 1000, memAllocGiB = arrayAvg(memA) / 1073741824, isAllocatable = true | fields isAllocatable, cpuAllocCores, memAllocGiB]`,
@@ -421,7 +435,7 @@ export const TEMPLATE_ENTRIES = {
     requiredScope: 'storage:metrics:read',
     timeframe: evidenceWindow(7 * DAY_MS),
     guards: { scanLimitGbytes: 1, maxResultRecords: 2 },
-    validation: evidenceValidation('B10', 2, 'A8 over now-30m: ard-dynatrace-gcp-monitor 15.8 / 13.7 / 31.1 cores and 55.2 / 55.2 / 58.5 GiB, as the reference print.'),
+    validation: evidenceRevalidated('B10', 2, 'A cluster with no CPU or memory limit set anywhere would have come back empty; the limits now read null there. Lab: 2 rows as before.'),
   },
 
   'ev.k8s.workloads': {
@@ -429,8 +443,11 @@ export const TEMPLATE_ENTRIES = {
     domain: 'kubernetes',
     purpose: `Use against request per workload of one Kubernetes cluster, the largest memory reservations first, ${EVIDENCE_PURPOSE_TAIL}`,
     dql: [
-      'timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg) }, by: {k8s.workload.name, k8s.namespace.name}, filter: dt.smartscape.k8s_cluster == toSmartscapeId({{clusterId}}), interval: 5m',
-      '| fieldsAdd cpuAvg = arrayAvg(cpu), cpuReqAvg = arrayAvg(cpuReq), memAvg = arrayAvg(mem), memReqAvg = arrayAvg(memReq)',
+      'timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg) }, by: {k8s.workload.name, k8s.namespace.name}, filter: dt.smartscape.k8s_cluster == toSmartscapeId({{clusterId}}), interval: 5m, union: true',
+      '| fieldsAdd cpuAvg = if(arraySize(arrayRemoveNulls(cpu)) > 0, arrayAvg(cpu)), cpuReqAvg = if(arraySize(arrayRemoveNulls(cpuReq)) > 0, arrayAvg(cpuReq)), memAvg = if(arraySize(arrayRemoveNulls(mem)) > 0, arrayAvg(mem)), memReqAvg = if(arraySize(arrayRemoveNulls(memReq)) > 0, arrayAvg(memReq))',
+      // 3.9.18: with union a workload that requests memory and no CPU is kept (the intersection dropped it); the slide is about memory reservations.
+      // The averages only over a series with values: an average of a series of nulls is NaN, which `isNotNull` lets through.
+      '| filter isNotNull(memReqAvg)',
       '| fieldsAdd memOfReqPct = round(100.0 * memAvg / memReqAvg, decimals: 1), cpuOfReqPct = round(100.0 * cpuAvg / cpuReqAvg, decimals: 1), memReqGiB = round(memReqAvg / 1073741824, decimals: 2), memUsedGiB = round(memAvg / 1073741824, decimals: 2)',
       '| fields k8s.workload.name, k8s.namespace.name, memOfReqPct, cpuOfReqPct, memReqGiB, memUsedGiB',
       '| sort memReqGiB desc',
@@ -442,7 +459,7 @@ export const TEMPLATE_ENTRIES = {
     requiredScope: 'storage:metrics:read',
     timeframe: evidenceWindow(7 * DAY_MS),
     guards: { scanLimitGbytes: 1, maxResultRecords: 8 },
-    validation: evidenceValidation('B11', 8, 'A8b over now-30m: 8 workloads; kafka-broker at 117.5 % of its memory request.'),
+    validation: evidenceRevalidated('B11', 8, 'A workload requesting memory and no CPU was left out; kept now (its CPU share null), and only workloads with a memory request are listed, as the slide is about memory reservations. Lab: 8 rows. The averages only over a series with values (an all-null series averages NaN, which `isNotNull` lets through).'),
   },
 
   'ev.k8s.churn': {

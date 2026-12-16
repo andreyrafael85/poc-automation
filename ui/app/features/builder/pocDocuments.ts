@@ -4,6 +4,9 @@ import { queryExecutionClient } from '@dynatrace-sdk/client-query';
 import { TOKEN, VALIDATED_DQL } from '../dashboard/blueprints';
 import { DQL, logoMarkdown, markdownText } from '../dashboard/pocDashboard';
 import { getQuery, type CatalogId } from '../../queries/catalog';
+import { getEntityModel, usesClassicEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
+import { dashboardTwinOf } from '../dashboard/smartscapeDql';
 import { isSafeImageDataUrl } from '../../utils/logo';
 
 /**
@@ -149,8 +152,20 @@ export function sectionTimeframe(queryId: CatalogId): { from: string; to: string
 
 /** A step's query, as the app (or the dashboards) run it. */
 export function stepQuery(step: NotebookStep): string {
-  const base = step.queryId === undefined ? (step.dql ?? '') : getQuery(step.queryId).dql;
-  return step.tail === undefined ? base : [base, ...step.tail].join('\n');
+  return stepQueryIn(step) ?? '';
+}
+
+/**
+ * 3.9.17: a step's query in the environment's entity model — on a Smartscape-only environment a catalog read's twin, a
+ * dashboard query's registered twin; null when it has none there (the step is then left out of the notebook).
+ */
+export function stepQueryIn(step: NotebookStep, model: EntityModel = getEntityModel()): string | null {
+  const entry = step.queryId === undefined ? null : getQuery(step.queryId, model);
+  if (entry?.unavailableReason !== undefined) return null;
+  const own = step.dql ?? '';
+  const base = entry === null ? (model === 'smartscape' ? (dashboardTwinOf(own) ?? own) : own) : entry.dql;
+  const query = step.tail === undefined ? base : [base, ...step.tail].join('\n');
+  return model === 'smartscape' && usesClassicEntityModel(query) ? null : query;
 }
 
 /** How a step draws, as the platform's notebooks write it (3.7.2: the owner's SRE notebook as the model). */
@@ -216,7 +231,7 @@ export function buildInvestigationNotebook(words: NotebookWords): NotebookConten
   const logo = words.logo !== undefined && isSafeImageDataUrl(words.logo.src) ? `${logoMarkdown(words.logo)}\n\n` : '';
   const sections: NotebookSection[] = [{ id: '1', type: 'markdown', markdown: `${logo}# ${markdownText(words.title)}\n\n${markdownText(words.intro)}` }];
   NOTEBOOK_CHAPTERS.forEach((chapter, index) => {
-    const steps = NOTEBOOK_STEPS.filter((step) => step.chapter === chapter);
+    const steps = NOTEBOOK_STEPS.filter((step) => step.chapter === chapter && stepQueryIn(step) !== null);
     if (steps.length === 0) return;
     const text = words.chapter(chapter, index + 1);
     sections.push({ id: String(sections.length + 1), type: 'markdown', markdown: `## ${markdownText(text.title)}\n\n${markdownText(text.why)}` });

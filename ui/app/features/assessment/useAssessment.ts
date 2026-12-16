@@ -184,9 +184,11 @@ export function useAssessment(): Assessment {
           .sort((a, b) => b.callers - a.callers),
         services: num(total, 'services') ?? 0,
         isolated: num(total, 'isolated') ?? 0,
-        dbServices: num(total, 'dbServices') ?? 0,
+        // 3.9.17: Smartscape has no database services: a dbServices it does not read stays null, never 0.
+        dbServices: num(total, 'dbServices'),
       };
     })(),
+    topologyModel: reads.hubs.entry.entityModel ?? 'classic',
     vulnerabilities: (() => {
       if (!answered(reads.security) || reads.security.quality.truncated) return null;
       let total = 0;

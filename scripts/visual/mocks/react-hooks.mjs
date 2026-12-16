@@ -33,14 +33,36 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 import { identifyEvidenceQuery } from '../../../ui/app/features/wrapup/prints/evidence/registry.ts';
 import { CATALOG } from '../../../ui/app/queries/catalog.ts';
+import { CLASSIC_CONSTRUCT } from '../../../ui/app/queries/entityModel.ts';
+import { SMARTSCAPE_TWINS } from '../../../ui/app/queries/smartscape/index.ts';
 import { fixtureFor } from '../fixtures/index.mjs';
-import { permissionDeniedError, platformError } from './errors.mjs';
+import { classicModelMissingError, permissionDeniedError, platformError } from './errors.mjs';
 
 export * from '@pvs-real/react-hooks';
 
 const DENIED_SCOPES = new Set(['storage:security.events:read', 'storage:user.sessions:read']);
 
 const DQL_TO_ID = new Map(Object.values(CATALOG).map((entry) => [entry.dql, entry.id]));
+// 3.9.17: a Smartscape twin answers with its catalog read's own fixture (the same fields, by design).
+for (const [id, twin] of Object.entries(SMARTSCAPE_TWINS)) if (twin.dql !== '') DQL_TO_ID.set(twin.dql, id);
+/** A template twin's text with its values in: matched by its fixed parts around the placeholders. */
+const TWIN_TEMPLATES = Object.entries(SMARTSCAPE_TWINS)
+  .filter(([, twin]) => /\{\{\w+\}\}/.test(twin.dql))
+  .map(([id, twin]) => [id, new RegExp(`^${twin.dql.split(/\{\{\w+\}\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]+?')}$`)]);
+
+/**
+ * 3.9.17: `window.__PVS__.entityModel === 'smartscape'` plays an environment with only Smartscape: a read written for the
+ * classic entity model is refused as that environment refuses it (UNKNOWN_DATA_OBJECT / UNKNOWN_FUNCTION), so the app's
+ * probe finds the model and every twin runs. A classic problem field is no error there (it is only empty) — the fixtures
+ * of the twins answer instead.
+ */
+const smartscapeOnly = () => harness().entityModel === 'smartscape';
+
+/** 3.9.17: a template twin's id; the incident's logs answer from the `incident.logs` fixture in both models. */
+function twinTemplateId(query) {
+  for (const [id, pattern] of TWIN_TEMPLATES) if (pattern.test(query)) return id === 'rca.incident.logs.services' ? 'incident.logs' : id;
+  return null;
+}
 const INCIDENT_LOGS = /^fetch logs\n\| filter in\(dt\.source_entity/;
 /** 3.2.7: the callers of an incident's root-cause service (`useRootCallers`). */
 /** 3.6.1: the calls among an incident's services (`rca.edges`). */
@@ -62,6 +84,8 @@ function resolveId(query) {
   if (INCIDENT_LOGS.test(query)) return 'incident.logs';
   if (ROOT_CALLERS.test(query)) return 'rca.callers';
   if (RCA_EDGES.test(query)) return 'rca.edges';
+  const twin = twinTemplateId(query);
+  if (twin !== null) return twin;
   // 3.2.7: the real-prints evidence queries (B3 has the callers' text and was resolved just above).
   return identifyEvidenceQuery(query) ?? null;
 }
@@ -103,6 +127,7 @@ const store = new Map();
 
 function outcomeFor(id, scenario, request) {
   if (scenario === 'loading') return { kind: 'hang' };
+  if (smartscapeOnly() && CLASSIC_CONSTRUCT.test(request.query)) return { kind: 'error', error: classicModelMissingError(request.query) };
   if (scenario === 'error') return { kind: 'error', error: platformError() };
   if (scenario === 'denied' && id !== null && id !== 'incident.logs') {
     const scope = CATALOG[id]?.requiredScope;
@@ -138,6 +163,7 @@ function entryFor(query, frame) {
   // Catalog queries keep their text as the key (their windows follow the app's own scope); an
   // evidence query adds its window, which the app computes once per request key (stable).
   const key = isEvidence(id) ? `${scenario}␟${query}␟${frame.startIso}␟${frame.endIso}` : `${scenario}␟${query}`;
+  // (3.9.17: the entity model is fixed for a page's life, so it needs no place in the key.)
   let entry = store.get(key);
   if (entry === undefined) {
     entry = { key, query, scenario, id, request: { query, ...frame }, snapshot: base({ isPending: true, isLoading: true, isFetching: true, isFetched: false, state: 'RUNNING', progress: 0 }), listeners: new Set() };

@@ -30,10 +30,23 @@ export interface Day0Row {
   decimals: 0 | 1;
 }
 
+/**
+ * 3.9.18: nothing was monitored yet on the PoC's first day — the hosts, services and process instances read there are all
+ * zero (when the PoC's dates start before its first OneAgent reports: the metrics agree, no host on Day 0). The counts
+ * still tell a true story (everything arrived during the PoC); the problems do not: a week with nothing monitored detects
+ * no problem, and a rise from zero problems a day read as the environment getting worse.
+ */
+export function nothingMonitoredAtDay0(day0: readonly GrailRecord[], today: readonly GrailRecord[]): boolean {
+  const deltas = inventoryDeltas(day0, today);
+  const counts = (['Hosts', 'Services', 'Process instances'] as const).map((category) => deltas.find((item) => item.category === category)?.day0 ?? null);
+  return counts.every((count) => count === 0);
+}
+
 /** The indicators measured on both sides, in the order they are read. */
 export function day0Rows(day0: readonly GrailRecord[], today: readonly GrailRecord[], daily: readonly GrailRecord[], startDate: string | null, now: Date = new Date()): Day0Row[] {
   const rows: Day0Row[] = [];
   const deltas = inventoryDeltas(day0, today);
+  const nothingYet = nothingMonitoredAtDay0(day0, today);
   const count = (category: 'Hosts' | 'Services' | 'Process instances', key: string, label: StringKey) => {
     const entry = deltas.find((item) => item.category === category);
     if (entry?.day0 != null && entry.today != null) rows.push({ key, label, hint: 'exec.d0.hint.count', day0: entry.day0, today: entry.today, better: 'up', decimals: 0 });
@@ -41,7 +54,7 @@ export function day0Rows(day0: readonly GrailRecord[], today: readonly GrailReco
   count('Hosts', 'hosts', 'exec.d0.hosts');
   count('Services', 'services', 'exec.d0.services');
   count('Process instances', 'processes', 'exec.d0.processes');
-  if (startDate !== null) {
+  if (startDate !== null && !nothingYet) {
     const weeks = compareWeeks(problemDays(daily, startDate, now), now);
     if (weeks !== null) rows.push({ key: 'problems', label: 'exec.d0.problems', hint: 'exec.d0.hint.problems', day0: weeks.first.perDay, today: weeks.latest.perDay, better: 'down', decimals: 1 });
   }
@@ -57,8 +70,11 @@ export const Day0VsToday = () => {
   const daily = useCatalogQuery('prob.poc.daily', scope);
   if (pocWindows === null) return null;
   const effectiveStart = pocWindows.since.startIso.slice(0, 10);
-  const rows = day0Rows(day0.outcome === 'ok' ? day0.records : [], today.outcome === 'ok' ? today.records : [], daily.outcome === 'ok' ? daily.records : [], effectiveStart);
+  const day0Records = day0.outcome === 'ok' ? day0.records : [];
+  const todayRecords = today.outcome === 'ok' ? today.records : [];
+  const rows = day0Rows(day0Records, todayRecords, daily.outcome === 'ok' ? daily.records : [], effectiveStart);
   if (rows.length === 0) return null;
+  const nothingYet = nothingMonitoredAtDay0(day0Records, todayRecords);
   const shown = (row: Day0Row, value: number) => formatNumber(row.decimals === 1 ? Math.round(value * 10) / 10 : Math.round(value));
   return (
     <Panel pad="roomy">
@@ -68,6 +84,11 @@ export const Day0VsToday = () => {
             {t('exec.d0.title')}
           </Heading>
           <Text className="pvs-caption">{t('exec.d0.caption', { day0: formatDay(pocWindows.startDate) })}</Text>
+          {nothingYet && (
+            <Text className="pvs-caption" data-testid="exec-d0-nothing-yet">
+              {t('exec.d0.nothingYet', { day0: formatDay(pocWindows.startDate) })}
+            </Text>
+          )}
         </Stack>
         <div className="pvs-d0" role="list">
           {rows.map((row) => {

@@ -65,6 +65,18 @@ export const QueryStateBoundary = ({
     );
   }
 
+  // 3.9.17: a Smartscape-only environment has nothing to answer this read with — said so, never shown as "nothing found".
+  if (outcome === 'unavailable') {
+    return (
+      <MessageContainer variant="neutral" data-testid={`unavailable-${entry.id}`}>
+        <MessageContainer.Title>{t('entity.unavailable.title')}</MessageContainer.Title>
+        <MessageContainer.Description>
+          <Text>{t('entity.unavailable.body')}</Text>
+        </MessageContainer.Description>
+      </MessageContainer>
+    );
+  }
+
   if (outcome === 'loading') {
     return (
       <Flex flexDirection="column" alignItems="center" gap={8} padding={24} role="status">

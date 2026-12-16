@@ -4,6 +4,8 @@ import { httpClient } from '@dynatrace-sdk/http-client';
 import { platformUrl } from '../../utils/deepLinks';
 import { openIntentInNewTab } from '../../utils/newTab';
 import { SLO_TAG } from './pocAutomation';
+import { getEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
 
 /**
  * 3.7.4 (the owner: "Sim, vamos seguir com as 3 — criar no builder a guia OpenPipeline para logs de erro … e Anomaly
@@ -78,14 +80,21 @@ export function detectorServiceIds(query: string): string[] {
  * 3.9.13: a detector's stored value with its query rewritten by the current `detectorQuery` (the same kind over the same
  * services), everything else kept — the actor, the event, the thresholds. Null when the value is not a detector. Pure.
  */
-export function withCurrentQuery(kind: DetectorKind, value: Record<string, unknown>): Record<string, unknown> | null {
+export function withCurrentQuery(kind: DetectorKind, value: Record<string, unknown>, model: EntityModel = getEntityModel()): Record<string, unknown> | null {
   const analyzer = isPlainRecord(value['analyzer']) ? value['analyzer'] : null;
   const input = analyzer !== null && Array.isArray(analyzer['input']) ? (analyzer['input'] as unknown[]) : null;
   if (analyzer === null || input === null) return null;
   const entry = input.find((item): item is { key: string; value: string } => isPlainRecord(item) && item['key'] === 'query.expression' && typeof item['value'] === 'string');
   if (entry === undefined) return null;
-  const next = input.map((item) => (item === entry ? { ...entry, value: detectorQuery(kind, detectorServiceIds(entry.value)) } : item));
-  return { ...value, analyzer: { ...analyzer, input: next } };
+  const next = input.map((item) => (item === entry ? { ...entry, value: detectorQuery(kind, detectorServiceIds(entry.value), model) } : item));
+  // 3.9.17: the event's source entity follows the query's dimension (a detector moved to Smartscape names its Smartscape id).
+  const template = isPlainRecord(value['eventTemplate']) ? value['eventTemplate'] : null;
+  const properties = template !== null && Array.isArray(template['properties']) ? (template['properties'] as unknown[]) : null;
+  const eventTemplate =
+    template === null || properties === null
+      ? value['eventTemplate']
+      : { ...template, properties: properties.map((item) => (isPlainRecord(item) && item['key'] === 'dt.source_entity' ? { ...item, value: `{dims:${serviceDimension(model)}}` } : item)) };
+  return { ...value, analyzer: { ...analyzer, input: next }, ...(template === null ? {} : { eventTemplate }) };
 }
 
 /** Removes a settings object this PoC created. */
@@ -120,10 +129,16 @@ const SERVICE_ID = /^SERVICE-[0-9A-F]{16}$/;
  * que selecionar é o que o SE e Parceiro vão identificar"): with no service chosen the detector watches every service, one
  * series each — no filter.
  */
-export function serviceFilter(serviceIds: readonly string[]): string {
+export function serviceFilter(serviceIds: readonly string[], model: EntityModel = getEntityModel()): string {
   const ids = serviceIds.filter((id) => SERVICE_ID.test(id)).map((id) => `"${id}"`);
-  return ids.length === 0 ? '' : `, filter: { in(dt.entity.service, array(${ids.join(', ')})) }`;
+  if (ids.length === 0) return '';
+  // 3.9.17: on a Smartscape-only environment the dimension is a Smartscape id, which a plain string never equals (measured
+  // on the lab on 2026-12-15: `in(dt.smartscape.service, array("SERVICE-…"))` keeps nothing) — so its text is compared.
+  return model === 'smartscape' ? `, filter: { in(toString(dt.smartscape.service), array(${ids.join(', ')})) }` : `, filter: { in(dt.entity.service, array(${ids.join(', ')})) }`;
 }
+
+/** 3.9.17: the service dimension a detector groups by, in the environment's entity model. */
+export const serviceDimension = (model: EntityModel = getEntityModel()): string => (model === 'smartscape' ? 'dt.smartscape.service' : 'dt.entity.service');
 
 /**
  * 3.8.3 (the owner's validation of 3.8.2: two "traffic below its baseline" problems opened at the same moment on two quiet
@@ -138,14 +153,15 @@ export const DETECTOR_MIN_REQUESTS = 10;
  * detector failed with "Query does not return 1-minutes interval. Include 'interval:1m' into the query"): the interval is
  * explicit — the detector reads its own window, where a two-metric series may come at a coarser step.
  */
-export function detectorQuery(kind: DetectorKind, serviceIds: readonly string[]): string {
-  const filter = serviceFilter(serviceIds);
+export function detectorQuery(kind: DetectorKind, serviceIds: readonly string[], model: EntityModel = getEntityModel()): string {
+  const filter = serviceFilter(serviceIds, model);
+  const dim = serviceDimension(model);
   const floor = DETECTOR_MIN_REQUESTS;
   if (kind === 'failureRate') {
     return [
-      `timeseries {f = sum(dt.service.request.failure_count), r = sum(dt.service.request.count)}, by: {dt.entity.service}, interval: 1m${filter}`,
+      `timeseries {f = sum(dt.service.request.failure_count), r = sum(dt.service.request.count)}, by: {${dim}}, interval: 1m${filter}`,
       `| fieldsAdd failureRate = iCollectArray(if(r[] >= ${floor}, 100 * f[] / r[]))`,
-      '| fields timeframe, interval, dt.entity.service, failureRate',
+      `| fields timeframe, interval, ${dim}, failureRate`,
     ].join('\n');
   }
   if (kind === 'responseTime') {
@@ -158,12 +174,12 @@ export function detectorQuery(kind: DetectorKind, serviceIds: readonly string[])
     // response time, as the platform's own service anomaly detection reads it, the array exactly as `timeseries` wrote it,
     // and, as the traffic detector does, only the services averaging the floor a minute.
     return [
-      `timeseries {rt = avg(dt.service.request.response_time), r = sum(dt.service.request.count)}, by: {dt.entity.service}, interval: 1m${filter}`,
+      `timeseries {rt = avg(dt.service.request.response_time), r = sum(dt.service.request.count)}, by: {${dim}}, interval: 1m${filter}`,
       `| filter arrayAvg(r) >= ${floor}`,
-      '| fields timeframe, interval, dt.entity.service, rt',
+      `| fields timeframe, interval, ${dim}, rt`,
     ].join('\n');
   }
-  return [`timeseries requests = sum(dt.service.request.count), by: {dt.entity.service}, interval: 1m${filter}`, `| filter arrayAvg(requests) >= ${floor}`].join('\n');
+  return [`timeseries requests = sum(dt.service.request.count), by: {${dim}}, interval: 1m${filter}`, `| filter arrayAvg(requests) >= ${floor}`].join('\n');
 }
 
 /**
@@ -185,13 +201,13 @@ export const DETECTOR_RULES: Record<DetectorKind, { violating: number; window: n
  * the API and in the Anomaly Detection app alike), a service user already running detectors there passes, for the three
  * signals.
  */
-export function buildDetector(kind: DetectorKind, serviceIds: readonly string[], words: DetectorWords, actorId: string): Record<string, unknown> | null {
+export function buildDetector(kind: DetectorKind, serviceIds: readonly string[], words: DetectorWords, actorId: string, model: EntityModel = getEntityModel()): Record<string, unknown> | null {
   // No service means every service; ids given but none valid is refused (nothing is guessed).
   if (actorId === '' || (serviceIds.length > 0 && !serviceIds.some((id) => SERVICE_ID.test(id)))) return null;
   const rule = DETECTOR_RULES[kind];
   const common = [
     // 3.8.0: the key the Anomaly Detection app itself writes (read from the lab's detectors on 2026-11-26).
-    { key: 'query.expression', value: detectorQuery(kind, serviceIds) },
+    { key: 'query.expression', value: detectorQuery(kind, serviceIds, model) },
     { key: 'alertOnMissingData', value: 'false' },
     { key: 'violatingSamples', value: String(rule.violating) },
     { key: 'slidingWindow', value: String(rule.window) },
@@ -217,7 +233,7 @@ export function buildDetector(kind: DetectorKind, serviceIds: readonly string[],
         { key: 'event.description', value: words.eventDescription.slice(0, 500) },
         { key: 'event.type', value: eventType },
         // 3.8.0: a dimension placeholder reads `{dims:<name>}` (the form of the lab's own detectors).
-        { key: 'dt.source_entity', value: '{dims:dt.entity.service}' },
+        { key: 'dt.source_entity', value: `{dims:${serviceDimension(model)}}` },
       ],
     },
     executionSettings: { actor: actorId },
@@ -339,6 +355,21 @@ export async function responseBodyOf(error: unknown): Promise<unknown> {
   } catch {
     return null;
   }
+}
+
+/**
+ * 3.9.17 (the owner's test of 3.9.16 on a new tenant: two SLOs refused under "The environment did not answer as
+ * expected", which hid the platform's reason — the indicator's `entityName`): what the platform said about a refused
+ * request, from its response body or the body the client already parsed, at most 300 characters; '' when it said nothing.
+ */
+export async function platformWords(error: unknown): Promise<string> {
+  const parsed = (error as { body?: unknown } | null)?.body;
+  const body = parsed !== undefined && parsed !== null && typeof parsed === 'object' ? parsed : await responseBodyOf(error);
+  const said = refusalOf(body, '');
+  const detail = (body as { error?: { details?: { errorMessage?: unknown } } } | null)?.error?.details?.errorMessage;
+  const text = said !== '' ? said : typeof detail === 'string' ? detail : '';
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 300);
 }
 
 /** The platform's own words for a refused settings value: its first constraint violation, else its message. Pure. */

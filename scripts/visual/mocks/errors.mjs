@@ -37,3 +37,26 @@ export function platformError() {
     message: 'Query execution failed: the platform returned an internal error (synthetic).',
   });
 }
+
+/**
+ * 3.9.17: HTTP 400, as a Smartscape-only environment answers a read written for the classic entity model — the classic
+ * table is "not a valid data object", the classic entity functions do not exist (the owner's tenant, 2026-12-15).
+ */
+export function classicModelMissingError(query) {
+  const table = /fetch\s+(dt\.entity\.[a-z_]+)/.exec(query)?.[1];
+  if (table !== undefined) {
+    return envelope('DqlSyntaxError', `UNKNOWN_DATA_OBJECT: ${table} isn't a valid data object.`, {
+      code: 400,
+      message: `${table} isn't a valid data object.`,
+      errorType: 'UNKNOWN_DATA_OBJECT',
+      errorMessage: `${table} isn't a valid data object.`,
+    });
+  }
+  const fn = /\b(entityName|entityAttr|classicEntitySelector)\b/.exec(query)?.[1] ?? 'entityName';
+  return envelope('DqlSyntaxError', `UNKNOWN_FUNCTION: There's no function ${fn}.`, {
+    code: 400,
+    message: `There's no function ${fn}.`,
+    errorType: 'UNKNOWN_FUNCTION',
+    errorMessage: `There's no function ${fn}.`,
+  });
+}

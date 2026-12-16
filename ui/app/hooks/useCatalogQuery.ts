@@ -13,6 +13,9 @@ import { recordRead } from '../features/consumption/sessionMeter';
 import { releaseQuery, useReleasedQueries } from '../features/consumption/economy';
 import { DIGEST_IDS, DIGEST_SOURCE, fromDigest } from '../queries/digest';
 import { resolveRelative, type ResolvedTimeframe } from '../utils/time';
+import { errorText, getEntityModelSource, getEntityModelState, isClassicModelMissing, setEntityModel } from '../queries/entityModel';
+import { hasSmartscapeTwin } from '../queries/smartscape';
+import { useEntityModelState } from './useEntityModel';
 
 /**
  * The only way this app reads Grail.
@@ -45,7 +48,9 @@ export type QueryOutcome =
   /** TD-08: a parameter or the caller's window failed validation, so no query was sent. */
   | 'refused'
   /** 3.8.5: economy mode (or a spent budget) — this read waits for a click (`release`). */
-  | 'deferred';
+  | 'deferred'
+  /** 3.9.17: this environment has only Smartscape and Smartscape has nothing to answer this read with; nothing is sent. */
+  | 'unavailable';
 
 export interface CatalogQueryResult {
   entry: CatalogEntry;
@@ -78,6 +83,11 @@ export interface CatalogQueryResult {
   release?: () => void;
   /** 3.8.5: the records came from the shared problem digest (`prob.digest`), not from this query's own read. */
   fromDigest?: boolean;
+  /**
+   * 3.9.17: the read failed because this environment has no classic entity model (UNKNOWN_DATA_OBJECT on `dt.entity.*`,
+   * UNKNOWN_FUNCTION on `entityName`). The probe reads it; any other read that fails this way switches the model.
+   */
+  classicMissing?: boolean;
 }
 
 interface ErrorLike {
@@ -174,7 +184,12 @@ export function useCatalogQuery(
   id: CatalogId,
   { globalWindow, pocWindows = null, refreshToken, enabled = true, params: values = null, window: callerWindow = null, staleTimeMs, economy = false }: UseCatalogQueryOptions,
 ): CatalogQueryResult {
-  const entry = getQuery(id);
+  // 3.9.17: on an environment with only Smartscape, an entry written for the classic tables runs its twin; while the
+  // session's probe has not answered, such an entry waits (an entry without a twin never waits).
+  const modelState = useEntityModelState();
+  const twinned = hasSmartscapeTwin(id);
+  const awaitingModel = twinned && modelState === 'detecting';
+  const entry = getQuery(id, modelState === 'smartscape' ? 'smartscape' : 'classic');
   const policy = entry.timeframe;
   // A query anchored to the PoC's start date has nothing to read until a start date is set.
   const anchoredWindow = policy !== 'global' && 'anchor' in policy ? (pocWindows === null ? null : policy.anchor === 'poc' ? pocWindows.since : pocWindows.day0) : undefined;
@@ -246,7 +261,7 @@ export function useCatalogQuery(
   // most likely to be served from cache.
   // 3.8.5: "metrics first" phase 2 — the problem panels the digest answers read it, one shared read, instead of their own.
   const digestable = DIGEST_IDS.has(entry.id);
-  const digestEntry = getQuery(DIGEST_SOURCE);
+  const digestEntry = getQuery(DIGEST_SOURCE, modelState === 'smartscape' ? 'smartscape' : 'classic');
   const digestTimeframe = useMemo(() => resolveRelative('now-7d', 'timeframe.pinned.7d'), [refreshToken]); // eslint-disable-line react-hooks/exhaustive-deps
   const digestParams = useMemo<DqlQueryParams>(
     () => ({
@@ -259,15 +274,17 @@ export function useCatalogQuery(
     [digestEntry, digestTimeframe],
   );
   // For a query the digest does not answer, the same request object as its own read (disabled): no second cache key.
-  const digest = useDql(digestable ? digestParams : params, { enabled: enabled && digestable && blocked === null, staleTime: 15 * 60 * 1000 });
+  // 3.9.17: the digest has a Smartscape twin, so it waits for the session's probe like the reads it answers.
+  const digest = useDql(digestable ? digestParams : params, { enabled: enabled && digestable && blocked === null && modelState !== 'detecting', staleTime: 15 * 60 * 1000 });
   const digestQuality = useMemo(() => readQuality(digest.data?.metadata), [digest.data]);
   useEffect(() => {
     if (digest.data !== undefined && digest.data !== null) recordRead(digest.data, DIGEST_SOURCE, digestQuality.scannedBytes);
   }, [digest.data, digestQuality.scannedBytes]);
   // The digest answers when it came back whole; stopped at its limit or failed, the query reads on its own as before.
   const digestUsable = digestable && digest.data !== undefined && digest.data !== null && !digest.error && !digestQuality.scanLimited && !digestQuality.truncated;
-  const digestPending = digestable && digest.isLoading;
-  const runnable = enabled && anchoredWindow !== null && blocked === null && !deferred && !digestUsable && !digestPending;
+  const digestPending = digestable && (digest.isLoading || modelState === 'detecting');
+  const unavailableHere = entry.unavailableReason !== undefined;
+  const runnable = enabled && anchoredWindow !== null && blocked === null && !deferred && !digestUsable && !digestPending && !awaitingModel && !unavailableHere;
 
   const staleTime = useMemo(() => {
     if (staleTimeMs !== undefined) return staleTimeMs;
@@ -290,8 +307,8 @@ export function useCatalogQuery(
     [digestUsable, digest.data, entry.id],
   );
   const records = useMemo(
-    () => (refused || deferred ? [] : derived !== null ? derived : ((result.data?.records ?? []) as GrailRecord[])),
-    [refused, deferred, derived, result.data],
+    () => (refused || deferred || unavailableHere ? [] : derived !== null ? derived : ((result.data?.records ?? []) as GrailRecord[])),
+    [refused, deferred, unavailableHere, derived, result.data],
   );
   const missingScopes = useMemo(() => readMissingScopes(result.error), [result.error]);
   // A read that stopped at its ceiling, or whose rows the platform cut, is a partial result —
@@ -303,8 +320,21 @@ export function useCatalogQuery(
     if (result.data !== undefined && result.data !== null) recordRead(result.data, entry.id, quality.scannedBytes);
   }, [result.data, entry.id, quality.scannedBytes]);
 
+  // 3.9.17: a read refused because the classic entity model is missing tells the whole session (the probe excepted:
+  // it reports its own answer). Its twin then runs in its place on the next render.
+  const classicMissing = result.error ? isClassicModelMissing(errorText(result.error)) : false;
+  useEffect(() => {
+    // Only while the probe has not answered: on a classic environment a single classic table can be missing (a tenant
+    // with no Kubernetes may have no Kubernetes table) without the whole model being Smartscape-only.
+    if (classicMissing && entry.id !== 'env.entity.model' && getEntityModelSource() !== 'probe' && getEntityModelState() !== 'smartscape') setEntityModel('smartscape', 'fallback');
+  }, [classicMissing, entry.id]);
+
   let outcome: QueryOutcome;
-  if (refusal !== null) {
+  if (awaitingModel && enabled) {
+    outcome = 'loading';
+  } else if (unavailableHere) {
+    outcome = 'unavailable';
+  } else if (refusal !== null) {
     outcome = 'refused';
   } else if (deferred) {
     outcome = 'deferred';
@@ -325,7 +355,9 @@ export function useCatalogQuery(
   // What kind of statement the section's evidence badge may make. A query that is still
   // running or has failed knows nothing, so it must not be badged "Observed".
   const provenance: Provenance =
-    outcome === 'refused'
+    outcome === 'unavailable'
+      ? 'not-configured'
+      : outcome === 'refused'
       ? 'failed'
       : outcome === 'no-permission'
       ? 'no-permission'
@@ -375,7 +407,7 @@ export function useCatalogQuery(
     missingScopes: effectiveMissingScopes,
     quality: shownQuality,
     errorMessage: result.error?.message ?? null,
-    isLoading: refusal === null && !deferred && (derived === null ? result.isLoading || digestPending : false),
+    isLoading: (awaitingModel && enabled) || (refusal === null && !deferred && (derived === null ? result.isLoading || digestPending : false)),
     refetch: () => {
       if (derived !== null) void digest.refetch();
       else if (runnable) void result.refetch();
@@ -384,5 +416,6 @@ export function useCatalogQuery(
     fromDigest: derived !== null,
     dql: rendered.ok ? rendered.dql : null,
     refusal,
+    classicMissing,
   };
 }

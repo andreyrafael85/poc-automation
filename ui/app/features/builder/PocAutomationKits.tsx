@@ -39,7 +39,7 @@ import {
   statusOf,
   workflowFile,
 } from './pocAutomation';
-import { ANOMALY_SETTINGS_LINK, OPENPIPELINE_LINK, deleteSettingsObject, unrouteFromPipeline } from './pocSettings';
+import { ANOMALY_SETTINGS_LINK, OPENPIPELINE_LINK, deleteSettingsObject, platformWords, unrouteFromPipeline } from './pocSettings';
 import { guardianLink } from './pocGuardians';
 
 /**
@@ -69,6 +69,13 @@ export const failureKey = (error: unknown): StringKey => {
   if (status === 409) return 'builder.auto.failed.conflict';
   return 'builder.auto.failed.error';
 };
+
+/** 3.9.17: why a creation failed — the app's sentence, then the platform's own words when it gave them. */
+export async function failureReason(error: unknown, t: (key: StringKey, values?: Record<string, string>) => string): Promise<string> {
+  const words = await platformWords(error);
+  const base = t(failureKey(error));
+  return words === '' ? base : `${base} ${t('builder.auto.platformSaid', { words })}`;
+}
 
 export const Result = ({ busy }: { busy: Busy }) => {
   const { t, formatNumber } = useTranslation();
@@ -122,15 +129,22 @@ export const SloKit = () => {
   const { t, tCount, formatNumber } = useTranslation();
   const { parameters, pocPlan, setPocPlan } = useStudio();
   const access = useAccess();
-  const ranking = useCatalogQuery('svc.ranking', useQueryScope());
-  const services = (ranking.outcome === 'ok' ? ranking.records : [])
+  const scope = useQueryScope();
+  const ranking = useCatalogQuery('svc.ranking', scope);
+  // 3.9.17: a ranking that could not be read is said so — it read "the 0 busiest… no service with traffic" on a tenant where
+  // the read failed — and the fleet SLO of Kubernetes is offered only where a cluster reports (it has no data elsewhere).
+  const rankingFailed = ranking.outcome === 'error' || ranking.outcome === 'no-permission' || ranking.outcome === 'refused';
+  const clusters = useCatalogQuery('k8s.clusters', scope);
+  const noKubernetes = clusters.outcome === 'empty';
+  const services = (ranking.outcome === 'ok' || ranking.outcome === 'scan-limit' ? ranking.records : [])
     .map((record) => ({ id: str(record, 'serviceId') ?? '', name: str(record, 'name') ?? '', requests: num(record, 'totalRequests') }))
     .filter((service) => /^SERVICE-[0-9A-F]{16}$/.test(service.id))
     .slice(0, SLO_SERVICES_SHOWN);
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const chosen = picked ?? new Set(services.slice(0, SLO_SERVICES_PRESELECTED).map((service) => service.id));
   const [kinds, setKinds] = useState<Set<ServiceSloKind>>(new Set(SERVICE_SLO_KINDS));
-  const [fleet, setFleet] = useState<Set<SloKind>>(new Set(FLEET_SLO_KINDS));
+  const [fleetPicked, setFleet] = useState<Set<SloKind> | null>(null);
+  const fleet = fleetPicked ?? new Set(FLEET_SLO_KINDS.filter((kind) => !(kind === 'k8sRestarts' && noKubernetes)));
   const [busy, setBusy] = useState<Busy>({ kind: 'idle' });
   const existing = pocPlan.slos ?? [];
   const has = (kind: SloKind, id: string) => existing.some((slo) => slo.kind === kind && slo.serviceId === id);
@@ -177,7 +191,7 @@ export const SloKit = () => {
           continue;
         }
         failed += 1;
-        reason = t(failureKey(error));
+        reason = await failureReason(error, t);
       }
     }
     if (made.length > 0) setPocPlan({ ...pocPlan, slos: [...existing, ...made] });
@@ -204,8 +218,17 @@ export const SloKit = () => {
           </Cluster>
         </Stack>
         <Stack gap="tight">
-          <Text className="pvs-label">{t('builder.slo.services', { shown: formatNumber(services.length) })}</Text>
-          {services.length === 0 ? (
+          <Text className="pvs-label">{services.length > 0 ? t('builder.slo.services', { shown: formatNumber(services.length) }) : t('builder.slo.servicesLabel')}</Text>
+          {ranking.outcome === 'loading' ? (
+            <Text className="pvs-muted" role="status">
+              {t('builder.slo.servicesReading')}
+            </Text>
+          ) : rankingFailed ? (
+            <MessageContainer variant="warning" data-testid="builder-slo-services-failed">
+              <MessageContainer.Title>{t('builder.slo.servicesFailed')}</MessageContainer.Title>
+              {ranking.errorMessage !== null && <MessageContainer.Description>{ranking.errorMessage.slice(0, 300)}</MessageContainer.Description>}
+            </MessageContainer>
+          ) : services.length === 0 ? (
             <Text className="pvs-muted">{t('builder.slo.noServices')}</Text>
           ) : (
             <ul className="pvs-slo-services">
@@ -228,12 +251,22 @@ export const SloKit = () => {
           <ul className="pvs-slo-services">
             {FLEET_SLO_KINDS.map((kind) => (
               <li key={kind}>
-                <Checkbox value={fleet.has(kind)} onChange={() => setFleet(toggle(fleet, kind))} data-testid={`builder-slo-fleet-${kind}`}>
+                <Checkbox
+                  value={fleet.has(kind)}
+                  disabled={kind === 'k8sRestarts' && noKubernetes && !has(kind, '')}
+                  onChange={() => setFleet(toggle(fleet, kind))}
+                  data-testid={`builder-slo-fleet-${kind}`}
+                >
                   {t(`builder.slo.kind.${kind}` as StringKey)}
                 </Checkbox>
                 <span className="pvs-caption">
                   {t(`builder.slo.rule.${kind}` as StringKey, { target: formatNumber(SLO_TARGETS[kind].target) })}
-                  {has(kind, '') ? ` · ${t('builder.slo.alreadyFleet')}` : ''}
+                  {has(kind, '')
+                    ? // 3.9.18: an SLO on workloads created where no cluster reports measures nothing.
+                      ` · ${t('builder.slo.alreadyFleet')}${kind === 'k8sRestarts' && noKubernetes ? ` · ${t('builder.slo.nothingToMeasure')}` : ''}`
+                    : kind === 'k8sRestarts' && noKubernetes
+                      ? ` · ${t('builder.slo.noKubernetes')}`
+                      : ''}
                 </span>
               </li>
             ))}
@@ -284,6 +317,9 @@ export const MonitorKit = ({ type = 'HTTP' }: { type?: 'HTTP' | 'BROWSER' }) => 
   const access = useAccess();
   const [extra, setExtra] = useState('');
   const [locations, setLocations] = useState<SyntheticLocation[] | null>(null);
+  // 3.9.18: what the platform said when the locations could not be read (on a newer environment the classic synthetic
+  // API answers "REST endpoint is not available for this environment") — shown in its own words, never as "no location".
+  const [locationsRefused, setLocationsRefused] = useState('');
   const [location, setLocation] = useState<string | null>(null);
   const [frequency, setFrequency] = useState<number>(15);
   const [busy, setBusy] = useState<Busy>({ kind: 'idle' });
@@ -299,8 +335,11 @@ export const MonitorKit = ({ type = 'HTTP' }: { type?: 'HTTP' | 'BROWSER' }) => 
         setLocations(usable);
         setLocation((current) => current ?? defaultLocation(usable)?.id ?? null);
       })
-      .catch(() => {
-        if (live) setLocations([]);
+      .catch(async (error: unknown) => {
+        const said = await platformWords(error);
+        if (!live) return;
+        setLocationsRefused(said);
+        setLocations([]);
       });
     return () => {
       live = false;
@@ -336,7 +375,7 @@ export const MonitorKit = ({ type = 'HTTP' }: { type?: 'HTTP' | 'BROWSER' }) => 
         made.push(browser ? { ...ref, type: 'BROWSER' } : ref);
       } catch (error) {
         failed += 1;
-        reason = t(failureKey(error));
+        reason = await failureReason(error, t);
       }
     }
     if (made.length > 0) setPocPlan({ ...pocPlan, monitors: [...existing, ...made] });
@@ -373,6 +412,13 @@ export const MonitorKit = ({ type = 'HTTP' }: { type?: 'HTTP' | 'BROWSER' }) => 
             </Text>
             {locations === null ? (
               <Text className="pvs-caption">{t('builder.mon.loadingLocations')}</Text>
+            ) : locations.length === 0 && locationsRefused !== '' ? (
+              <Text className="pvs-caption" data-testid={`${tid}-api-unavailable`}>
+                {t('builder.mon.apiUnavailable', { said: locationsRefused })}{' '}
+                <a href={MONITOR_APP_LINK} target="_blank" rel="noreferrer">
+                  {t('builder.mon.openSynthetic')}
+                </a>
+              </Text>
             ) : locations.length === 0 ? (
               <Text className="pvs-caption">{t('builder.mon.noLocations')}</Text>
             ) : (
@@ -716,7 +762,7 @@ export const CleanupPanel = () => {
         if (statusOf(error) === 404) removed.add(item.key);
         else {
           failed += 1;
-          reason = t(failureKey(error));
+          reason = await failureReason(error, t);
         }
       }
     }

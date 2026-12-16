@@ -3,6 +3,9 @@ import { isSafeImageDataUrl } from '../../utils/logo';
 import { documentsClient } from '@dynatrace-sdk/client-document';
 
 import { getQuery, type CatalogId } from '../../queries/catalog';
+import { getEntityModel, usesClassicEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
+import { DQL_SMARTSCAPE, dashboardTwinOf, registerDashboardTwins } from './smartscapeDql';
 
 /**
  * The "Value of the PoC" dashboard (3.2.5, milestone M5).
@@ -33,7 +36,25 @@ export const DASHBOARD_VERSION = 22;
 /** The dashboard's default window: the PoC's working week. */
 export const DASHBOARD_TIMEFRAME = { from: 'now()-7d', to: 'now()' } as const;
 
-export type DashboardVisualization = 'table' | 'categoricalBarChart' | 'singleValue' | 'lineChart' | 'areaChart' | 'barChart' | 'donutChart' | 'honeycomb';
+// 3.9.18: `choropleth`, `heatmap` and `scatterplot`, each opened in the Dashboards app on the lab before use (a `choroplethMap`
+// tile — the id another reference gives — fell back to a table there).
+/** 3.9.18: the axis titles a tile may carry, written in the dashboard's language (`DashboardWords.axisLabel`). */
+export type AxisLabelId = 'minutesToClose' | 'problemsLog';
+
+export type DashboardVisualization =
+  | 'table'
+  | 'categoricalBarChart'
+  | 'singleValue'
+  | 'lineChart'
+  | 'areaChart'
+  | 'barChart'
+  | 'donutChart'
+  | 'honeycomb'
+  | 'choropleth'
+  | 'heatmap'
+  | 'scatterplot'
+  | 'bandChart'
+  | 'histogram';
 
 /** The sections of the dashboard, in reading order (3.2.6). */
 export type DashboardSectionId = 'estate' | 'problems' | 'services' | 'experience' | 'security' | 'automation' | 'coverage';
@@ -62,6 +83,11 @@ export interface SingleValueRule {
   trendField?: string;
   /** 3.9.5: the figure's unit, when its field name does not say it (`…Ms`, `…Pct`, `…Min`, `…Hours`). */
   unit?: FigureUnit;
+  /**
+   * 3.9.18 (the dashboard skills the owner sent): the figure's own series drawn under it — an array field of the same record,
+   * kept with `timeframe` and `interval` by the query. Seen drawn in the Dashboards app on the lab (area and line).
+   */
+  sparkline?: { field: string; variant: 'area' | 'line' | 'bar' };
 }
 
 /**
@@ -96,12 +122,23 @@ export interface DashboardTilePlan {
   singleValue?: SingleValueRule;
   /** 3.7.1: visualization settings of the tile's own (a honeycomb's mapping and colours, a table's colour rules…). */
   settings?: Readonly<Record<string, unknown>>;
+  /** 3.9.18: a histogram — its range and value fields and its axes' titles (in the dashboard's language), the counts on a log axis. */
+  histogram?: { range: string; value: string; x: AxisLabelId; y: AxisLabelId; logY?: boolean };
+  /** 3.9.18: always a whole row (`arrangeSection`), for a tile whose labels need the width. */
+  wide?: boolean;
   /** 3.9.5: the review lines drawn on the chart or the table's cells. */
   lines?: readonly ReviewLine[];
   /** 3.9.5: the units of a chart's or a table's fields. */
   units?: Readonly<Record<string, FigureUnit>>;
   /** 3.9.5: a donut that reads a sample shows each slice's share, never a total (the 1:100 log reads). */
   donutShare?: boolean;
+  /**
+   * 3.9.18 (the dashboard skills): a table's columns kept for the query but not shown — the entity ids beside their names
+   * (`serviceId`, `hostId`, a journey's `frontendId`, `entry` and `hop`). Every table is condensed.
+   */
+  hide?: readonly string[];
+  /** 3.9.18: a chart of a share of capacity (CPU, memory, disk used) on a fixed 0–100 % axis, so a low line reads low. */
+  percentAxis?: boolean;
 }
 
 /**
@@ -279,11 +316,11 @@ export interface ThresholdRule {
 /** 3.9.5: a unit declared to the dashboard, so the platform formats the figure itself. */
 export interface UnitOverride {
   identifier: string;
-  unitCategory: 'time' | 'percentage';
-  baseUnit: 'millisecond' | 'microsecond' | 'percent';
+  unitCategory: 'time' | 'percentage' | 'unspecified';
+  baseUnit: 'millisecond' | 'microsecond' | 'percent' | 'none';
   displayUnit: null;
   decimals: number | null;
-  suffix: '';
+  suffix: string;
   delimiter: true;
   cascade: null;
   added: number;
@@ -302,7 +339,7 @@ interface DataTile {
       labelMode: 'none';
       recordField: string;
       colorThresholdTarget?: 'background';
-      sparklineSettings: { isVisible: false };
+      sparklineSettings: { isVisible: false } | { isVisible: true; record: string; variant: 'area' | 'line' | 'bar' };
       trend: { isVisible: false } | { isVisible: true; trendField: string; trendType: 'custom' };
     };
     coloring?: { colorRules?: readonly unknown[]; thresholdRules?: readonly ThresholdRule[] };
@@ -337,6 +374,9 @@ export const SLO_TILE_SETTINGS: SloTile['visualizationSettings'] = {
   options: { showLabels: true, colorizeBackground: false },
 };
 
+// 3.9.17: their Smartscape twins, for the PoC dashboard built on a Smartscape-only environment.
+registerDashboardTwins(DQL, DQL_SMARTSCAPE);
+
 /** 3.7.2 — the owner's resized dashboard ("Operação e confiabilidade", 2026-11-22) as rules for every section. */
 // 3.9.5 (the owner's resize on the lab, 2026-12-03): a honeycomb beside its figures 12 × 2 with the figures 4 × 2; a
 // honeycomb alone opens its section across the page, 24 × 3, and the tiles under it pair at 12 × 5.
@@ -366,7 +406,7 @@ export function rowWidths(n: number): number[] {
  * blueprint's order, two to a row at half width (a chart 5 high, a table 6, a pair as high as its taller one), the one left
  * over across the whole width.
  */
-export function arrangeSection<T extends { visualization: DashboardVisualization }>(plans: readonly T[]): Placed<T>[] {
+export function arrangeSection<T extends { visualization: DashboardVisualization; wide?: boolean }>(plans: readonly T[]): Placed<T>[] {
   const out: Placed<T>[] = [];
   let dy = 0;
   const singles = plans.filter((plan) => kindOf(plan.visualization) === 'single');
@@ -406,19 +446,23 @@ export function arrangeSection<T extends { visualization: DashboardVisualization
     }
   }
   const heightOf = (plan: T) => (combLed ? TILE_HEIGHT.chart : TILE_HEIGHT[kindOf(plan.visualization) as 'chart' | 'table' | 'honeycomb']);
-  for (let index = 0; index < rest.length; index += 2) {
+  for (let index = 0; index < rest.length; ) {
     let left = rest[index] as T;
     let right = rest[index + 1];
-    if (combLed && right !== undefined && kindOf(left.visualization) === 'table' && kindOf(right.visualization) === 'chart') [left, right] = [right, left];
-    if (right === undefined) {
+    // 3.9.18: a wide tile takes a row of its own, and the tile before it does not pair with it (the weekday × hour heat
+    // map: at half width the Dashboards app cut its hour and day labels, seen on the lab).
+    if (right === undefined || left.wide === true || right.wide === true) {
       out.push({ plan: left, x: 0, dy, w: 24, h: heightOf(left) });
       dy += heightOf(left);
-    } else {
-      // 3.9.5 (the owner, 2026-12-03: "onde está 12x6 deixar como 12x5"): a pair is always a chart's height.
-      const h = Math.min(TILE_HEIGHT.chart, Math.max(heightOf(left), heightOf(right)));
-      out.push({ plan: left, x: 0, dy, w: 12, h }, { plan: right, x: 12, dy, w: 12, h });
-      dy += h;
+      index += 1;
+      continue;
     }
+    if (combLed && kindOf(left.visualization) === 'table' && kindOf(right.visualization) === 'chart') [left, right] = [right, left];
+    // 3.9.5 (the owner, 2026-12-03: "onde está 12x6 deixar como 12x5"): a pair is always a chart's height.
+    const h = Math.min(TILE_HEIGHT.chart, Math.max(heightOf(left), heightOf(right)));
+    out.push({ plan: left, x: 0, dy, w: 12, h }, { plan: right, x: 12, dy, w: 12, h });
+    dy += h;
+    index += 2;
   }
   return out;
 }
@@ -508,6 +552,20 @@ export interface DashboardWords {
   statusWords?: { ideal: string; warning: string; critical: string };
   /** 3.9.5: the label under a donut's total. */
   totalLabel?: string;
+  /** 3.9.18: Monday to Sunday, short, in the dashboard's language (the weekday axes and tables). */
+  weekdays?: readonly string[];
+  /** 3.9.18: where a tile's figures come from, in words — appended to its description. */
+  sourceNote?: (source: QuerySource) => string;
+  /** 3.9.18: the five capacity classes (at its ceiling … not measured) in the dashboard's language, the app's own words. */
+  capacityClasses?: readonly string[];
+  /**
+   * 3.9.18 (the dashboard skills: "what was left out and why"): the footer's line for the sections left out — because the
+   * environment showed no data for them when the dashboard was built (`evidence`), or because their reads have no
+   * Smartscape form (`model`). `sections` is their names, joined.
+   */
+  leftOut?: (kind: 'evidence' | 'model', sections: readonly string[]) => string;
+  /** 3.9.18: an axis title in the dashboard's language (without one, the platform titles a histogram "Frequency"). */
+  axisLabel?: (id: AxisLabelId) => string;
 }
 
 /** Escapes Markdown control characters in text that came from Settings. */
@@ -626,13 +684,13 @@ export const UNITS_ADDED = 1_796_256_000_000;
 /** 3.9.5: the unit declared to the dashboard, for the units the platform knows (ms, µs, %); none for the others. */
 export function unitOverride(field: string, unit: FigureUnit): UnitOverride | null {
   // In the order the Dashboards app writes the keys.
-  const of = (unitCategory: UnitOverride['unitCategory'], baseUnit: UnitOverride['baseUnit'], decimals: number | null): UnitOverride => ({
+  const of = (unitCategory: UnitOverride['unitCategory'], baseUnit: UnitOverride['baseUnit'], decimals: number | null, suffix = ''): UnitOverride => ({
     identifier: field,
     unitCategory,
     baseUnit,
     displayUnit: null,
     decimals,
-    suffix: '',
+    suffix,
     delimiter: true,
     cascade: null,
     added: UNITS_ADDED,
@@ -640,6 +698,10 @@ export function unitOverride(field: string, unit: FigureUnit): UnitOverride | nu
   if (unit === 'ms') return of('time', 'millisecond', 0);
   if (unit === 'us') return of('time', 'microsecond', 0);
   if (unit === 'pct') return of('percentage', 'percent', null);
+  // 3.9.18 (the dashboard skills): minutes and hours as plain numbers with their suffix ("356 min"), the pair the skill
+  // validated (`unspecified` / `none`); seen drawn in the Dashboards app on the lab. A count keeps the platform's format.
+  if (unit === 'min') return of('unspecified', 'none', 0, ' min');
+  if (unit === 'h') return of('unspecified', 'none', 1, ' h');
   return null;
 }
 
@@ -721,7 +783,7 @@ export function tileLook(plan: DashboardTilePlan, words: DashboardWords): { sett
       labelMode: 'none',
       recordField: spec.field,
       ...(line === null ? {} : { colorThresholdTarget: 'background' as const }),
-      sparklineSettings: { isVisible: false },
+      sparklineSettings: spec.sparkline === undefined ? { isVisible: false } : { isVisible: true, record: spec.sparkline.field, variant: spec.sparkline.variant },
       trend: spec.trendField === undefined ? { isVisible: false } : { isVisible: true, trendField: spec.trendField, trendType: 'custom' },
     };
     const colours = colourRules(spec);
@@ -740,20 +802,101 @@ export function tileLook(plan: DashboardTilePlan, words: DashboardWords): { sett
       settings.coloring = { thresholdRules: plan.lines.flatMap((line) => thresholdRules(line, words.statusWords)) };
     }
   }
+  // 3.9.18 (the dashboard skills): every table condensed, its id columns hidden; every line and area smooth, as the
+  // app's own charts; a share of capacity on a 0–100 % axis. Seen drawn in the Dashboards app on the lab.
+  if (plan.visualization === 'table') {
+    settings.table = { rowDensity: 'condensed', enableSparklines: false, ...(plan.hide === undefined ? {} : { hiddenColumns: plan.hide.map((column) => [column]) }) };
+  }
+  if (plan.visualization === 'lineChart' || plan.visualization === 'areaChart') {
+    settings.chartSettings = {
+      curve: 'smooth',
+      ...(plan.percentAxis === true ? { leftYAxisSettings: { min: { mode: 'custom', value: 0 }, max: { mode: 'custom', value: 100 } } } : {}),
+    };
+  }
   if (plan.visualization === 'donutChart') {
     settings.chartSettings = {
       circleChartSettings:
         plan.donutShare === true ? { valueType: 'relative' } : { showTotalValue: true, ...(words.totalLabel === undefined ? {} : { totalValueLabel: words.totalLabel }) },
     };
   }
+  // 3.9.18: a suffix (" min", " h") only where the number is written as text — a figure or a table. On a chart's axis the
+  // Dashboards app cut it to "300 …" (seen on the lab's AIOps dashboard); there the tile's title carries the unit.
+  const asText = plan.visualization === 'singleValue' || plan.visualization === 'table';
+  if (plan.visualization === 'histogram' && plan.histogram !== undefined) {
+    const { range, value, x, y, logY } = plan.histogram;
+    const titled = words.axisLabel !== undefined;
+    settings.histogram = {
+      dataMappings: [{ rangeAxis: range, valueAxis: value }],
+      xAxis: { label: words.axisLabel?.(x) ?? '', isLabelVisible: titled },
+      yAxis: { label: words.axisLabel?.(y) ?? '', isLabelVisible: titled, ...(logY === true ? { scale: 'log' } : {}) },
+    };
+  }
   const overrides = [...units].flatMap(([field, unit]) => {
     const override = unitOverride(field, unit);
-    return override === null ? [] : [override];
+    return override === null || (override.suffix !== '' && !asText) ? [] : [override];
   });
   if (overrides.length > 0) settings.unitsOverrides = overrides;
   Object.assign(settings, plan.settings ?? {});
   const description = lineDescription(lines, words);
   return description === undefined ? { settings } : { settings, description };
+}
+
+/** 3.9.18: where a tile's figures come from, as its description says it (the dashboard skills: every tile explains itself). */
+export type QuerySource = 'metrics' | 'logsSample' | 'logs' | 'problems' | 'events' | 'entities' | 'security' | 'spans' | 'system';
+
+/** The data a query reads, from its text: the first data object it fetches, or the metrics of a `timeseries`. Pure. */
+export function querySource(query: string): QuerySource {
+  const first = query.trimStart();
+  if (/^timeseries\b/.test(first)) return 'metrics';
+  if (/^(smartscapeNodes|smartscapeEdges|fetch\s+dt\.entity\.)/.test(first)) return 'entities';
+  if (/^fetch\s+logs\b/.test(first)) return /samplingRatio:\s*\d+/.test(first) ? 'logsSample' : 'logs';
+  if (/^fetch\s+dt\.davis\.problems\b/.test(first)) return 'problems';
+  if (/^fetch\s+(dt\.davis\.events|events)\b/.test(first)) return 'events';
+  if (/^fetch\s+security\.events\b/.test(first)) return 'security';
+  if (/^fetch\s+spans\b/.test(first)) return 'spans';
+  return 'system';
+}
+
+/** A tile's description: what colours it (its review lines) and where its figures come from. */
+export function tileDescription(query: string, words: DashboardWords, lineNote: string | undefined): string | undefined {
+  const source = words.sourceNote?.(querySource(query));
+  const parts = [lineNote, source].filter((part): part is string => part !== undefined && part !== '');
+  return parts.length === 0 ? undefined : parts.join(' ');
+}
+
+/**
+ * 3.9.18: the weekday names of a query, in the dashboard's language. The queries are written and validated with the
+ * English chain (`WEEKDAY_CHAIN`); a dashboard built in Portuguese or Spanish read "Mon", "Tue"… (seen in the AIOps
+ * dashboard's weekday table). Pure; a query without the chain is returned as it is.
+ */
+export const WEEKDAY_NAMES_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+export const weekdayChain = (names: readonly string[]): string =>
+  names
+    .slice(0, 6)
+    .map((name, index) => `if(weekday == ${index + 1}, "${name.replace(/["\\]/g, '')}", else: `)
+    .join('') + `"${(names[6] ?? 'Sun').replace(/["\\]/g, '')}"` + ')'.repeat(6);
+export const WEEKDAY_CHAIN = weekdayChain(WEEKDAY_NAMES_EN);
+export function localizeWeekdays(query: string, names: readonly string[] | undefined): string {
+  if (names === undefined || names.length !== 7) return query;
+  return query.split(WEEKDAY_CHAIN).join(weekdayChain(names));
+}
+
+/**
+ * 3.9.18: the hosts by capacity class as one row per class, with its name, so a bar chart draws one bar per class. The
+ * single record of five counts was drawn as one stacked bar whose category read "3 • 5 • 18 • 4 • 0" (seen in the
+ * Dashboards app on the lab). The names are the app's own (Infrastructure's classes); the blueprint carries the English
+ * ones and the dashboard's language replaces them when it is built, as the weekdays.
+ */
+export const CAPACITY_CLASS_FIELDS = ['saturated', 'pressured', 'balanced', 'oversized', 'unknown'] as const;
+export const CAPACITY_NAMES_EN = ['At its ceiling', 'Under pressure', 'Well sized', 'Room to reclaim', 'Not measured'] as const;
+export const capacityRows = (names: readonly string[]): string =>
+  '| fieldsAdd classes = array(' +
+  CAPACITY_CLASS_FIELDS.map((field, index) => `record(name = "${(names[index] ?? field).replace(/["\\]/g, '')}", hosts = ${field})`).join(', ') +
+  ')';
+export const CAPACITY_ROWS = capacityRows(CAPACITY_NAMES_EN);
+export function localizeCapacity(query: string, names: readonly string[] | undefined): string {
+  if (names === undefined || names.length !== CAPACITY_CLASS_FIELDS.length) return query;
+  return query.split(CAPACITY_ROWS).join(capacityRows(names));
 }
 
 const SECTION_EVIDENCE: Partial<Record<string, DashboardEvidence>> = {
@@ -866,7 +1009,41 @@ export function buildPocDashboard(words: DashboardWords): DashboardDocument {
 }
 
 /** A dashboard document from a blueprint: header, (objectives), its sections, what to do next. */
-export function buildDashboard(blueprint: DashboardBlueprint, words: DashboardWords): DashboardDocument {
+/**
+ * 3.9.17: the text a tile runs in the environment's entity model. On a Smartscape-only environment a catalog read takes its
+ * twin and a dashboard query its registered twin; a query still written for the classic model there (no twin) leaves the
+ * dashboard — a tile that could only fail or read empty is not drawn. Null means "leave this tile out".
+ */
+export function tileQuery(plan: Pick<DashboardTilePlan, 'queryId' | 'dql' | 'tail'>, model: EntityModel = getEntityModel()): string | null {
+  const entry = plan.queryId === undefined ? null : getQuery(plan.queryId, model);
+  if (entry?.unavailableReason !== undefined) return null;
+  const relative = entry !== null && entry.timeframe !== 'global' && 'relative' in entry.timeframe ? entry.timeframe.relative : null;
+  const own = plan.dql ?? '';
+  const base = entry === null ? (model === 'smartscape' ? (dashboardTwinOf(own) ?? own) : own) : pinWindow(entry.dql, relative);
+  const query = plan.tail === undefined ? base : [base, ...plan.tail].join('\n');
+  return model === 'smartscape' && usesClassicEntityModel(query) ? null : query;
+}
+
+/**
+ * 3.9.18: the SLO tiles in balanced rows of at most three, each row filling the 24 columns — 4 SLOs 2 + 2, 5 SLOs 3 + 2, 7
+ * SLOs 3 + 2 + 2 (the last row of 4, 5 or 7 left 8 to 16 columns empty). `[start, count]` per row. Pure.
+ */
+export function sloRows(n: number): [number, number][] {
+  if (n <= 0) return [];
+  const rows = Math.ceil(n / 3);
+  const base = Math.floor(n / rows);
+  const extra = n % rows;
+  const out: [number, number][] = [];
+  let start = 0;
+  for (let row = 0; row < rows; row += 1) {
+    const count = base + (row < extra ? 1 : 0);
+    out.push([start, count]);
+    start += count;
+  }
+  return out;
+}
+
+export function buildDashboard(blueprint: DashboardBlueprint, words: DashboardWords, model: EntityModel = getEntityModel()): DashboardDocument {
   const tiles: DashboardDocument['tiles'] = {};
   const layouts: DashboardDocument['layouts'] = {};
   let y = 0;
@@ -899,12 +1076,22 @@ export function buildDashboard(blueprint: DashboardBlueprint, words: DashboardWo
   }
 
   let sectionIndex = blueprint.goals ? 1 : 0;
+  // 3.9.18: the sections left out, named in the footer with why.
+  const leftOut: Record<'evidence' | 'model', string[]> = { evidence: [], model: [] };
+  const nameOf = (section: string) => (words.sectionTitle === undefined ? section : words.sectionTitle(section, 0).replace(/^[^\p{L}\p{N}]*0\.\s*/u, ''));
   for (const section of blueprint.sections) {
     const needs = blueprint.sectionEvidence[section];
-    if (needs !== undefined && words.evidence !== undefined && !words.evidence.has(needs)) continue;
-    const plans = blueprint.tiles.filter((plan) => plan.section === section);
+    if (needs !== undefined && words.evidence !== undefined && !words.evidence.has(needs)) {
+      leftOut.evidence.push(nameOf(section));
+      continue;
+    }
+    // 3.9.17: on a Smartscape-only environment a tile with no Smartscape form is left out (its section too, when empty).
+    const plans = blueprint.tiles.filter((plan) => plan.section === section && tileQuery(plan, model) !== null);
     const isSlo = blueprint.sloSection === section;
-    if (plans.length === 0 && !isSlo) continue;
+    if (plans.length === 0 && !isSlo) {
+      if (blueprint.tiles.some((plan) => plan.section === section)) leftOut.model.push(nameOf(section));
+      continue;
+    }
     sectionIndex += 1;
     const heading = words.sectionTitle === undefined ? section : words.sectionTitle(section, sectionIndex);
     place(sectionBanner(heading, words.banner ?? blueprint.banner ?? BANNER_DEFAULT), 24, 1);
@@ -916,30 +1103,35 @@ export function buildDashboard(blueprint: DashboardBlueprint, words: DashboardWo
       const kinds = blueprint.sloKinds;
       const slos =
         kinds === undefined ? all : kinds.flatMap((kind) => all.filter((slo) => slo.kind === kind).slice(0, 1));
-      // 3.7.3: up to three to a row, the row filled (two SLOs take half each).
-      const perRow = Math.min(3, Math.max(1, slos.length));
-      const sloWidth = 24 / perRow;
+      // 3.7.3: up to three to a row, the row filled (two SLOs take half each). 3.9.18 (the dashboard skills' review): the last
+      // row is filled too — 4, 5 or 7 SLOs left 8 to 16 columns empty there.
       if (slos.length === 0) {
         place({ type: 'markdown', title: '', content: `_${markdownText(words.sloNone ?? '')}_` }, 24, 2);
         y += 2;
       }
-      slos.forEach((slo, index) => {
-        place({ type: 'slo', title: slo.name, input: slo.id, visualizationSettings: SLO_TILE_SETTINGS }, sloWidth, 4, (index % perRow) * sloWidth);
-        if (index % perRow === perRow - 1 || index === slos.length - 1) y += 4;
-      });
+      for (const [start, count] of sloRows(slos.length)) {
+        const row = slos.slice(start, start + count);
+        const widths = rowWidths(row.length);
+        let x = 0;
+        row.forEach((slo, index) => {
+          const w = widths[index] ?? 8;
+          place({ type: 'slo', title: slo.name, input: slo.id, visualizationSettings: SLO_TILE_SETTINGS }, w, 4, x);
+          x += w;
+        });
+        y += 4;
+      }
     }
 
     let sectionHeight = 0;
     for (const { plan, x, dy, w, h } of arrangeSection(plans)) {
-      const entry = plan.queryId === undefined ? null : getQuery(plan.queryId);
-      const relative = entry !== null && entry.timeframe !== 'global' && 'relative' in entry.timeframe ? entry.timeframe.relative : null;
-      const base = entry === null ? (plan.dql ?? '') : pinWindow(entry.dql, relative);
-      const query = plan.tail === undefined ? base : [base, ...plan.tail].join('\n');
+      const entry = plan.queryId === undefined ? null : getQuery(plan.queryId, model);
+      const query = localizeCapacity(localizeWeekdays(tileQuery(plan, model) ?? '', words.weekdays), words.capacityClasses);
       const look = tileLook(plan, words);
+      const description = tileDescription(query, words, look.description);
       tiles[String(id)] = {
         type: 'data',
         title: words.tileTitle(plan.key),
-        ...(look.description === undefined ? {} : { description: look.description }),
+        ...(description === undefined ? {} : { description }),
         query,
         visualization: plan.visualization,
         visualizationSettings: look.settings,
@@ -963,7 +1155,11 @@ export function buildDashboard(blueprint: DashboardBlueprint, words: DashboardWo
   // What to do next, and where the figures come from.
   const next = words.next ?? [];
   const nextBlock = next.length === 0 ? [] : [`## 🧭 ${markdownText(words.nextTitle ?? '')}`, '', ...next.map((line) => `- ${markdownText(line)}`), ''];
-  place({ type: 'markdown', title: '', content: [...nextBlock, `📌 ${markdownText(words.footer)}`].join('\n') }, 24, 2 + (next.length === 0 ? 0 : 1 + next.length));
+  const leftOutLines = (['evidence', 'model'] as const).flatMap((kind) =>
+    leftOut[kind].length === 0 || words.leftOut === undefined ? [] : [`ℹ️ ${markdownText(words.leftOut(kind, leftOut[kind]))}`],
+  );
+  const footerLines = [`📌 ${markdownText(words.footer)}`, ...leftOutLines];
+  place({ type: 'markdown', title: '', content: [...nextBlock, footerLines.join('\n\n')].join('\n') }, 24, 2 + leftOutLines.length + (next.length === 0 ? 0 : 1 + next.length));
 
   return {
     version: DASHBOARD_VERSION,

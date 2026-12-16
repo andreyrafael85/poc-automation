@@ -100,7 +100,7 @@ describe('3.9.16 — the capture waits for the competitors’ agents (review: �
 
 describe('3.9.16 — What’s new', () => {
   it('opens on 3.9.16 in three languages and keeps ten', () => {
-    expect(WHATS_NEW[0]).toEqual({ key: 'help.whatsNew.i144', published: '2026-12-11' });
+    expect(WHATS_NEW[2]).toEqual({ key: 'help.whatsNew.i144', published: '2026-12-11' }); // 3.9.18: third
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i144', locale)).toMatch(/^3\.9\.16 — /);
   });

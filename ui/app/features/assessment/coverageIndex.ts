@@ -66,12 +66,14 @@ export const DOMAIN_WEIGHT: Readonly<Record<DomainId, number>> = {
 };
 
 /** The outcome of one catalog read, as far as a domain needs to know it. */
-export type ReadOutcome = 'loading' | 'ok' | 'empty' | 'no-permission' | 'scan-limit' | 'error' | 'refused' | 'deferred';
+export type ReadOutcome = 'loading' | 'ok' | 'empty' | 'no-permission' | 'scan-limit' | 'error' | 'refused' | 'deferred' | 'unavailable';
 
 /** The first read that keeps a domain from being measured, in the order that explains it best. */
 function gapOf(outcomes: readonly ReadOutcome[]): DomainGap | null {
   if (outcomes.includes('no-permission')) return 'no-permission';
   if (outcomes.includes('error') || outcomes.includes('refused')) return 'failed';
+  // 3.9.17: a read Smartscape cannot answer on a Smartscape-only environment leaves the domain out, as an unread one does.
+  if (outcomes.includes('unavailable')) return 'no-telemetry';
   // A read waiting in economy mode has not answered yet: never "no telemetry".
   if (outcomes.includes('loading') || outcomes.includes('deferred')) return 'loading';
   // A scan limit stopped a read early: the counts are a lower bound, so the domain leaves the index.

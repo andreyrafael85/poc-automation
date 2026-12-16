@@ -205,7 +205,9 @@ describe('TD-08: a refused value never produces a query', () => {
   it('refuses an event id that is not a Davis event.id', () => {
     const entry = getQuery('ev.problem.events');
     expect(renderCatalogDql(entry, { eventId: IDS.eventId }).ok).toBe(true);
-    for (const attack of [...attacks(IDS.eventId), 'P-260914359', '1495944828232761706_1790117520000', '1_1790117520000V2V2', `1_${'9'.repeat(14)}V2`]) {
+    // 3.9.17: a display id (`P-…`) is accepted now — it is a problem's event.id on a Smartscape-only environment.
+    expect(renderCatalogDql(entry, { eventId: 'P-260914359' }).ok).toBe(true);
+    for (const attack of [...attacks(IDS.eventId), 'P-26-0914359', '1495944828232761706_1790117520000', '1_1790117520000V2V2', `1_${'9'.repeat(14)}V2`]) {
       expect(renderCatalogDql(entry, { eventId: attack }).ok, JSON.stringify(attack)).toBe(false);
     }
   });

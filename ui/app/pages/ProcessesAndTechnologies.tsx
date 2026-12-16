@@ -15,7 +15,7 @@ import { useSummaryFact } from '../hooks/useSummaryFact';
 import { DqlDisclosure } from '../components/DqlDisclosure';
 import { SectionIntro } from '../components/SectionIntro';
 import { getQuery } from '../queries/catalog';
-import { rankTechnologies, technologyBars, technologyChips, toTechnologyRows, type TechnologyRow } from '../models/technologies';
+import { technologyBars, technologyChips, technologyFamilies, topTechnology, toTechnologyRows, type TechnologyRow } from '../models/technologies';
 import { num, str } from '../utils/records';
 import { useTranslation, type Translation } from '../i18n/useTranslation';
 import { CockpitRow } from '../engine/chart/CockpitRow';
@@ -60,10 +60,10 @@ export const ProcessesAndTechnologies = () => {
     inventory.records.find((record) => str(record, 'category') === 'Process instances'),
     'value',
   );
-  const families = new Set(rows.map((row) => row.technology)).size;
+  // 3.9.18: the processes with no technology ("Not reported") are neither a family nor the most deployed technology.
+  const families = technologyFamilies(rows);
   const withVersion = rows.filter((row) => row.version !== 'Version not reported').length;
-  const ranked = rankTechnologies(rows);
-  const top = ranked[0];
+  const top = topTechnology(rows);
 
   /**
    * The question an SRE lands on this page with: what are we actually running,

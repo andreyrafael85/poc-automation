@@ -82,7 +82,13 @@ export interface AssessmentSignals {
   logRecords: number | null;
   logRecordsWithContext: number | null;
   /** The busiest services by connections and the model's totals (`ev.topology.hubs`, entity model). */
-  topology: { hubs: { name: string; callers: number; callees: number }[]; services: number; isolated: number; dbServices: number } | null;
+  topology: { hubs: { name: string; callers: number; callees: number }[]; services: number; isolated: number; dbServices: number | null } | null;
+  /**
+   * 3.9.17: the entity model the topology was read from. Smartscape holds fewer call edges than the classic model (on the
+   * lab, 83 service pairs against 124 over 7 days) and no database or external services, so "isolated" services are not
+   * comparable there and ASM-07 is not raised on it.
+   */
+  topologyModel?: 'classic' | 'smartscape';
   /** Open vulnerabilities, those to act on now and those of critical level (`sec.posture`, exact). */
   vulnerabilities: { total: number; actNow: number; critical: number } | null;
   /** Services carrying an owner or team tag (`svc.owners`). */
@@ -240,7 +246,8 @@ function assessmentRules(signals: AssessmentSignals, text: InsightText): Assessm
 
   // ASM-16 — something public to check and no synthetic monitor at all.
   if (signals.syntheticMonitors === 0 && ((signals.webApps ?? 0) > 0 || (signals.publicDomainServices ?? 0) > 0)) {
-    add('ASM-16', 'opportunity', 'asm.rule.synthetic', { apps: formatNumber(signals.webApps ?? 0), domains: formatNumber(signals.publicDomainServices ?? 0) }, {
+    // 3.9.17: a count of public domains that was not read (Smartscape has none) is a dash, never a zero.
+    add('ASM-16', 'opportunity', 'asm.rule.synthetic', { apps: formatNumber(signals.webApps ?? 0), domains: signals.publicDomainServices === null ? '—' : formatNumber(signals.publicDomainServices) }, {
       capability: 'asm.cap.synthetic',
       evidence: ['cov.inventory', 'svc.topology.total'],
       category: 'experience',
@@ -290,7 +297,7 @@ function assessmentRules(signals: AssessmentSignals, text: InsightText): Assessm
   // ASM-07 — services with no call in or out in the model.
   if (signals.topology !== null && signals.topology.services > 0) {
     const share = pct(signals.topology.isolated, signals.topology.services);
-    if (share > assumed('assessment.isolated.max')) {
+    if (signals.topologyModel !== 'smartscape' && share > assumed('assessment.isolated.max')) {
       add('ASM-07', 'warning', 'asm.rule.isolated', { count: formatNumber(signals.topology.isolated), total: formatNumber(signals.topology.services), pct: decimal(share, 0) }, {
         capability: 'asm.cap.tracing',
         evidence: ['ev.topology.hubs'],

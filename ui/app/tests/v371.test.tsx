@@ -84,7 +84,8 @@ describe('the dashboards', () => {
     expect(tiles.map(([, tile]) => (tile.type === 'slo' ? tile.input : ''))).toEqual(['slo-1', 'slo-2', 'slo-3', 'slo-4']);
     // Three to a row, under the SLO banner, before the pulse.
     const layouts = tiles.map(([id]) => withSlos.layouts[id]);
-    expect(layouts.map((layout) => layout?.w)).toEqual([8, 8, 8, 8]);
+    // 3.9.18: balanced rows that fill the 24 columns — four SLOs as two rows of two (the last of four was 8 wide alone).
+    expect(layouts.map((layout) => layout?.w)).toEqual([12, 12, 12, 12]);
     expect(layouts[3]?.y).toBeGreaterThan(layouts[0]?.y ?? 0);
     expect(banners(withSlos)[0]?.heading).toBe('1. slos');
   });

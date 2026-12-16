@@ -15,7 +15,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { num, str } from '../../utils/records';
 import { appIdOrManifest } from './PocDocumentKit';
 import { actorLabel, refusalWords } from './ServiceUserPicker';
-import { Confirm, Result, SLO_SERVICES_PRESELECTED, SLO_SERVICES_SHOWN, failureKey, type Busy } from './PocAutomationKits';
+import { Confirm, Result, SLO_SERVICES_PRESELECTED, SLO_SERVICES_SHOWN, failureKey, failureReason, type Busy } from './PocAutomationKits';
 import {
   ANOMALY_SETTINGS_LINK,
   DETECTOR_KINDS,
@@ -412,7 +412,7 @@ const RouteSection = ({ pipelineId, name }: { pipelineId: string; name: string }
       await routeToPipeline(pipelineId, t('builder.op.route.description', { name }), matcher);
       setBusy({ kind: 'done', ok: 1, failed: 0, reason: null });
     } catch (error) {
-      setBusy({ kind: 'done', ok: 0, failed: 1, reason: t(failureKey(error)) });
+      setBusy({ kind: 'done', ok: 0, failed: 1, reason: await failureReason(error, t) });
     }
   };
 
@@ -482,7 +482,7 @@ export const OpenPipelineKit = () => {
       setPocPlan({ ...pocPlan, pipeline: { id, name, createdAt: new Date().toISOString(), createdBy: access.identity.email || null, shared: true } });
       setBusy({ kind: 'done', ok: 1, failed: 0, reason: null });
     } catch (error) {
-      setBusy({ kind: 'done', ok: 0, failed: 1, reason: t(failureKey(error)) });
+      setBusy({ kind: 'done', ok: 0, failed: 1, reason: await failureReason(error, t) });
     }
   };
 

@@ -24,6 +24,7 @@ import { useCatalogQuery } from '../hooks/useCatalogQuery';
 import { useRcaLogs } from '../hooks/useMetricFirst';
 import { getQuery } from '../queries/catalog';
 import {
+  strArray,
   summariseRca,
   parseRcaNarrative,
   buildProblemLink,
@@ -174,7 +175,9 @@ export const ProblemsRca = () => {
 
   const top = useCatalogQuery('rca.top', scope);
   const kpi = useCatalogQuery('rca.kpi', scope);
-  const logs = useRcaLogs(scope);
+  // 3.9.18: the log read by namespace serves only an incident that names a namespace.
+  const incidentNamespaces = top.records.some((record) => strArray(record, 'namespace').length > 0);
+  const logs = useRcaLogs(scope, incidentNamespaces);
   const trend = useCatalogQuery('rca.trend', scope);
   const catmix = useCatalogQuery('rca.catmix', scope);
   const mttx = useCatalogQuery('prob.mttx', scope);

@@ -22,8 +22,12 @@ import type { CatalogEntry, CatalogParamSpec, CatalogParamValue, CatalogParamVal
 /** An entity id as the platform writes it: an upper-case type, a dash, 16 upper-case hex digits. */
 export const ENTITY_ID_PATTERN = /^([A-Z][A-Z0-9_]*)-[0-9A-F]{16}$/;
 
-/** A Davis `event.id` (`1495944828232761706_1790117520000V2`). Its number is never a time. */
-export const EVENT_ID_PATTERN = /^-?\d{1,20}_\d{13}V2$/;
+/**
+ * A Davis `event.id` (`1495944828232761706_1790117520000V2`). Its number is never a time. 3.9.17: on an environment with
+ * only the Smartscape entity model a problem's `event.id` is its display id (`P-26121428`) — measured on the owner's new
+ * tenant on 2026-12-15, all 127 problem records — so that form passes too (a quoted literal either way).
+ */
+export const EVENT_ID_PATTERN = /^(?:-?\d{1,20}_\d{13}V2|P-\d{4,12})$/;
 
 /** `{{name}}` in a template. Names are identifiers; nothing else between the braces is a placeholder. */
 const PLACEHOLDER = /\{\{([A-Za-z][A-Za-z0-9]*)\}\}/g;

@@ -185,6 +185,12 @@ export const KubernetesAndContainers = () => {
     }
   }
 
+  // 3.9.18: with no cluster reporting (the cluster read answered and found none), the restart and pressure totals have
+  // nothing to count; they read "no telemetry" like the clusters tile rather than a measured 0 (rule 8).
+  const noCluster = clusters.outcome === 'empty';
+  const k8sFact = (result: typeof restartTotals, value: number) => (noCluster ? factFrom(clusters, null) : factFrom(result, result.outcome === 'ok' ? value : null));
+  const k8sDisplay = (result: typeof restartTotals, value: number) => (!noCluster && result.outcome === 'ok' ? formatNumber(value) : undefined);
+
   const headline: SummaryItem[] = [
     {
       key: 'clusters',
@@ -196,24 +202,24 @@ export const KubernetesAndContainers = () => {
     {
       key: 'restarting',
       label: t('p.k8s.band.restarting'),
-      fact: factFrom(restartTotals, restartTotals.outcome === 'ok' ? restartingWorkloads : null),
-      display: restartTotals.outcome === 'ok' ? formatNumber(restartingWorkloads) : undefined,
+      fact: k8sFact(restartTotals, restartingWorkloads),
+      display: k8sDisplay(restartTotals, restartingWorkloads),
       detail: tCount('p.k8s.band.restartingDetail', totalRestarts, { total: formatNumber(totalRestarts) }),
       tone: restartingWorkloads > 0 ? PALETTE.info : PALETTE.good,
     },
     {
       key: 'oom',
       label: t('p.k8s.band.oom'),
-      fact: factFrom(pressureTotals, pressureTotals.outcome === 'ok' ? oomKills : null),
-      display: pressureTotals.outcome === 'ok' ? formatNumber(oomKills) : undefined,
+      fact: k8sFact(pressureTotals, oomKills),
+      display: k8sDisplay(pressureTotals, oomKills),
       detail: t('p.k8s.band.oomDetail'),
       tone: oomKills > 0 ? PALETTE.review : PALETTE.good,
     },
     {
       key: 'throttled',
       label: t('p.k8s.band.throttled'),
-      fact: factFrom(pressureTotals, pressureTotals.outcome === 'ok' ? throttled : null),
-      display: pressureTotals.outcome === 'ok' ? formatNumber(throttled) : undefined,
+      fact: k8sFact(pressureTotals, throttled),
+      display: k8sDisplay(pressureTotals, throttled),
       detail: t('p.k8s.band.throttledDetail'),
       tone: throttled > 0 ? PALETTE.review : PALETTE.good,
     },

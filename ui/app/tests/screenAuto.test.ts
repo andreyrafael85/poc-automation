@@ -557,7 +557,8 @@ describe('What’s new (3.9.7)', () => {
   it('opens on 3.9.7, dated the deploy day, in three languages, and keeps ten', async () => {
     const { WHATS_NEW } = await import('../components/HelpPanels');
     const { textFor } = await import('../i18n/strings');
-    expect(WHATS_NEW[9]).toEqual({ key: 'help.whatsNew.i135', published: '2026-12-05' }); // 3.9.16 opens it now
+    // 3.9.17 opens it now: 3.9.7's entry left the ten; its text stays in the dictionary.
+    expect(WHATS_NEW.some((entry) => entry.key === 'help.whatsNew.i135')).toBe(false);
     expect(WHATS_NEW).toHaveLength(10);
     for (const locale of ['en', 'pt-BR', 'es'] as const) expect(textFor('help.whatsNew.i135', locale)).toMatch(/^3\.9\.7 — /);
   });

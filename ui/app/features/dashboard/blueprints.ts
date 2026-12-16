@@ -1,6 +1,7 @@
 import Colors from '@dynatrace/strato-design-tokens/colors';
 import { assumed } from '../../config/assumptions';
-import { DQL, type DashboardBlueprint, type DashboardTilePlan, type FigureUnit, type ReviewLine } from './pocDashboard';
+import { CAPACITY_ROWS, DQL, WEEKDAY_CHAIN, type DashboardBlueprint, type DashboardTilePlan, type FigureUnit, type ReviewLine } from './pocDashboard';
+import { VALIDATED_DQL_SMARTSCAPE, registerDashboardTwins } from './smartscapeDql';
 
 /**
  * The three specialty dashboards (3.3.4, the owner's order of 2026-11-03, repeated 2026-11-16):
@@ -55,20 +56,58 @@ export const VALIDATED_DQL = {
     ].join('\n'),
     validation: { validatedOn: '2026-11-16', window: '7 d', records: 1, scannedBytes: 0, notes: 'One row: requests, failures and the success share over the window (96.42 % on the lab tenant).' },
   },
-  problemsByHour: {
+  // 3.9.18 (the dashboard skills): the success share with its own series, drawn as a sparkline under the figure — the figure
+  // is the same arithmetic as `successPct`.
+  successTrend: {
+    dql: [
+      'timeseries {req = sum(dt.service.request.count), fail = sum(dt.service.request.failure_count)}',
+      '| fieldsAdd success = 100.0 * (req[] - fail[]) / req[]',
+      '| fieldsAdd successPct = round(100.0 * (arraySum(req) - arraySum(fail)) / arraySum(req), decimals: 2)',
+      '| fieldsKeep timeframe, interval, successPct, success',
+    ].join('\n'),
+    validation: { validatedOn: '2026-12-15', window: '7 d', records: 1, scannedBytes: 0, notes: 'One row with the series: 99.43 % on the lab, and it answered on the Smartscape-only tenant; the sparkline seen drawn in the Dashboards app on the lab (area and line). Metrics, 0 B, both models.' },
+  },
+  // 3.9.18: where the real users are — requests of real users by country (a world map).
+  countryRequests: {
+    dql: [
+      'timeseries requests = sum(dt.frontend.request.count, scalar: true), by: {geo.country.iso_code}, filter: (dt.rum.user_type == "real_user")',
+      '| filter isNotNull(geo.country.iso_code)',
+      '| fields country = geo.country.iso_code, requests',
+      '| sort requests desc',
+    ].join('\n'),
+    validation: { validatedOn: '2026-12-15', window: '7 d', records: 8, scannedBytes: 0, notes: 'Lab: 8 countries (the first 370,591 requests); it answered on the Smartscape-only tenant too. Drawn as a `choropleth` in the Dashboards app on the lab (`choroplethMap` fell back to a table). Metrics, 0 B, both models.' },
+  },
+  // 3.9.18: when problems begin, weekday × hour (UTC) — a heat map; the weekday names follow the dashboard's language.
+  problemsHeatmap: {
     dql: [
       'fetch dt.davis.problems',
       '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
-      '| fieldsAdd hourOfDay = getHour(event.start)',
-      '| summarize problems = count(), by: {hourOfDay}',
-      '| sort hourOfDay asc',
+      '| dedup event.id, sort: {timestamp desc}',
+      '| fieldsAdd weekday = getDayOfWeek(event.start), hour = formatTimestamp(event.start, format: "HH", timezone: "UTC")',
+      '| summarize problems = count(), by: {weekday, hour}',
+      // 3.9.18: "1·Seg", no spaces — "3 · Qua" and "7 · Dom" were cut on the heat map's axis (seen in the Dashboards app on the lab).
+      `| fieldsAdd day = concat(toString(weekday), "·", ${WEEKDAY_CHAIN})`,
+      '| fields hour = concat(hour, ":00"), day, problems',
+      '| sort day asc, hour asc',
+    ].join('\n'),
+    validation: { validatedOn: '2026-12-15', window: '7 d', records: 168, scannedBytes: 278600000, notes: 'Lab: 168 cells (7 × 24), 278.6 MB; it answered on the Smartscape-only tenant too. Drawn as a heatmap in the Dashboards app on the lab. One record per problem, duplicates out; both models.' },
+  },
+  problemsByHour: {
+    // 3.9.18: the hour is a label ("08:00"), so the bar chart draws one bar per hour; as a number (`getHour`) the chart
+    // drew the hour itself as a second series beside the count, with no category (seen in the Dashboards app on the lab).
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| fieldsAdd hour = concat(formatTimestamp(event.start, format: "HH", timezone: "UTC"), ":00")',
+      '| summarize problems = count(), by: {hour}',
+      '| sort hour asc',
     ].join('\n'),
     validation: {
-      validatedOn: '2026-11-16',
+      validatedOn: '2026-12-15',
       window: '7 d',
       records: 24,
       scannedBytes: 287_266_491,
-      notes: 'One row per hour of the day (UTC). Estimated 0.08–1.7 GB before running; read 0.29 GB. The hours when problems start: the on-call window as it really is.',
+      notes: 'One row per hour of the day (UTC), the hour as a label. Lab 2026-12-15: 24 rows (00:00–23:00); the same read as the 2026-11-16 one (0.29 GB). It parses on a Smartscape-only tenant too (no entity field). The hours when problems start: the on-call window as it really is.',
     },
   },
   cpuTop: {
@@ -274,14 +313,14 @@ export const VALIDATED_DQL = {
   // (0 B); the previous window by `shift: -7d`. user.sessions is not read (not readable on the lab).
   expPulse: {
     dql: [
-      'timeseries { sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true), actions = sum(dt.frontend.user_action.count, scalar: true), requests = sum(dt.frontend.request.count, scalar: true), errors = sum(dt.frontend.error.count, scalar: true) }, filter: (dt.rum.user_type == "real_user")',
+      'timeseries { sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true), actions = sum(dt.frontend.user_action.count, scalar: true, default: 0), requests = sum(dt.frontend.request.count, scalar: true, default: 0), errors = sum(dt.frontend.error.count, scalar: true, default: 0) }, filter: (dt.rum.user_type == "real_user"), union: true',
       '| append [ timeseries { prevSessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true), prevActions = sum(dt.frontend.user_action.count, scalar: true) }, shift: -7d, filter: (dt.rum.user_type == "real_user") ]',
       '| append [ timeseries { w = sum(dt.frontend.experience.weight, scalar: true) }, by: {experience.level}, filter: (dt.rum.user_type == "real_user") | summarize satisfied = sum(if(experience.level == "satisfied", w, else: 0)), frustrated = sum(if(experience.level == "frustrated", w, else: 0)), weight = sum(w) ]',
       '| append [ timeseries lcp = percentile(dt.frontend.web.page.largest_contentful_paint, 75, rollup: avg, scalar: true), filter: (dt.rum.user_type == "real_user") ]',
       '| summarize sessions = sum(sessions), actions = sum(actions), requests = sum(requests), errors = sum(errors), prevSessions = sum(prevSessions), prevActions = sum(prevActions), satisfied = sum(satisfied), frustrated = sum(frustrated), weight = sum(weight), lcpMs = round(max(lcp), decimals: 0)',
       '| fieldsAdd sessionsChangePct = if(prevSessions > 0, round(100.0 * (sessions - prevSessions) / prevSessions, decimals: 1)), actionsChangePct = if(prevActions > 0, round(100.0 * (actions - prevActions) / prevActions, decimals: 1)), satisfiedPct = if(weight > 0, round(100.0 * satisfied / weight, decimals: 1)), frustratedPct = if(weight > 0, round(100.0 * frustrated / weight, decimals: 1)), errorRatePct = if(requests > 0, round(100.0 * errors / requests, decimals: 2))',
     ].join('\n'),
-    validation: { validatedOn: '2026-11-23', window: '7 d', records: 1, scannedBytes: 0, notes: 'Lab: 98,723 sessions (+8.5 % on the week before), actions +2.5 %, 78 % satisfied, 7.1 % frustrated, 1.75 % request errors, LCP p75 833 ms.' },
+    validation: { validatedOn: '2026-12-15', window: '7 d', records: 1, scannedBytes: 0, notes: '3.9.18: `union: true` and `default: 0` on the counts — with no frontend error series in the window the intersection emptied the first part (lab 24 h: 131,920 requests, 747 errors, 0.57 %; it answered on the Smartscape-only tenant too, 0 B). Before: Lab: 98,723 sessions (+8.5 % on the week before), actions +2.5 %, 78 % satisfied, 7.1 % frustrated, 1.75 % request errors, LCP p75 833 ms.' },
   },
   // 3.7.3 — Kubernetes and containers, Databases and dependencies (the owner's two examples, in the app's mould; no variables).
   k8sPulse: {
@@ -412,15 +451,19 @@ export const VALIDATED_DQL = {
     ].join('\n'),
     validation: { validatedOn: '2026-11-23', window: '2 h', records: 5, scannedBytes: 0, notes: "p90 response time per database over time." },
   },
+  // 3.9.18: one unit per bar chart — the failure rate alone (the counts drew beside it as bars of other scales, seen when
+  // every bar and donut tile was run on the lab), and only over 100 calls, as the weekly summary's failing services: a
+  // database with one failed call led the ranking at 100 %.
   dbFailuresTop: {
     dql: [
       'timeseries { failures = sum(dt.service.request.failure_count, scalar: true), calls = sum(dt.service.request.count, scalar: true) }, by: {dt.entity.service}, filter: { in(dt.entity.service, classicEntitySelector("type(service),servicetype(\\"DATABASE_SERVICE\\")")) }',
-      '| fieldsAdd database = entityName(dt.entity.service), failurePct = if(calls > 0, round(100.0 * failures / calls, decimals: 2))',
+      '| filter calls >= 100',
+      '| fieldsAdd database = entityName(dt.entity.service), failurePct = round(100.0 * failures / calls, decimals: 2)',
       '| sort failurePct desc',
       '| limit 10',
-      '| fields database, failurePct, failures, calls',
+      '| fields database, failurePct',
     ].join('\n'),
-    validation: { validatedOn: '2026-11-23', window: '2 h', records: 5, scannedBytes: 0, notes: "The databases with the highest failure rate." },
+    validation: { validatedOn: '2026-12-15', window: '7 d', records: 6, scannedBytes: 0, notes: 'The databases with the highest failure rate, over 100 calls. Lab 2026-12-15 over 7 days: 6 of its 8 databases (two had fewer calls), 0 B.' },
   },
   dbFailuresTrend: {
     dql: [
@@ -722,17 +765,59 @@ export const VALIDATED_DQL = {
   },
   capK8sIdle: {
     dql: [
-      'timeseries { req = sum(dt.kubernetes.container.requests_cpu), use = sum(dt.kubernetes.container.cpu_usage) }, by: {k8s.namespace.name, k8s.workload.name}, interval: 1h',
-      '| fieldsAdd requestedMillicores = round(arrayAvg(req), decimals: 0), usedMillicores = round(arrayAvg(use), decimals: 0)',
+      // 3.9.18: union — a workload that requests CPU and reported no usage at all (the idlest) was left out by the intersection.
+      'timeseries { req = sum(dt.kubernetes.container.requests_cpu), use = sum(dt.kubernetes.container.cpu_usage) }, by: {k8s.namespace.name, k8s.workload.name}, interval: 1h, union: true',
+      '| fieldsAdd requestedMillicores = round(arrayAvg(req), decimals: 0), usedMillicores = coalesce(round(arrayAvg(use), decimals: 0), 0)',
       '| filter isNotNull(requestedMillicores) and requestedMillicores > 0',
       '| fieldsAdd usedPct = round(100.0 * usedMillicores / requestedMillicores, decimals: 1), idleMillicores = requestedMillicores - usedMillicores',
       '| fields k8s.namespace.name, k8s.workload.name, requestedMillicores, usedMillicores, usedPct, idleMillicores',
       '| sort idleMillicores desc',
       '| limit 15',
     ].join('\n'),
-    validation: { validatedOn: '2026-11-28', window: '24 h', records: 10, scannedBytes: 0, notes: 'Workloads with most CPU requested and unused (millicores; a list): a 1,250 m request using 120 m.' },
+    validation: { validatedOn: '2026-12-15', window: '24 h', records: 15, scannedBytes: 0, notes: '3.9.18: `union: true` — a workload requesting CPU with no usage series at all (the idlest) was left out; lab 24 h: 15 rows, first a workload requesting 344,182 m and using none. Before: Workloads with most CPU requested and unused (millicores; a list): a 1,250 m request using 120 m.' },
+  },
+  // 3.9.18 (the owner's order of 2026-12-16, "Preciso que seja entregue na 3.9.18"): the three improvements the analysis of
+  // the dashboard skills had left for later. None reads an entity, so one text serves both entity models.
+  // The services' response time as a band: the median of every request of every service inside its p10–p90.
+  responseBand: {
+    dql: [
+      'timeseries {p10 = percentile(dt.service.request.response_time, 10), p50 = percentile(dt.service.request.response_time, 50), p90 = percentile(dt.service.request.response_time, 90)}, interval: 1h',
+      '| fieldsAdd medianMs = p50[] / 1000, p10Ms = p10[] / 1000, p90Ms = p90[] / 1000',
+      '| fields timeframe, interval, medianMs, p10Ms, p90Ms',
+    ].join('\n'),
+    validation: { validatedOn: '2026-12-16', window: '7 d', records: 1, scannedBytes: 0, notes: 'Lab 2026-12-16 over 7 days: one series of 169 hours, the median about 3 ms inside p10 about 0.5 ms and p90 about 265 ms (at most 1.2 s), 0 B. No entity in the text: it answered on a Smartscape-only tenant too.' },
+  },
+  // The problems closed within 24 hours, by the half hour they took to close (a histogram; `range()` gives each bucket its
+  // start and end). The same problems as the other problem tiles: one record per problem, duplicates out.
+  problemsToClose: {
+    dql: [
+      'fetch dt.davis.problems',
+      '| filter isNull(dt.davis.is_duplicate) or not(dt.davis.is_duplicate)',
+      '| filter event.status == "CLOSED" and isNotNull(resolved_problem_duration)',
+      '| fieldsAdd minutes = toDouble(resolved_problem_duration) / 60000000000.0',
+      '| filter minutes < 1440',
+      '| summarize problems = count(), by: {bucket = range(minutes, 30)}',
+    ].join('\n'),
+    validation: { validatedOn: '2026-12-16', window: '7 d', records: 41, scannedBytes: 279_828_712, notes: 'Lab 2026-12-16 over 7 days: 41 half-hour buckets, 2,060 problems closed within the first 30 minutes, 0.28 GB (the problems read of the other problem tiles). It answered on a Smartscape-only tenant too.' },
+  },
+  // Each database as the services that call it report it: its vendor, mean time and failure share. These metrics count a
+  // query once per calling service (3.9.17), so no count is shown — the mean and the share agree with the classic read;
+  // `error` is the metric's own failure dimension. Over 100 calls, as the databases' failure ranking.
+  dbByCalls: {
+    dql: [
+      'timeseries {calls = sum(dt.service.database.query.count, scalar: true), failures = sum(dt.service.database.query.count, scalar: true, filter: error == true, default: 0), rt = avg(dt.service.database.query.response_time, scalar: true)}, by: {db.system, db.namespace}, union: true',
+      '| filter calls >= 100',
+      '| fieldsAdd database = coalesce(db.namespace, db.system), meanMs = round(rt / 1000, decimals: 1), failurePct = round(100.0 * failures / calls, decimals: 2)',
+      '| fields database, vendor = db.system, meanMs, failurePct',
+      '| sort meanMs desc',
+      '| limit 20',
+    ].join('\n'),
+    validation: { validatedOn: '2026-12-16', window: '7 d', records: 4, scannedBytes: 0, notes: 'Lab 2026-12-16 over 7 days: 4 databases over 100 calls (two with fewer left out), each with its vendor, mean time and failure share, 0 B. The unit is µs: over 1–8 Dec (the classic database services still reported) the same database read 20 ms here and 19.6 ms by the classic read. It answered on a Smartscape-only tenant too, where the database services of the classic read do not exist; the `error` dimension is there too, so its failure share is measured.' },
   },
 } as const satisfies Record<string, ValidatedDql>;
+
+// 3.9.17: the Smartscape twin of each query above, for a dashboard built on a Smartscape-only environment.
+registerDashboardTwins(VALIDATED_DQL, VALIDATED_DQL_SMARTSCAPE);
 
 const V = VALIDATED_DQL;
 
@@ -822,6 +907,26 @@ const BANNER = {
 const LOG_WINDOW = { from: 'now()-2h', to: 'now()' } as const;
 
 /** 3.9.5: the services ranking's failure rate (%) and mean response time (µs: the line in ms × 1,000) on their cells. */
+/**
+ * 3.9.18 (the dashboard skills): the problems by category as one bar per category, closed and still open stacked in it
+ * (the bars read "ERROR • CLOSED", one per pair). The same read (`prob.summary`); seen drawn in the Dashboards app on the lab.
+ */
+const PROBLEMS_BY_STATUS = {
+  chartSettings: {
+    categoricalBarChartSettings: { categoryAxis: ['event.category'], valueAxis: ['problems'], layout: 'horizontal', groupMode: 'stacked', subcategory: 'event.status' },
+  },
+} as const;
+
+/**
+ * 3.9.18 (2026-12-16): the response time's band — the median as the line, p10 and p90 as the band's edges, on a log axis:
+ * on a linear one the median (a few ms) lay flat on the axis under a p90 of hundreds of ms (seen in the Dashboards app on
+ * the lab).
+ */
+const RESPONSE_BAND = {
+  chartSettings: { bandChartSettings: { lower: 'p10Ms', upper: 'p90Ms' }, leftYAxisSettings: { scale: 'log' } },
+  dataMapping: { min: 'p10Ms', max: 'p90Ms' },
+} as const;
+
 const SVC_RANKING_LINES: readonly ReviewLine[] = [
   lowerLine('failureRatePct', REVIEW_LINES.failure, 'pct'),
   lowerLine('avgResponseTimeUs', { good: REVIEW_LINES.latency.good * 1000, bad: REVIEW_LINES.latency.bad * 1000 }, 'us'),
@@ -831,7 +936,7 @@ const SVC_RANKING_LINES: readonly ReviewLine[] = [
 
 /** "Operation and reliability": what hurts now, who gets paged and what can already be automated. */
 const SRE_TILES: readonly DashboardTilePlan[] = [
-  { key: 'sre.successPct', section: 'pulse', dql: V.successPct.dql, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'successPct', better: 'higher', good: 99, bad: 95 } },
+  { key: 'sre.successPct', section: 'pulse', dql: V.successTrend.dql, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'successPct', better: 'higher', good: 99, bad: 95, sparkline: { field: 'success', variant: 'area' } } },
   { key: 'svcTraffic', section: 'pulse', queryId: 'svc.ranking.total', visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'services', better: 'none' } },
   {
     key: 'svcResponse',
@@ -851,20 +956,24 @@ const SRE_TILES: readonly DashboardTilePlan[] = [
   { key: 'p99', section: 'health', dql: V.responsePercentiles.dql, visualization: 'singleValue', w: 4, h: 7, singleValue: { field: 'p99Ms', better: 'lower', good: 3000, bad: 10000 } },
   { key: 'serviceThroughput', section: 'health', dql: V.serviceThroughput.dql, visualization: 'areaChart', w: 12, h: 5 },
   { key: 'serviceFailureRate', section: 'health', dql: V.serviceFailureRate.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('failurePct', REVIEW_LINES.failure, 'pct')] },
+  // 3.9.18 (the dashboard skills): the 50 busiest services as points, failure rate × mean response time — the services up and
+  // to the right are the ones to look at first. The catalog's ranking, so its Smartscape form comes with it.
+  { key: 'sre.servicesScatter', section: 'health', queryId: 'svc.ranking', tail: ['| fieldsAdd avgResponseMs = round(avgResponseTimeUs / 1000, decimals: 1)', '| fields name, failureRatePct, avgResponseMs, totalRequests'], visualization: 'scatterplot', w: 24, h: 5, settings: { dataMapping: { xAxis: 'failureRatePct', yAxis: 'avgResponseMs', displayedFields: ['name'] } } },
   { key: 'problemTimeline', section: 'problems', dql: DQL.problemTimeline, visualization: 'lineChart', w: 12, h: 5 },
   { key: 'sre.problemsByHour', section: 'problems', dql: V.problemsByHour.dql, visualization: 'categoricalBarChart', w: 12, h: 5 },
-  { key: 'problemMix', section: 'problems', queryId: 'prob.summary', visualization: 'categoricalBarChart', w: 12, h: 6 },
+  { key: 'problemMix', section: 'problems', queryId: 'prob.summary', visualization: 'categoricalBarChart', w: 12, h: 6, settings: PROBLEMS_BY_STATUS },
   { key: 'mttx', section: 'problems', queryId: 'prob.mttx', visualization: 'table', w: 12, h: 6 },
   { key: 'sre.recurringPatterns', section: 'problems', queryId: 'prob.recurrent.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'patterns', better: 'lower', good: 1, bad: 10 } },
   { key: 'sre.automationCandidates', section: 'problems', queryId: 'prob.recurrent.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'candidates', better: 'none' } },
+  // 3.9.18: the most frequent pattern under its own name (the dashboard skills), from every pattern — no list cut by a limit.
   { key: 'sre.worstPattern', section: 'problems', queryId: 'prob.recurrent.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'worst', better: 'none' } },
   { key: 'sre.recurring', section: 'problems', queryId: 'prob.recurrent', visualization: 'table', w: 24, h: 6 },
   // 3.7.2: the owner's resize left out the root-cause share — the trend and the mix tell it.
   { key: 'sre.rcaTrend', section: 'rca', queryId: 'rca.trend', visualization: 'lineChart', w: 16, h: 5 },
   { key: 'sre.rcaMix', section: 'rca', queryId: 'rca.catmix', visualization: 'categoricalBarChart', w: 24, h: 5 },
   { key: 'golden', section: 'services', dql: DQL.golden, visualization: 'lineChart', w: 12, h: 5 },
-  { key: 'responseTime', section: 'services', dql: DQL.responseTime, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('responseTimeMs', REVIEW_LINES.latency, 'ms', 'line')] },
-  { key: 'svcRanking', section: 'services', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7, lines: SVC_RANKING_LINES },
+  { key: 'responseBand', section: 'services', dql: V.responseBand.dql, visualization: 'bandChart', w: 12, h: 5, units: { medianMs: 'ms', p10Ms: 'ms', p90Ms: 'ms' }, settings: RESPONSE_BAND },
+  { key: 'svcRanking', section: 'services', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7, lines: SVC_RANKING_LINES, hide: ['serviceId'] },
   { key: 'sre.calls', section: 'services', queryId: 'svc.topology.calls', visualization: 'table', w: 24, h: 6 },
   { key: 'processCpu', section: 'services', dql: V.processCpu.dql, visualization: 'lineChart', w: 24, h: 5 },
   { key: 'sre.logTrend', section: 'logs', queryId: 'log.ingest.trend', visualization: 'lineChart', w: 12, h: 5 },
@@ -894,17 +1003,21 @@ const INFRA_TILES: readonly DashboardTilePlan[] = [
   { key: 'hostHealth', section: 'inventory', dql: V.hostHealth.dql, visualization: 'honeycomb', w: 24, h: 6, settings: HEALTH_MAP },
   { key: 'hosts', section: 'estate', dql: DQL.hosts, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'hosts', better: 'none' } },
   { key: 'processes', section: 'estate', dql: DQL.processes, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'processes', better: 'none' } },
-  { key: 'infra.cloudHosts', section: 'estate', queryId: 'cloud.hosts', visualization: 'categoricalBarChart', w: 12, h: 6 },
-  { key: 'infra.hostClasses', section: 'estate', queryId: 'cov.hosts.breakdown', visualization: 'categoricalBarChart', w: 12, h: 6 },
+  // 3.9.18: one unit per chart — the read also carries cores and memory bytes, which the chart drew beside the host counts.
+  { key: 'infra.cloudHosts', section: 'estate', queryId: 'cloud.hosts', tail: ['| fields cloudType, hosts'], visualization: 'categoricalBarChart', w: 12, h: 6 },
+  // 3.9.18: hosts by operating system (it drew every OS × cloud × mode combination, under the donut's own title).
+  { key: 'infra.hostsByOs', section: 'estate', queryId: 'cov.hosts.breakdown', tail: ['| summarize hosts = sum(hosts), by: {osType}', '| sort hosts desc'], visualization: 'categoricalBarChart', w: 12, h: 6 },
   { key: 'infra.cloudServices', section: 'estate', queryId: 'cloud.services', visualization: 'table', w: 12, h: 6 },
-  { key: 'infra.capacityClasses', section: 'saturation', queryId: 'infra.capacity.summary', visualization: 'categoricalBarChart', w: 12, h: 5 },
-  { key: 'infra.cpuTop', section: 'saturation', dql: V.cpuTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('cpu', REVIEW_LINES.capacity, 'pct', 'line')] },
-  { key: 'infra.memoryTop', section: 'saturation', dql: V.memoryTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('memory', REVIEW_LINES.capacity, 'pct', 'line')] },
-  { key: 'infra.diskTop', section: 'saturation', dql: V.diskTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('used', REVIEW_LINES.disk, 'pct', 'line')] },
+  // 3.9.18: the host counts of each class only (the read's memory bytes were drawn beside them).
+  { key: 'infra.capacityClasses', section: 'saturation', queryId: 'infra.capacity.summary', tail: [CAPACITY_ROWS, '| expand classes', '| fields capacity = classes[name], hosts = classes[hosts]'], visualization: 'categoricalBarChart', w: 12, h: 5 },
+  { key: 'infra.cpuTop', section: 'saturation', dql: V.cpuTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('cpu', REVIEW_LINES.capacity, 'pct', 'line')], percentAxis: true },
+  { key: 'infra.memoryTop', section: 'saturation', dql: V.memoryTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('memory', REVIEW_LINES.capacity, 'pct', 'line')], percentAxis: true },
+  { key: 'infra.diskTop', section: 'saturation', dql: V.diskTop.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('used', REVIEW_LINES.disk, 'pct', 'line')], percentAxis: true },
   { key: 'cpuTable', section: 'saturation', dql: V.cpuTable.dql, visualization: 'table', w: 12, h: 7, lines: [lowerLine('usage', REVIEW_LINES.capacity, 'pct')] },
   { key: 'memoryTable', section: 'saturation', dql: V.memoryTable.dql, visualization: 'table', w: 12, h: 7, lines: [lowerLine('usage', REVIEW_LINES.capacity, 'pct')] },
   { key: 'diskTable', section: 'saturation', dql: V.diskTable.dql, visualization: 'table', w: 24, h: 7, lines: [lowerLine('percent', REVIEW_LINES.disk, 'pct')] },
-  { key: 'infra.capacity', section: 'saturation', queryId: 'infra.capacity', visualization: 'table', w: 24, h: 7 },
+  // 3.9.18: the host's name first and its id left out (the table opened on HOST-… ids, the name in the eighth column).
+  { key: 'infra.capacity', section: 'saturation', queryId: 'infra.capacity', tail: ['| fields host = name, avgCpuPct, maxCpuPct, avgMemPct, maxMemPct, avgDiskPct, maxDiskPct, cores, memBytes, memUsedBytes, memHeadroomBytes'], visualization: 'table', w: 24, h: 7 },
   { key: 'infra.network', section: 'network', dql: V.network.dql, visualization: 'lineChart', w: 12, h: 6 },
   { key: 'networkTable', section: 'network', dql: V.networkTable.dql, visualization: 'table', w: 12, h: 6 },
   { key: 'infra.restartsTotal', section: 'kubernetes', queryId: 'k8s.restarts.total', visualization: 'singleValue', w: 8, h: 3, singleValue: { field: 'restarts', better: 'lower', good: 10, bad: 100 } },
@@ -930,9 +1043,11 @@ const EXPERIENCE_TILES: readonly DashboardTilePlan[] = [
   { key: 'exp.lcpMs', section: 'pulse', dql: V.expPulse.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'lcpMs', better: 'lower', good: 2500, bad: 4000 } },
   { key: 'exp.audience', section: 'audience', queryId: 'rum.audience', visualization: 'table', w: 12, h: 6 },
   { key: 'exp.dailyRum', section: 'audience', queryId: 'poc.daily.rum', visualization: 'lineChart', w: 12, h: 5 },
+  // 3.9.18: where the real users are, on a world map.
+  { key: 'exp.countries', section: 'audience', dql: V.countryRequests.dql, visualization: 'choropleth', w: 24, h: 5, settings: { dataMapping: { countryCode: 'country', displayedFields: ['requests'] } } },
   { key: 'rumScorecard', section: 'health', queryId: 'rum.scorecard', visualization: 'table', w: 12, h: 6 },
   { key: 'rumVitals', section: 'health', queryId: 'rum.webvitals', visualization: 'table', w: 12, h: 6 },
-  { key: 'exp.appFlow', section: 'journeys', queryId: 'rum.app.flow', visualization: 'table', w: 24, h: 6 },
+  { key: 'exp.appFlow', section: 'journeys', queryId: 'rum.app.flow', visualization: 'table', w: 24, h: 6, hide: ['frontendId', 'entry', 'hop'] },
   { key: 'exp.browserMonitors', section: 'synthetic', dql: V.browserAvailability.dql, visualization: 'table', w: 12, h: 6 },
   { key: 'exp.httpMonitors', section: 'synthetic', dql: V.httpAvailability.dql, visualization: 'table', w: 12, h: 6 },
   { key: 'exp.bizTotal', section: 'business', queryId: 'biz.events.total', visualization: 'singleValue', w: 12, h: 3, singleValue: { field: 'events', better: 'none' } },
@@ -942,7 +1057,7 @@ const EXPERIENCE_TILES: readonly DashboardTilePlan[] = [
   { key: 'exp.funnel', section: 'business', queryId: 'rum.funnel', visualization: 'table', w: 12, h: 6 },
   { key: 'golden', section: 'backend', dql: DQL.golden, visualization: 'lineChart', w: 12, h: 5 },
   { key: 'responseTime', section: 'backend', dql: DQL.responseTime, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('responseTimeMs', REVIEW_LINES.latency, 'ms', 'line')] },
-  { key: 'svcRanking', section: 'backend', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7, lines: SVC_RANKING_LINES },
+  { key: 'svcRanking', section: 'backend', queryId: 'svc.ranking', visualization: 'table', w: 24, h: 7, lines: SVC_RANKING_LINES, hide: ['serviceId'] },
 ];
 
 /**
@@ -1001,7 +1116,7 @@ const LOGS_TILES: readonly DashboardTilePlan[] = [
  * SLO tiles, then the pulse, the health maps, services, the estate, Kubernetes, the latest log errors and security.
  */
 const OVERVIEW_TILES: readonly DashboardTilePlan[] = [
-  { key: 'sre.successPct', section: 'pulse', dql: V.successPct.dql, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'successPct', better: 'higher', good: 99, bad: 95 } },
+  { key: 'sre.successPct', section: 'pulse', dql: V.successTrend.dql, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'successPct', better: 'higher', good: 99, bad: 95, sparkline: { field: 'success', variant: 'area' } } },
   { key: 'p90', section: 'pulse', dql: V.responsePercentiles.dql, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'p90Ms', better: 'lower', good: 1000, bad: 3000 } },
   { key: 'problemsActive', section: 'pulse', dql: DQL.problemKpis, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'active', better: 'lower', good: 1, bad: 10 } },
   { key: 'hosts', section: 'pulse', dql: DQL.hosts, visualization: 'singleValue', w: 6, h: 3, singleValue: { field: 'hosts', better: 'none' } },
@@ -1042,6 +1157,7 @@ const KUBERNETES_TILES: readonly DashboardTilePlan[] = [
 
 /** 3.7.3 — "Databases and dependencies" (the owner's database-observability and front/back-end examples, in the app's mould). */
 const DATABASE_TILES: readonly DashboardTilePlan[] = [
+  { key: 'db.byCalls', section: 'byCalls', dql: V.dbByCalls.dql, visualization: 'table', w: 24, h: 6, units: { meanMs: 'ms' }, lines: [lowerLine('failurePct', REVIEW_LINES.failure, 'pct')] },
   { key: 'db.health', section: 'health', dql: V.dbHealth.dql, visualization: 'honeycomb', w: 12, h: 3, settings: HEALTH_MAP },
   { key: 'db.calls', section: 'health', dql: V.dbPulse.dql, visualization: 'singleValue', w: 4, h: 3, singleValue: { field: 'calls', better: 'none' } },
   { key: 'db.failurePct', section: 'health', dql: V.dbPulse.dql, visualization: 'singleValue', w: 4, h: 3, singleValue: { field: 'failurePct', better: 'lower', good: 1, bad: 5 } },
@@ -1067,11 +1183,22 @@ const AIOPS_TILES: readonly DashboardTilePlan[] = [
   { key: 'aiops.rcaPct', section: 'pulse', dql: V.aiopsKpis.dql, visualization: 'singleValue', w: 4, h: 2, singleValue: { field: 'rcaPct', better: 'higher', good: 50, bad: 10 } },
   { key: 'aiops.active', section: 'now', dql: V.aiopsActive.dql, visualization: 'barChart', w: 24, h: 5 },
   { key: 'aiops.openList', section: 'now', dql: V.aiopsOpenList.dql, visualization: 'table', w: 24, h: 6 },
-  { key: 'aiops.byCategory', section: 'behaviour', queryId: 'prob.summary', visualization: 'categoricalBarChart', w: 12, h: 5 },
+  { key: 'aiops.byCategory', section: 'behaviour', queryId: 'prob.summary', visualization: 'categoricalBarChart', w: 12, h: 5, settings: PROBLEMS_BY_STATUS },
   { key: 'aiops.mttrByCategory', section: 'behaviour', queryId: 'prob.mttx', tail: ['| fieldsAdd mttrMin = round(toDouble(mttrNs) / 60000000000.0, decimals: 1), p90Min = round(toDouble(p90Ns) / 60000000000.0, decimals: 1)', '| fields event.category, problems, mttrMin, p90Min'], visualization: 'table', w: 12, h: 5 },
   { key: 'aiops.mttrTrend', section: 'behaviour', dql: V.aiopsMttrTrend.dql, visualization: 'lineChart', w: 12, h: 5, lines: [lowerLine('mttrMin', REVIEW_LINES.mttrMin, 'min', 'line')] },
   { key: 'aiops.weekday', section: 'behaviour', dql: V.aiopsWeekday.dql, visualization: 'table', w: 12, h: 5 },
-  { key: 'aiops.byHour', section: 'behaviour', dql: V.problemsByHour.dql, visualization: 'categoricalBarChart', w: 24, h: 5 },
+  // 3.9.18: the time to close as a histogram, the counts on a log axis (most problems close in the first half hour).
+  {
+    key: 'aiops.toClose',
+    section: 'behaviour',
+    dql: V.problemsToClose.dql,
+    visualization: 'histogram',
+    w: 12,
+    h: 5,
+    histogram: { range: 'bucket', value: 'problems', x: 'minutesToClose', y: 'problemsLog', logY: true },
+  },
+  // 3.9.18: when problems begin, weekday × hour — the heat map the dashboard skills draw (was a bar chart by hour alone).
+  { key: 'aiops.heatmap', section: 'behaviour', dql: V.problemsHeatmap.dql, visualization: 'heatmap', w: 24, h: 5, wide: true, settings: { dataMapping: { xAxis: 'hour', yAxis: 'day', bucketValue: 'problems' } } },
   { key: 'aiops.topNames', section: 'noise', dql: V.aiopsTopNames.dql, visualization: 'table', w: 12, h: 6 },
   { key: 'aiops.recurrent', section: 'noise', queryId: 'prob.recurrent', visualization: 'table', w: 12, h: 6 },
   { key: 'aiops.topEntities', section: 'impact', queryId: 'prob.topentities', visualization: 'table', w: 12, h: 6 },
@@ -1183,12 +1310,12 @@ export const SPECIALTY_BLUEPRINTS: Readonly<Record<SpecialtyId, DashboardBluepri
   },
   database: {
     id: 'database',
-    sections: ['health', 'traffic', 'latency', 'failures', 'consumers'],
+    sections: ['byCalls', 'health', 'traffic', 'latency', 'failures', 'consumers'],
     tiles: DATABASE_TILES,
     sectionEvidence: {},
     goals: false,
     banner: BANNER.database,
-    icons: { health: 'DatabaseIcon', traffic: 'BarChartIcon', latency: 'StopwatchIcon', failures: 'WarningIcon', consumers: 'FlowIcon' },
+    icons: { byCalls: 'ServicesIcon', health: 'DatabaseIcon', traffic: 'BarChartIcon', latency: 'StopwatchIcon', failures: 'WarningIcon', consumers: 'FlowIcon' },
   },
   // 3.8.5: the AIOps command center and capacity & efficiency.
   aiops: {

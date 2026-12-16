@@ -99,6 +99,7 @@ Other modes
   --states             on "/": help menu, help sheets, sidebar, evidence overlay, executive mode, pt-BR
                        (viewports default desktop,tablet,mobile; scenario default rich)
   --only a,b           with --states: run only the states with these names; with --exports: only these blocks
+  --smartscape         3.9.17: play an environment with only the Smartscape entity model (classic reads are refused)
   --i18n               compare English vs pt-BR text per route and list untranslated candidates
   --seed               start every page with a saved PoC on the mocked tenant (App State "seeded")
   --exports            what leaves the app: /report as a print-media PDF (page count, chrome hidden, no sideways overflow),
@@ -444,7 +445,7 @@ function pageUrl(base, route, scenario, extra = {}) {
   // A route may carry its own query (3.2.6: `/settings?tab=plan` opens a tab of the page).
   const [path, query = ''] = route.split('?');
   // 3.9.14: `--locale pt-BR` renders the exports (and the routes without a locale of their own) in that language.
-  const params = new URLSearchParams({ scenario, locale: typeof args.locale === 'string' && args.locale !== '' ? args.locale : 'en', exec: '0', ...(args.seed ? { state: 'seeded' } : {}), ...Object.fromEntries(new URLSearchParams(query)), ...extra });
+  const params = new URLSearchParams({ scenario, locale: typeof args.locale === 'string' && args.locale !== '' ? args.locale : 'en', exec: '0', ...(args.seed ? { state: 'seeded' } : {}), ...(args.smartscape ? { model: 'smartscape' } : {}), ...Object.fromEntries(new URLSearchParams(query)), ...extra });
   const trimmed = path === '/' ? '' : path.replace(/^\//, '');
   return `${base}ui/${trimmed}?${params.toString()}`;
 }
@@ -864,6 +865,47 @@ async function runStates({ browser, base }) {
       },
     },
     // 3.9.14: "Get started" opens the Help page (`help-page` below), no longer a sheet.
+    {
+      // 3.9.18: a page opened from the menu starts at its top (it kept the previous page's scroll offset on both tenants).
+      name: 'nav-scroll-top',
+      route: '/coverage',
+      url: { state: 'seeded' },
+      run: async (page, viewportName) => {
+        await page.locator('#pvs-main').waitFor({ timeout: 15000 });
+        await page.waitForTimeout(1500);
+        const scrolled = await page.evaluate(() => {
+          let moved = 0;
+          for (let node = document.getElementById('pvs-main'); node; node = node.parentElement) {
+            if (node.scrollHeight > node.clientHeight + 50) {
+              node.scrollTop = node.scrollHeight;
+              moved += node.scrollTop;
+            }
+          }
+          const root = document.scrollingElement;
+          if (root) {
+            root.scrollTop = root.scrollHeight;
+            moved += root.scrollTop;
+          }
+          return moved;
+        });
+        // On a phone the menu is folded behind its button: it is opened first, as a person would.
+        if (viewportName === 'mobile') {
+          await page.getByRole('button', { name: /^sidebar$|expand sidebar|open sidebar|expandir/i }).first().click({ timeout: 8000 }).catch(() => undefined);
+          await page.waitForTimeout(600);
+        }
+        const link = page.locator('nav a[href$="/technologies"]').first();
+        if (!(await link.isVisible().catch(() => false))) return { ok: false, note: `the menu link to Technologies is not visible (scrolled ${scrolled} px)` };
+        await link.click();
+        await page.waitForURL(/\/technologies/, { timeout: 10000 }).catch(() => undefined);
+        await page.waitForTimeout(800);
+        const offset = await page.evaluate(() => {
+          let total = 0;
+          for (let node = document.getElementById('pvs-main'); node; node = node.parentElement) total += node.scrollTop;
+          return total + (document.scrollingElement?.scrollTop ?? 0);
+        });
+        return { ok: scrolled > 0 && offset === 0, note: `scrolled ${scrolled} px on Coverage; after the menu link the new page's offset: ${offset} px` };
+      },
+    },
     {
       name: 'help-page',
       route: '/help',

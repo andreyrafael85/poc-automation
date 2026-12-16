@@ -37,6 +37,7 @@ const PROVENANCE: Record<QueryOutcome, Provenance> = {
   'scan-limit': 'partial',
   ok: 'observed',
   refused: 'failed',
+  unavailable: 'not-configured',
   deferred: 'loading',
 };
 

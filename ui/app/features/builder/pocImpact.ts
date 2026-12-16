@@ -2,6 +2,8 @@ import Colors from '@dynatrace/strato-design-tokens/colors';
 
 import { isSafeImageDataUrl } from '../../utils/logo';
 import { logoMarkdown } from '../dashboard/pocDashboard';
+import { PROBLEM_FIELDS_FROM_SMARTSCAPE, getEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
 import { IMPACT_PDF_SOURCE, pdfWidthsSource } from './impactPdf';
 import { RUN_AGENT_ACTION, SRE_AGENT, type ScheduleTrigger, type WorkflowBody } from './pocAutomation';
 
@@ -464,7 +466,18 @@ export function safeDocumentName(name: string): string {
 }
 
 /** The first task's script: the groups ranked, the totals, the 24 hours before and the hour-by-hour shape (UTC). Pure. */
-export function selectScript(words: ImpactWords): string {
+export function selectScript(words: ImpactWords, model: EntityModel = getEntityModel()): string {
+  const script = selectScriptText(words);
+  // 3.9.17: on a Smartscape-only environment every classic entity field of a problem is empty (its entities are in
+  // `smartscape.*` and `root_cause.smartscape_entity`): the one base read fills them from there, so every later read, the
+  // dashboard and the report keep their text.
+  return model === 'smartscape' ? script.replace(SELECT_DEDUP_LINE, `${SELECT_DEDUP_LINE}\n    ${JSON.stringify(PROBLEM_FIELDS_FROM_SMARTSCAPE)},`) : script;
+}
+
+/** The base read's dedup line in the select script, where the Smartscape fields are added (3.9.17). */
+const SELECT_DEDUP_LINE = '    "| dedup event.id, sort:{timestamp desc}",';
+
+function selectScriptText(words: ImpactWords): string {
   const cfg = { top: IMPACT_TOP, scanLimitGb: IMPACT_SCAN_LIMIT_GB, groupLimit: IMPACT_GROUP_LIMIT, ownerKeys: [...IMPACT_OWNER_KEYS], teamKeys: [...IMPACT_TEAM_KEYS], noRoot: words.noRoot };
   return [
     'import { queryExecutionClient } from "@dynatrace-sdk/client-query";',

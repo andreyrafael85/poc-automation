@@ -2,6 +2,8 @@ import { platformUrl } from '../../utils/deepLinks';
 import type { PocSloRef, SloKind } from '../../models/pocPlan';
 import { SLO_TAG, sloIndicator, type ScheduleTrigger, type WorkflowBody } from './pocAutomation';
 import { serviceFilter } from './pocSettings';
+import { getEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
 
 /**
  * 3.8.3 (the owner, 2026-11-27: "uma guia no PoC Builder para 'Guardian' … um de SLOs, um de performance de infra, serviços,
@@ -70,8 +72,18 @@ const AT_MOST = 'LESS_THAN_OR_EQUAL' as const;
 const AT_LEAST = 'GREATER_THAN_OR_EQUAL' as const;
 
 /** Container mounts left out of the disks (as the capacity forecast does). */
-const DISK_FILTER =
-  '| fieldsAdd disk = entityName(dt.entity.disk)\n| filter isNull(disk) or not(matchesValue(disk, "/var/lib/docker*") or matchesValue(disk, "/var/lib/containerd*") or matchesValue(disk, "/var/lib/kubelet*") or matchesValue(disk, "/snap/*"))';
+const DISK_MOUNTS_OUT =
+  '| filter isNull(disk) or not(matchesValue(disk, "/var/lib/docker*") or matchesValue(disk, "/var/lib/containerd*") or matchesValue(disk, "/var/lib/kubelet*") or matchesValue(disk, "/snap/*"))';
+
+/**
+ * The disks' fullness over every host, in the environment's entity model. 3.9.17: on a Smartscape-only environment the
+ * same read through `dt.smartscape.host` / `dt.smartscape.disk` and `getNodeName` (the lab, both models, 2026-12-15: the
+ * same hosts, disks and values).
+ */
+export const diskObjective = (model: EntityModel = getEntityModel()): string =>
+  model === 'smartscape'
+    ? `timeseries used = avg(dt.host.disk.used.percent), by: { dt.smartscape.host, dt.smartscape.disk }\n| fieldsAdd disk = getNodeName(dt.smartscape.disk)\n${DISK_MOUNTS_OUT}\n| summarize used = avg(arrayAvg(used))`
+    : `timeseries used = avg(dt.host.disk.used.percent), by: { dt.entity.host, dt.entity.disk }\n| fieldsAdd disk = entityName(dt.entity.disk)\n${DISK_MOUNTS_OUT}\n| summarize used = avg(arrayAvg(used))`;
 const REAL_USERS = 'filter: (dt.rum.user_type == "real_user")';
 
 /** The vulnerabilities still open and not muted, from the last 2 h of state reports (each vulnerability reported in it). */
@@ -116,7 +128,7 @@ export function guardianSpecs(kind: GuardianKind, context: { slos: readonly PocS
     return [
       { key: 'hostCpu', dql: 'timeseries cpu = avg(dt.host.cpu.usage)\n| fields cpu = arrayAvg(cpu)', op: AT_MOST, ...L.hostCpu, unit: PERCENT },
       { key: 'hostMemory', dql: 'timeseries mem = avg(dt.host.memory.usage)\n| fields mem = arrayAvg(mem)', op: AT_MOST, ...L.hostMemory, unit: PERCENT },
-      { key: 'disk', dql: `timeseries used = avg(dt.host.disk.used.percent), by: { dt.entity.host, dt.entity.disk }\n${DISK_FILTER}\n| summarize used = avg(arrayAvg(used))`, op: AT_MOST, ...L.disk, unit: PERCENT },
+      { key: 'disk', dql: diskObjective(), op: AT_MOST, ...L.disk, unit: PERCENT },
     ];
   }
   if (kind === 'services') {
@@ -144,7 +156,9 @@ export function guardianSpecs(kind: GuardianKind, context: { slos: readonly PocS
       },
       {
         key: 'requestErrors',
-        dql: `timeseries { requests = sum(dt.frontend.request.count, scalar: true), errors = sum(dt.frontend.error.count, scalar: true) }, ${REAL_USERS}\n| fields requestErrors = 100.0 * errors / requests`,
+        // 3.9.18: union, and no error series counts as none — with no frontend error in the window the intersection returned
+        // no record and the objective had nothing to evaluate.
+        dql: `timeseries { requests = sum(dt.frontend.request.count, scalar: true, default: 0), errors = sum(dt.frontend.error.count, scalar: true, default: 0) }, ${REAL_USERS}, union: true\n| fields requestErrors = 100.0 * errors / requests`,
         op: AT_MOST,
         ...L.requestErrors,
         unit: PERCENT,

@@ -1044,6 +1044,8 @@ export function buildRich() {
       { name: 'loan-consumer', id: 'SERVICE-0000000000000103', serviceType: 'MESSAGING_SERVICE', callers: 2, instances: 1 },
     ]),
     'cov.spof.total': t([{ candidates: 3, hubs: 11 }]),
+    // 3.9.17: the entity-model probe — a classic environment answers it (with ?model=smartscape the mock refuses it).
+    'env.entity.model': t([{ id: 'HOST-0000000000000001' }]),
     'app.query.billing': t([
       { app: 'my.poc.value.studio.v31', 'event.type': 'Log Management & Analytics - Query', queries: 6, billedBytes: 10094804922 },
       { app: 'my.poc.value.studio.v31', 'event.type': 'Events - Query', queries: 162, billedBytes: 2630975277 },

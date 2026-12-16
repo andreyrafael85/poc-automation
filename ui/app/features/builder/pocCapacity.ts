@@ -1,5 +1,7 @@
 import { TRIAGE_RULE } from '../triage/triage';
 import { AI_ACTION, aiAnswer, type ScheduleTrigger, type WorkflowBody } from './pocAutomation';
+import { getEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
 
 /**
  * 3.8.2 (the owner's approval of the predictive-capacity proposal, D2–D5 as recommended): four workflows that ask Dynatrace
@@ -46,10 +48,18 @@ export function capacityWindow(horizon: CapacityHorizon): { history: string; int
 }
 
 /** The forecast's input: the fullest series of the last weeks, with their names (validated on the lab on 2026-11-27). */
-export function capacityQuery(kind: CapacityKind, horizon: CapacityHorizon): string {
+export function capacityQuery(kind: CapacityKind, horizon: CapacityHorizon, model: EntityModel = getEntityModel()): string {
   const { history, interval } = capacityWindow(horizon);
   const window = `from: now()-${history}, to: now(), interval: ${interval}`;
   const top = `| sort peak desc | limit ${CAPACITY_SERIES_MAX}`;
+  // 3.9.17: on a Smartscape-only environment the same series through the Smartscape dimensions and `getNodeName` (the
+  // lab, both models, 2026-12-15: the same hosts, disks and values).
+  if (model === 'smartscape' && kind !== 'k8sMemory') {
+    if (kind === 'disk')
+      return `timeseries used = avg(dt.host.disk.used.percent), by: {dt.smartscape.host, dt.smartscape.disk}, ${window} | fieldsAdd peak = arrayMax(used), host = getNodeName(dt.smartscape.host), disk = getNodeName(dt.smartscape.disk) | filter isNull(disk) or not(matchesValue(disk, "/var/lib/docker*") or matchesValue(disk, "/var/lib/containerd*") or matchesValue(disk, "/var/lib/kubelet*") or matchesValue(disk, "/snap/*")) ${top} | fields timeframe, interval, dt.smartscape.host, dt.smartscape.disk, host, disk, used`;
+    const metric = kind === 'memory' ? 'dt.host.memory.usage' : 'dt.host.cpu.usage';
+    return `timeseries used = avg(${metric}), by: {dt.smartscape.host}, ${window} | fieldsAdd peak = arrayMax(used), host = getNodeName(dt.smartscape.host) ${top} | fields timeframe, interval, dt.smartscape.host, host, used`;
+  }
   if (kind === 'disk')
     return `timeseries used = avg(dt.host.disk.used.percent), by: {dt.entity.host, dt.entity.disk}, ${window} | fieldsAdd peak = arrayMax(used), host = entityName(dt.entity.host), disk = entityName(dt.entity.disk) | filter isNull(disk) or not(matchesValue(disk, "/var/lib/docker*") or matchesValue(disk, "/var/lib/containerd*") or matchesValue(disk, "/var/lib/kubelet*") or matchesValue(disk, "/snap/*")) ${top} | fields timeframe, interval, dt.entity.host, dt.entity.disk, host, disk, used`;
   if (kind === 'memory')
@@ -62,6 +72,12 @@ export function capacityQuery(kind: CapacityKind, horizon: CapacityHorizon): str
 }
 
 /** The fields that name a series in the e-mail, and the entity an event is raised on (none for a container). */
+/**
+ * 3.9.17: on a Smartscape-only environment the event a forecast raises is not attached to the host or disk (the events API
+ * attaches through a classic entity selector); its title still names them.
+ */
+export const capacityEntity = (kind: CapacityKind, model: EntityModel = getEntityModel()): string | null => (model === 'smartscape' ? null : CAPACITY_LABELS[kind].entity);
+
 export const CAPACITY_LABELS: Record<CapacityKind, { labels: string[]; entity: string | null }> = {
   disk: { labels: ['host', 'disk'], entity: 'dt.entity.disk' },
   memory: { labels: ['host'], entity: 'dt.entity.host' },
@@ -214,7 +230,7 @@ export function forecastScript(choice: CapacityChoice, words: CapacityWords): st
     threshold: choice.threshold,
     days: choice.horizon,
     labels: CAPACITY_LABELS[choice.kind].labels,
-    entity: CAPACITY_LABELS[choice.kind].entity,
+    entity: capacityEntity(choice.kind),
     shown: 15,
     words: {
       heading: words.heading,

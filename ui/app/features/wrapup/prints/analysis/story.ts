@@ -60,7 +60,7 @@ export function storyFor(bundle: EvidenceBundle, plan: ShotPlan, keptShotIds: re
   if (minutesPack !== null && minutes !== undefined) {
     const signals = frontendSignals(minutes, anchorFor(minutesPack, minutes.errors));
     if (signals.spike && signals.peak !== null && signals.peakIso !== null && signals.ratio !== null) {
-      const frontendName = tenantName(eventsPack?.problem?.events.find((event) => entityType(event.sourceId) === 'APPLICATION')?.sourceName ?? shot('frontend')?.chosen?.entityName ?? '—', ctx);
+      const frontendName = tenantName(eventsPack?.problem?.events.find((event) => (entityType(event.sourceId) === 'APPLICATION' || entityType(event.sourceId) === 'FRONTEND'))?.sourceName ?? shot('frontend')?.chosen?.entityName ?? '—', ctx);
       const at = fact(minutesPack, signals.peakIso, 'rum', 'ev.frontend.minutes', 'instant');
       step(
         'symptom',

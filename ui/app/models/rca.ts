@@ -18,7 +18,7 @@ import { redactText, stripControlChars } from '../utils/sanitize';
  */
 
 /** Reads a string-array field from a Grail record (Davis returns real arrays). */
-function strArray(record: GrailRecord | undefined, field: string): string[] {
+export function strArray(record: GrailRecord | undefined, field: string): string[] {
   if (record === undefined) return [];
   const value = record[field];
   if (!Array.isArray(value)) return typeof value === 'string' && value !== '' ? [value] : [];

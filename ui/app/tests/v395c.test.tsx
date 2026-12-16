@@ -208,7 +208,8 @@ describe('one dashboard, its JSON (3.9.5)', () => {
   });
 
   it('draws a chart’s lines (two lines) or bands (three ranges)', () => {
-    const response = tileOf(sre, 'responseTime')?.visualizationSettings.coloring?.thresholdRules;
+    // 3.9.18: on SRE the mean response time became a band (median within p10–p90); the Experience dashboard keeps the mean and its lines.
+    const response = tileOf(experience, 'responseTime')?.visualizationSettings.coloring?.thresholdRules;
     expect(response?.map((rule) => [rule.mode, rule.value, rule.label])).toEqual([
       ['line', 300, 'Attention'],
       ['line', 1000, 'Critical'],

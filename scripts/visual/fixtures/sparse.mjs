@@ -97,6 +97,8 @@ export function buildSparse() {
     'cov.gaps.groups': t([{ hostGroup: null, cloud: null, hosts: 2, fullStack: 0, infraOnly: 0, discovery: 0, modeNotReported: 2 }]),
     'cov.spof': empty(),
     'cov.spof.total': t([{ candidates: 0, hubs: 0 }]),
+    // 3.9.17: the entity-model probe — a classic environment answers it (with ?model=smartscape the mock refuses it).
+    'env.entity.model': t([{ id: 'HOST-0000000000000001' }]),
     'app.query.billing': empty(),
     'ai.tokens': empty(),
     'ai.tokens.trend': empty(),

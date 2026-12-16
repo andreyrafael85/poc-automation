@@ -193,7 +193,10 @@ export const TechWrapup = ({ embedded = false }: { embedded?: boolean } = {}) =>
   const findings = findingsSection(intelligence.kept, {
     title: t('tw.intel.title'),
     subtitle: t('tw.intel.subtitle'),
-    line: (finding) => t('tw.intel.line', { text: finding.text, label: finding.label, value: finding.value }),
+    line: (finding) =>
+      finding.next === undefined
+        ? t('tw.intel.line', { text: finding.text, label: finding.label, value: finding.value })
+        : t('tw.intel.lineNext', { text: finding.text, label: finding.label, value: finding.value, next: finding.next }),
     mark: t('tw.intel.mark'),
   });
   const deckModel = findings === null ? viewModel : { ...viewModel, business: [...viewModel.business, findings], agenda: [...viewModel.agenda, findings.title] };

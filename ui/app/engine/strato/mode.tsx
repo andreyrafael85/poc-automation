@@ -29,6 +29,9 @@ export const useInteractive = (): boolean => useStratoMode() === 'screen';
  * unnamed svg inside it from the accessibility tree — as the chart's own icons already are.
  */
 export const useQuietPlotSvgs = (ref: React.RefObject<HTMLElement | null>): void => {
+  // 3.9.18: after every render, not once — a component that returns null until its data arrives (SpectrumSpark,
+  // SpectrumArea, StratoSpark) mounts its block later, and an effect keyed on the ref alone ran only with the empty ref,
+  // so the chart's own svg stayed an unnamed image (seen on AIOps & RCA in the harness).
   React.useEffect(() => {
     const root = ref.current;
     if (root === null) return undefined;
@@ -40,7 +43,7 @@ export const useQuietPlotSvgs = (ref: React.RefObject<HTMLElement | null>): void
     const observer = new MutationObserver(quiet);
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [ref]);
+  });
 };
 
 /**

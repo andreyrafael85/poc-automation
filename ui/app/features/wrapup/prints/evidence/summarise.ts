@@ -403,7 +403,8 @@ export function summariseTopologyHubs(records: readonly GrailRecord[]): Pick<Non
 export function summariseHostCpu(records: readonly GrailRecord[], hostId: string): NonNullable<EvidencePack['host']> {
   const total = records.find((record) => isTagged(record, 'isTotal'));
   // B19's `isSubject` row is the host itself whether or not it is among the three hottest (3.2.7 review DQL-1).
-  const ofHost = (record: GrailRecord) => !isTagged(record, 'isTotal') && str(record, 'dt.entity.host') === hostId;
+  // 3.9.17: on a Smartscape-only environment the host column is `dt.smartscape.host` (the same id string).
+  const ofHost = (record: GrailRecord) => !isTagged(record, 'isTotal') && (str(record, 'dt.entity.host') ?? str(record, 'dt.smartscape.host')) === hostId;
   const row = records.find((record) => ofHost(record) && isTagged(record, 'isSubject')) ?? records.find(ofHost);
   return {
     id: hostId,

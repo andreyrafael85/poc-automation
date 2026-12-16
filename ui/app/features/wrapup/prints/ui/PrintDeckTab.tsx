@@ -79,10 +79,13 @@ export const PrintDeckTab = ({ autoAvailable = false }: { autoAvailable?: boolea
   const facts = useMemo(() => factsOfSpec(model.spec), [model.spec]);
   const intelligence = useIntelligenceFindings({ facts, locale: translation.locale, profile });
   const findingsWords = useMemo(
-    () => ({ title: t('tw.intel.title'), subtitle: t('tw.intel.subtitle'), line: (finding: { text: string; label: string; value: string }) => t('tw.intel.line', { text: finding.text, label: finding.label, value: finding.value }), mark: t('tw.intel.mark') }),
+    () => ({ title: t('tw.intel.title'), subtitle: t('tw.intel.subtitle'), line: (finding: { text: string; label: string; value: string; next?: string }) =>
+        finding.next === undefined
+          ? t('tw.intel.line', { text: finding.text, label: finding.label, value: finding.value })
+          : t('tw.intel.lineNext', { text: finding.text, label: finding.label, value: finding.value, next: finding.next }), mark: t('tw.intel.mark') }),
     [t],
   );
-  const keptKey = intelligence.kept.map((finding) => `${finding.factId}|${finding.text}`).join('\n');
+  const keptKey = intelligence.kept.map((finding) => `${finding.factId}|${finding.text}|${finding.next ?? ''}`).join('\n');
   useEffect(() => {
     setKeptFindings(findingsSection(intelligence.kept, findingsWords));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the kept findings are compared by their key, not by identity

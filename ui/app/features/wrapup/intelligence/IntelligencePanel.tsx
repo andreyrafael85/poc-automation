@@ -17,7 +17,7 @@ import type { IntelligenceControls } from './useIntelligenceFindings';
  */
 export const IntelligencePanel = ({ controls, profile, testId = 'deck-intel' }: { controls: IntelligenceControls; profile: 'customer' | 'se'; testId?: string }) => {
   const { t } = useTranslation();
-  const { phase, findings, included, error, empty, ask, toggle, factCount, kept } = controls;
+  const { phase, findings, included, error, empty, ask, toggle, factCount, kept, report } = controls;
   return (
     <Stack gap="tight" data-testid={testId} data-phase={phase} data-kept={kept.length}>
       <Cluster gap="tight" align="center">
@@ -44,14 +44,31 @@ export const IntelligencePanel = ({ controls, profile, testId = 'deck-intel' }: 
         </MessageContainer>
       )}
       {phase === 'done' && empty && <Text className="pvs-caption">{t('deck.intel.empty')}</Text>}
+      {/* 3.9.17: how many findings the answer gave and why some were left out — the owner saw two and could not tell why. */}
+      {phase === 'done' && report !== undefined && report.lines > 0 && (
+        <Text className="pvs-caption" data-testid={`${testId}-answered`}>
+          {t('deck.intel.answered', { lines: String(report.lines), kept: String(findings.length) })}
+          {report.dropped.number > 0 ? ` ${t('deck.intel.droppedNumber', { n: String(report.dropped.number) })}` : ''}
+          {report.dropped.unknownFact > 0 ? ` ${t('deck.intel.droppedFact', { n: String(report.dropped.unknownFact) })}` : ''}
+        </Text>
+      )}
       {findings.length > 0 && (
         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }} data-testid={`${testId}-list`}>
           {findings.map((finding) => (
             <li key={finding.factId} data-fact={finding.factId}>
               <Checkbox name={`intel-${finding.factId}`} value={included.has(finding.factId)} onChange={() => toggle(finding.factId)}>
-                <Text>
-                  {finding.text} — <Strong>{finding.label}</Strong>: {finding.value}
-                </Text>
+                <Stack gap="tight">
+                  <Text>
+                    {finding.text} — <Strong>{finding.label}</Strong>: {finding.value}
+                    {finding.also !== undefined && (
+                      <>
+                        {' · '}
+                        <Strong>{finding.also.label}</Strong>: {finding.also.value}
+                      </>
+                    )}
+                  </Text>
+                  {finding.next !== undefined && <Text className="pvs-caption">{t('deck.intel.next', { next: finding.next })}</Text>}
+                </Stack>
               </Checkbox>
             </li>
           ))}

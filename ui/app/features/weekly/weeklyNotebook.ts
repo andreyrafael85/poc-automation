@@ -1,6 +1,6 @@
 import { DQL } from '../dashboard/pocDashboard';
 import { VALIDATED_DQL } from '../dashboard/blueprints';
-import { SECTION_HEIGHT, stepQuery, stepVisualization, type NotebookContent, type NotebookSection, type NotebookStep } from '../builder/pocDocuments';
+import { SECTION_HEIGHT, stepQueryIn, stepVisualization, type NotebookContent, type NotebookSection, type NotebookStep } from '../builder/pocDocuments';
 import { getQuery } from '../../queries/catalog';
 import type { QueryWindow } from '../triage/triage';
 
@@ -34,7 +34,8 @@ export const WEEKLY_NOTEBOOK_STEPS: readonly (NotebookStep & { slot: keyof Weekl
 export function buildWeeklyNotebook(tables: string, week: QueryWindow, words: WeeklyNotebookWords): NotebookContent {
   const timeframe = { from: week.startIso, to: week.endIso };
   const sections: NotebookSection[] = [{ id: '1', type: 'markdown', markdown: `${tables}\n\n_${words.chartsNote}_` }];
-  for (const step of WEEKLY_NOTEBOOK_STEPS) {
+  // 3.9.17: a step with no form on a Smartscape-only environment is left out (the weekly action sets the model first).
+  for (const step of WEEKLY_NOTEBOOK_STEPS.filter((s) => stepQueryIn(s) !== null)) {
     const entry = step.queryId === undefined ? null : getQuery(step.queryId);
     sections.push({
       id: String(sections.length + 1),
@@ -44,7 +45,7 @@ export function buildWeeklyNotebook(tables: string, week: QueryWindow, words: We
       showInput: false,
       height: SECTION_HEIGHT[step.visual],
       state: {
-        input: { value: stepQuery(step), timeframe: { ...timeframe } },
+        input: { value: stepQueryIn(step) ?? '', timeframe: { ...timeframe } },
         visualization: step.visual,
         visualizationSettings: stepVisualization(step),
         querySettings: {

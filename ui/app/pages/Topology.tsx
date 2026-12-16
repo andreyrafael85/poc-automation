@@ -90,7 +90,8 @@ const toDependencyRows = (records: GrailRecord[]): DependencyRow[] =>
       databaseVendor: str(record, 'databaseVendor') ?? '—',
       databaseName: str(record, 'databaseName') ?? '—',
       databaseHosts: list(record, 'databaseHosts').join(', ') || '—',
-      external: str(record, 'isExternal') === 'true' ? 'Yes' : 'No',
+      // 3.9.17: Smartscape does not say whether a service is external — a dash, never "No".
+      external: str(record, 'isExternal') === 'true' ? 'Yes' : str(record, 'isExternal') === null ? '—' : 'No',
       endpoint: domain === null ? '—' : port === null ? domain : `${domain}:${port}`,
     };
   });

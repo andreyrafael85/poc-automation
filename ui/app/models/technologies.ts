@@ -33,6 +33,21 @@ export const toTechnologyRows = (records: GrailRecord[]): TechnologyRow[] =>
 export const rankTechnologies = (rows: readonly TechnologyRow[]): TechnologyRow[] =>
   [...rows].sort((a, b) => (b.instances ?? 0) - (a.instances ?? 0));
 
+/**
+ * 3.9.18: a row whose technology was reported. The processes with no technology keep one row ("Not reported") — the
+ * table shows it, but it is not a technology: on an estate where most processes carry none it outranked
+ * every real one in "Most deployed", and it was counted as one more family.
+ */
+export const isReportedTechnology = (row: TechnologyRow): boolean => row.technology !== 'Not reported';
+
+/** The most deployed technology that was reported, or undefined when none was. */
+export const topTechnology = (rows: readonly TechnologyRow[]): TechnologyRow | undefined =>
+  rankTechnologies(rows.filter(isReportedTechnology))[0];
+
+/** How many distinct technologies were reported (the "Not reported" row is not one). */
+export const technologyFamilies = (rows: readonly TechnologyRow[]): number =>
+  new Set(rows.filter(isReportedTechnology).map((row) => row.technology)).size;
+
 /** The bars of the page's chart: the busiest technology versions, up to 12. */
 export const technologyBars = (rows: readonly TechnologyRow[]): { name: string; value: number }[] =>
   rankTechnologies(rows)

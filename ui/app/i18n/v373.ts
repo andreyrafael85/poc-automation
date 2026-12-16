@@ -71,7 +71,7 @@ export const v373Strings = {
   'dash2.tile.db.callsTrend': { en: '📈 Calls per database over time', 'pt-BR': '📈 Chamadas por banco ao longo do tempo' },
   'dash2.tile.db.latencyTop': { en: '🐢 The slowest databases (p90, ms)', 'pt-BR': '🐢 Os bancos mais lentos (p90, ms)' },
   'dash2.tile.db.latencyTrend': { en: '⏱️ Response time p90 per database (ms)', 'pt-BR': '⏱️ Tempo de resposta p90 por banco (ms)' },
-  'dash2.tile.db.failuresTop': { en: '⚠️ The databases failing most (%)', 'pt-BR': '⚠️ Os bancos com mais falhas (%)' },
+  'dash2.tile.db.failuresTop': { en: '⚠️ The databases failing most (%, 100 calls or more)', 'pt-BR': '⚠️ Os bancos com mais falhas (%, 100 chamadas ou mais)' },
   'dash2.tile.db.failuresTrend': { en: '📉 Failures per database over time', 'pt-BR': '📉 Falhas por banco ao longo do tempo' },
   'dash2.tile.db.table': { en: '📋 Each database: calls, failures, mean and p99 (ms)', 'pt-BR': '📋 Cada banco: chamadas, falhas, média e p99 (ms)' },
   'dash2.tile.db.callers': { en: '🔗 The services that call each database', 'pt-BR': '🔗 Os serviços que chamam cada banco' },

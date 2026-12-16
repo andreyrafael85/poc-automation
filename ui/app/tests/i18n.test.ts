@@ -133,6 +133,8 @@ import { v3913Strings } from '../i18n/v3913';
 import { v3914Strings } from '../i18n/v3914';
 import { v3915Strings } from '../i18n/v3915';
 import { v3916Strings } from '../i18n/v3916';
+import { v3917Strings } from '../i18n/v3917';
+import { v3918Strings } from '../i18n/v3918';
 import { helpStrings } from '../i18n/help';
 import { screenAutoStrings } from '../i18n/screenAuto';
 import { impactStrings } from '../i18n/impact';
@@ -433,6 +435,8 @@ describe('dictionary fragments', () => {
       v3914Strings,
       v3915Strings,
       v3916Strings,
+      v3917Strings,
+      v3918Strings,
       helpStrings,
       screenAutoStrings,
       impactStrings,

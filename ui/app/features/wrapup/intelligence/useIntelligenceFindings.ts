@@ -3,7 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { copilotClient } from '@dynatrace-sdk/client-davis-copilot';
 
 import type { Locale } from '../../../i18n/locales';
-import { factsKey, findingsPrompt, parseFindings, type DeckFact, type IntelligenceFinding } from './findings';
+import { factsKey, findingsPrompt, parseFindingsReport, type DeckFact, type FindingsReport, type IntelligenceFinding } from './findings';
 
 /**
  * 3.9.14 (item A6): the findings asked of Dynatrace Intelligence for a deck — on the SE's click only, never on a render
@@ -27,6 +27,8 @@ export interface IntelligenceState {
   error: string | null;
   /** True when the answer parsed to no usable line. */
   empty: boolean;
+  /** 3.9.17: how many lines the answer gave in the agreed form, and why some were left out. */
+  report?: Omit<FindingsReport, 'findings'>;
 }
 
 export interface IntelligenceControls extends IntelligenceState {
@@ -42,7 +44,7 @@ export interface IntelligenceControls extends IntelligenceState {
 /** The app's id in the manifest (`app.config.json`), the origin the platform records for the question. */
 const ORIGIN_APP = 'my.poc.automation';
 
-const answered = new Map<string, IntelligenceFinding[]>();
+const answered = new Map<string, FindingsReport>();
 
 /** Visible for tests: the cache of answers by facts key. */
 export function resetIntelligenceCache(): void {
@@ -56,8 +58,8 @@ export function useIntelligenceFindings(args: { facts: readonly DeckFact[]; loca
   const inFlight = useRef<string | null>(null);
 
   const settle = useCallback(
-    (findings: IntelligenceFinding[]) => {
-      setState({ phase: 'done', askedKey: key, askedProfile: profile, findings, included: new Set(profile === 'se' ? findings.map((finding) => finding.factId) : []), error: null, empty: findings.length === 0 });
+    ({ findings, lines, dropped }: FindingsReport) => {
+      setState({ phase: 'done', askedKey: key, askedProfile: profile, findings, included: new Set(profile === 'se' ? findings.map((finding) => finding.factId) : []), error: null, empty: findings.length === 0, report: { lines, dropped } });
     },
     [profile, key],
   );
@@ -78,15 +80,15 @@ export function useIntelligenceFindings(args: { facts: readonly DeckFact[]; loca
           body: {
             text: prompt.text,
             context: [{ type: 'instruction', value: prompt.instruction }],
-            annotations: { origin_app: ORIGIN_APP, prompt_version: 'deck-findings-v1' },
+            annotations: { origin_app: ORIGIN_APP, prompt_version: 'deck-findings-v2' },
           },
         });
         if (inFlight.current !== key) return;
         inFlight.current = null;
         const text = Array.isArray(response) ? '' : typeof response?.text === 'string' ? response.text : '';
-        const findings = parseFindings(text, facts);
-        answered.set(key, findings);
-        settle(findings);
+        const report = parseFindingsReport(text, facts);
+        answered.set(key, report);
+        settle(report);
       } catch (error) {
         if (inFlight.current !== key) return;
         inFlight.current = null;

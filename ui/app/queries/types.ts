@@ -100,8 +100,36 @@ export type CatalogParamSpec =
 export type CatalogParamValue = string | readonly string[];
 export type CatalogParamValues = Readonly<Record<string, CatalogParamValue>>;
 
+/**
+ * 3.9.17: the same read on an environment that has only the Smartscape entity model — where `fetch dt.entity.*` answers
+ * UNKNOWN_DATA_OBJECT and `entityName()` UNKNOWN_FUNCTION (a new tenant the owner tested on 2026-12-15). It returns the
+ * same fields under the same names, so every reader stays as it is; a template keeps the classic entry's `{{name}}`
+ * placeholders. Used only when `queries/entityModel.ts` found no classic tables: an environment that has both keeps the
+ * classic text. Validated side by side with the classic one on an environment that has both models.
+ */
+export interface SmartscapeTwin {
+  dql: string;
+  validation: ValidationRecord;
+  /** How its answer differs from the classic one by definition (Smartscape has no database or queue services…), if it does. */
+  differs?: string;
+  /** The scope the twin needs, when it is not the classic read's (`smartscapeNodes` needs `storage:smartscape:read`). */
+  requiredScope?: string;
+  /**
+   * A read Smartscape has nothing to answer with (service ownership tags: Smartscape SERVICE nodes carry no tags). Then
+   * `dql` is empty, nothing is sent, and the read is "not available on this environment" — never an empty answer.
+   */
+  unavailable?: string;
+}
+
+/** The entity model of the environment: `classic` has the `dt.entity.*` tables (and, today, Smartscape too). */
+export type EntityModel = 'classic' | 'smartscape';
+
 export interface CatalogEntry {
   id: string;
+  /** 3.9.17: set on the entry `getQuery` hands out when it carries its Smartscape twin's text. */
+  entityModel?: EntityModel;
+  /** 3.9.17: why this read cannot run on a Smartscape-only environment (its twin has no equivalent); never sent there. */
+  unavailableReason?: string;
   domain: Domain;
   /** What decision this query supports. If you cannot state it, drop the query. */
   purpose: string;

@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.9.18 — the fix of 3.9.17, from comparing two environments read by read
+
+- **Reads that join several measures** keep what one of them lacks: frontends without an error series, workloads
+  throttled without an out-of-memory kill, namespaces with errors only, log quality where no Kubernetes reports. An
+  average is taken only over a series with values, so an empty series no longer leads a list.
+- **AIOps & RCA:** the root-cause trend and its sparklines read the problems that began in the latest week (a long
+  problem used to pull in its oldest days); the six-hour log read runs only when the incident names a namespace.
+- **Pages:** "Most deployed" names a real technology; a page opened from the menu starts at its top; Day 0 says when
+  nothing was monitored yet instead of comparing; Kubernetes with no cluster reads "no telemetry"; the Synthetic kits
+  say when the environment does not offer their API; a Kubernetes SLO where no cluster reports says it measures nothing.
+- **Smart Dashboards**, the best of two dashboard skills: the success share with its own sparkline, real users on a
+  world map, when problems begin as a weekday × hour heat map, the services as points (failure rate × response time),
+  one unit per bar chart, SLO rows that fill the width, every tile saying where its figures come from, weekday names in
+  the dashboard's language, compact tables without entity ids, problems by category with closed and open stacked,
+  minutes with their unit, CPU, memory and disk on a 0–100 % axis, the services' response time as a band (the median
+  within p10–p90, log axis), the time to close problems as a histogram, each database through the services that call it
+  (also where only the Smartscape entity model exists), and a footer that says what else the dashboard can show.
+- **Accessibility:** a sparkline that draws once its data arrives keeps its chart hidden from screen readers, as the
+  app's other charts (the figure beside it carries the reading).
+
+## 3.9.17 — the fix of 3.9.16: environments with only the Smartscape entity model
+
+- **The entity model, found once a session:** where the classic entity tables are not available, every read that has
+  a Smartscape form uses it — the pages, the dashboards and notebooks the PoC Builder writes, the detectors, the
+  guardian, the forecasts, the SRE Agent's trigger and the workflows' reports. An environment with both models keeps
+  its classic reads unchanged. A read with no Smartscape form says it is not available there, never an empty answer.
+- **SLO kit:** a refusal shows the platform's own words; the Kubernetes SLO is offered only where a cluster reports.
+- **Findings by Dynatrace Intelligence:** up to five, each with its next step; a number must still be one the app read.
+
 ## 3.9.16 — the fix of 3.9.15, from a second code review
 
 - **Secrets in JSON written inside a string:** a value that carries its own quote (`JSON.stringify(JSON.stringify({ password: 'a"b' }))`),

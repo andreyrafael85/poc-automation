@@ -17,6 +17,8 @@ import { isRouteBlocked } from './config/navigation';
 import { SETUP_OPEN_ROUTES, useReadiness } from './features/setup/readiness';
 import { SetupBanner, SetupWizard } from './features/setup/SetupWizard';
 import { BudgetBanner, BudgetWatcher } from './features/consumption/ConsumptionLayers';
+import { EntityModelProbe } from './features/entityModel/EntityModelProbe';
+import { EntityModelNote } from './features/entityModel/EntityModelNote';
 import { StudioProvider, useStudio } from './config/StudioContext';
 import type { Identity } from './config/identity';
 import { sdkStateStore, type StateStore } from './config/stateStore';
@@ -141,7 +143,20 @@ const useRouteFocus = (target: React.RefObject<HTMLElement | null>) => {
     // focus stays where the document left it, so the first Tab still reaches "Skip to content".
     if (navigationType === NavigationType.Replace) return;
     target.current?.focus({ preventScroll: false });
+    // 3.9.18: focusing the content wrapper scrolls only when it is out of view, so a page opened from the menu kept the
+    // scroll offset of the page before it (seen on a tenant: the Overview opened half way down, the timeline at its
+    // foot). A new page starts at its top — the scrolling box Strato's layout gives the content, and the document.
+    if (navigationType === NavigationType.Push) scrollToTop(target.current);
   }, [pathname, navigationType, target]);
+};
+
+/** The nearest box that scrolls the content (Strato's layout or the document), set back to its top. */
+const scrollToTop = (element: HTMLElement | null): void => {
+  for (let node = element?.parentElement ?? null; node; node = node.parentElement) {
+    if (node.scrollTop > 0) node.scrollTop = 0;
+  }
+  const root = document.scrollingElement;
+  if (root && root.scrollTop > 0) root.scrollTop = 0;
 };
 
 /** `/assessment` was the Assessment's address until 3.4.11: it now opens Coverage, keeping the query (`?locale=…`). */
@@ -201,6 +216,8 @@ const Shell = () => {
 
   return (
     <PresentationProvider>
+    {/* 3.9.17: which entity model this environment has, read once a session before the reads that depend on it. */}
+    <EntityModelProbe />
     <PageLayout>
       <PageLayout.Header>
         {/* Excluded from printed output: the report page carries its own header. */}
@@ -254,6 +271,7 @@ const Shell = () => {
                 {/* From 3.8.5: the PoC's read budget — watched for the SE and the partner, never in executive mode. */}
                 {access.canWork && !executiveMode && <BudgetWatcher />}
                 {access.canWork && !executiveMode && <BudgetBanner />}
+                {access.canWork && !executiveMode && <EntityModelNote />}
                 {blocked ? (
                   <RestrictedPage reason={restricted || !access.canWork ? 'customer' : 'commercial'} />
                 ) : preparing && !setupOpen ? (

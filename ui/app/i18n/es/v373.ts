@@ -43,7 +43,7 @@ export const es_v373: Readonly<Record<string, string>> = {
   "dash2.tile.db.callsTrend": "📈 Llamadas por base de datos a lo largo del tiempo",
   "dash2.tile.db.latencyTop": "🐢 Las bases de datos más lentas (p90, ms)",
   "dash2.tile.db.latencyTrend": "⏱️ Tiempo de respuesta p90 por base de datos (ms)",
-  "dash2.tile.db.failuresTop": "⚠️ Las bases de datos con más fallas (%)",
+  "dash2.tile.db.failuresTop": "⚠️ Las bases de datos con más fallas (%, 100 llamadas o más)",
   "dash2.tile.db.failuresTrend": "📉 Fallas por base de datos a lo largo del tiempo",
   "dash2.tile.db.table": "📋 Cada base de datos: llamadas, fallas, media y p99 (ms)",
   "dash2.tile.db.callers": "🔗 Los servicios que llaman a cada base de datos",

@@ -1,4 +1,6 @@
 import { getQuery } from '../../queries/catalog';
+import { getEntityModel } from '../../queries/entityModel';
+import type { EntityModel } from '../../queries/types';
 import { IMPACT_PDF_SOURCE, pdfWidthsSource } from './impactPdf';
 import type { ScheduleTrigger, WorkflowBody } from './pocAutomation';
 import { IMPACT_PDF_TYPE, safeDocumentName } from './pocImpact';
@@ -119,14 +121,17 @@ export const FIRSTDAY_DQL = {
 } as const;
 
 /** The reads, in the order the script runs them: the catalog's own text where one exists. Pure. */
-export function firstDayQueries(): Record<string, { dql: string; window: 'day' | 'entities' | 'recent' }> {
+export function firstDayQueries(model: EntityModel = getEntityModel()): Record<string, { dql: string; window: 'day' | 'entities' | 'recent' }> {
+  // 3.9.17: on a Smartscape-only environment the catalog reads come as their twins (`getQuery` follows the model) and the
+  // problems count their root causes on `root_cause.smartscape_entity` (the classic field is empty on every problem there).
+  const problems = model === 'smartscape' ? FIRSTDAY_DQL.problems.replace('isNotNull(root_cause_entity_id)', 'isNotNull(root_cause.smartscape_entity)') : FIRSTDAY_DQL.problems;
   return {
-    inventory: { dql: getQuery('cov.inventory').dql, window: 'entities' },
-    technologies: { dql: getQuery('proc.technologies').dql, window: 'entities' },
-    cloud: { dql: getQuery('cloud.hosts').dql, window: 'entities' },
+    inventory: { dql: getQuery('cov.inventory', model).dql, window: 'entities' },
+    technologies: { dql: getQuery('proc.technologies', model).dql, window: 'entities' },
+    cloud: { dql: getQuery('cloud.hosts', model).dql, window: 'entities' },
     traffic: { dql: FIRSTDAY_DQL.traffic, window: 'day' },
-    services: { dql: getQuery('svc.ranking').dql, window: 'day' },
-    problems: { dql: FIRSTDAY_DQL.problems, window: 'day' },
+    services: { dql: getQuery('svc.ranking', model).dql, window: 'day' },
+    problems: { dql: problems, window: 'day' },
     hotspots: { dql: FIRSTDAY_DQL.hotspots, window: 'day' },
     impact: { dql: FIRSTDAY_DQL.impact, window: 'day' },
     relations: { dql: FIRSTDAY_DQL.relations, window: 'entities' },

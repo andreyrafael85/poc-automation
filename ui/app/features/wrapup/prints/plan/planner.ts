@@ -53,6 +53,9 @@ import type { PlannerInputs } from './usePlannerInputs';
  * caller failures in W), and the affected frontend on its Experience Vitals page.
  */
 
+
+/** 3.9.17: a web application's id — classic `APPLICATION-…`, or its Smartscape node `FRONTEND-…` on a Smartscape-only environment. */
+const isWebAppType = (type: string | null): boolean => type === 'APPLICATION' || type === 'FRONTEND';
 export interface CustomShot {
   url: string;
   /** `prt.title.custom` with `{title}`. */
@@ -397,7 +400,7 @@ function problemDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
   const empty = { kind: 'problem' as const, emptyTitle: text('prt.title.problem.none'), incident, swappable: false };
   if (incident === null) return { ...empty, candidates: [], reason: noIncidentReason(inputs) };
   const events = incidentEvents(inputs);
-  const frontendApp = incident.affectedIds.find((id) => entityType(id) === 'APPLICATION') ?? null;
+  const frontendApp = incident.affectedIds.find((id) => isWebAppType(entityType(id))) ?? null;
   const frontendName =
     frontendApp === null ? null : (inputs.frontendRows.find((row) => row.applicationId === frontendApp)?.name ?? events.find((event) => event.source === frontendApp)?.sourceName ?? null);
   const firstRootEventName = events.find((event) => event.source === incident.rootCauseId)?.name ?? null;
@@ -519,7 +522,7 @@ function frontendDraft(inputs: PlannerInputs, fmt: Formatter): Draft {
     .filter((row) => entityType(row.applicationId) === 'APPLICATION' && entityType(row.frontendId) === 'FRONTEND')
     .sort((a, b) => b.requests - a.requests || a.frontendId.localeCompare(b.frontendId));
   const list: (Candidate | null)[] = [];
-  const appId = incident?.affectedIds.find((id) => entityType(id) === 'APPLICATION') ?? null;
+  const appId = incident?.affectedIds.find((id) => isWebAppType(entityType(id))) ?? null;
   if (incident !== null && appId !== null) {
     const mapped = inputs.frontendIds.get(appId) ?? rows.find((row) => row.applicationId === appId)?.frontendId ?? null;
     const frontendId = entityType(mapped) === 'FRONTEND' ? mapped : null;

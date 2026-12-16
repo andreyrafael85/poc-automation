@@ -5,8 +5,8 @@
 
 ## Summary
 
-- **133 queries** across 15 domains
-- **94 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
+- **134 queries** across 15 domains
+- **95 queries scan zero Grail bytes** (entity model, bucket metadata and metric queries)
 - **13.2 GB** across 26 distinct scan measurements — the four problem queries share a single measurement because they read the same 7-day history, so their figures are not additive
 - **3 queries** were executed and inspected, but their individual cost accounting was not captured — recorded as `not captured`, never as zero
 - **4 queries** were refused for lack of a scope, and are retained deliberately so the gap is visible
@@ -111,6 +111,7 @@ documented. No query was allowed to back a visualization before this ran.
 | `rum.funnel` | experience | table | `storage:metrics:read` | selector | — | 0 B | 61 ms | 2 | ok |
 | `rum.audience` | experience | table | `storage:metrics:read` | selector | — | 0 B | 84 ms | 2 | ok |
 | `rum.audience.total` | experience | scalar | `storage:metrics:read` | selector | — | 0 B | — | 1 | ok |
+| `env.entity.model` | coverage | table | `storage:entities:read` | timeframe.pinned.30m | 1 GB | 0 B | 169 ms | 1 | ok |
 | `cov.inventory.day0` | coverage | table | `storage:entities:read` | timeframe.poc.day0 | — | 0 B | — | 10 | ok |
 | `prob.poc.daily` | problems | table | `storage:events:read` | timeframe.poc.since | 40 GB | 1.7 GB | — | 38 | ok |
 | `cons.daily` | consumption | timeseries | `storage:system:read` | timeframe.pinned.30d | 3 GB | 0 B | — | 21 | ok |
@@ -675,6 +676,22 @@ fetch dt.system.data_objects
 
 **Notes.** Truncated at 60 during validation; the environment exposes considerably more.
 
+#### `env.entity.model`
+
+**Purpose.** Which entity model this environment has: the classic tables answer this read, an environment with only Smartscape refuses it — and the app then reads every entity through Smartscape.
+
+**Shape.** table · **Visualization.** none (a probe) · **Window.** timeframe.pinned.30m
+
+```dql
+fetch dt.entity.host
+| fields id
+| limit 1
+```
+
+**Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+
+**Notes.** Lab (both models) at 0 B: one host id. On a Smartscape-only tenant it answers UNKNOWN_DATA_OBJECT "dt.entity.host isn't a valid data object" (the owner's test of 3.9.16, 2026-12-15).
+
 #### `cov.inventory.day0`
 
 **Purpose.** The same entity inventory read over the first day of the PoC, so the PoC Timeline can show what was monitored on Day 0 next to what is monitored today.
@@ -763,19 +780,19 @@ fetch user.sessions
 
 ```dql
 timeseries {
-    actions = sum(dt.frontend.user_action.count, scalar: true),
-    requests = sum(dt.frontend.request.count, scalar: true),
-    errors = sum(dt.frontend.error.count, scalar: true)
-  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user")
+    actions = sum(dt.frontend.user_action.count, scalar: true, default: 0),
+    requests = sum(dt.frontend.request.count, scalar: true, default: 0),
+    errors = sum(dt.frontend.error.count, scalar: true, default: 0)
+  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user"), union: true
 | filter isNotNull(frontend.name)
 | fieldsAdd errorRatePct = if(requests > 0, round((errors / requests) * 100, decimals: 2), else: 0.0)
 | fields frontend.name, actions, requests, errors, errorRatePct
 | sort requests desc
 ```
 
-**Validation.** 2026-09-04 in `internal-lab` · 2 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 2 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Validated live via dtctl on the validation tenant (2026-09-04). Two named frontends returned: easytrade-frontendreverseproxy (0% error rate) and frontendreverseproxy-easytrade (~3.5-3.8% error rate, all of type "request"). Classic RUM exposes these as dt.frontend.* metrics; the New-RUM user.sessions / user.events tables are empty in this tenant. No hardcoded app name, so it works for any engagement. The active-users / active-sessions estimated_count metrics are not populated here and are shown as not observed rather than zero.
+**Notes.** Validated live via dtctl on the validation tenant (2026-09-04). Two named frontends returned: easytrade-frontendreverseproxy (0% error rate) and frontendreverseproxy-easytrade (~3.5-3.8% error rate, all of type "request"). Classic RUM exposes these as dt.frontend.* metrics; the New-RUM user.sessions / user.events tables are empty in this tenant. No hardcoded app name, so it works for any engagement. The active-users / active-sessions estimated_count metrics are not populated here and are shown as not observed rather than zero. 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. A frontend without an error series was left out (and its requests with it). `default: 0` on the counts: no series means none was counted. 2026-12-15: lab 2 frontends; it answered on a Smartscape-only tenant too, 0 B.
 
 #### `rum.webvitals`
 
@@ -792,14 +809,14 @@ timeseries {
     ttfb = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, rollup: avg, scalar: true),
     dom = percentile(dt.frontend.web.navigation.dom_interactive, 75, rollup: avg, scalar: true),
     actionDur = percentile(dt.frontend.user_action.duration, 75, rollup: avg, scalar: true)
-  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user")
+  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user"), union: true
 | filter isNotNull(frontend.name)
 | fields frontend.name, lcp, inp, cls, load, ttfb, dom, actionDur
 ```
 
-**Validation.** 2026-09-04 in `internal-lab` · 2 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 2 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Validated live via dtctl on the validation tenant (2026-09-04). Both frontends returned real p75 values: LCP ~324-402 ms (good), CLS good, load ~275-286 ms, TTFB ~5-10 ms, DOM ~107-155 ms - but INP ~5.4-6.4 s, which is roughly ten times the 500 ms "poor" line and is the headline finding for these apps. Metric-based (0 on-demand bytes), no hardcoded app name.
+**Notes.** Validated live via dtctl on the validation tenant (2026-09-04). Both frontends returned real p75 values: LCP ~324-402 ms (good), CLS good, load ~275-286 ms, TTFB ~5-10 ms, DOM ~107-155 ms - but INP ~5.4-6.4 s, which is roughly ten times the 500 ms "poor" line and is the headline finding for these apps. Metric-based (0 on-demand bytes), no hardcoded app name. 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. A frontend lacking one vital (no INP without interactions) was left out of every vital; a vital not measured stays null. 2026-12-15: lab 2; it answered on a Smartscape-only tenant too, 0 B.
 
 #### `rum.funnel`
 
@@ -872,15 +889,15 @@ timeseries {
 
 ```dql
 timeseries {
-    actions = sum(dt.frontend.user_action.count),
-    requests = sum(dt.frontend.request.count),
-    errors = sum(dt.frontend.error.count)
-  }, interval: 1d, filter: (dt.rum.user_type == "real_user")
+    actions = sum(dt.frontend.user_action.count, default: 0),
+    requests = sum(dt.frontend.request.count, default: 0),
+    errors = sum(dt.frontend.error.count, default: 0)
+  }, interval: 1d, filter: (dt.rum.user_type == "real_user"), union: true
 ```
 
-**Validation.** 2026-11-03 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Validated live on the validation tenant from 28 Sep: 8 daily bins, ~93k-101k real-user actions, ~265k-287k requests and ~2.3k-5k errors a day. Metric query, 0 bytes. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).
+**Notes.** Validated live on the validation tenant from 28 Sep: 8 daily bins, ~93k-101k real-user actions, ~265k-287k requests and ~2.3k-5k errors a day. Metric query, 0 bytes. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan). 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. `default: 0` on the counts: a window with no error series would have emptied the read. 2026-12-15: 1 row on the lab; it answered on a Smartscape-only tenant too, 0 B.
 
 #### `rum.app.flow`
 
@@ -929,13 +946,13 @@ timeseries requests = sum(dt.frontend.request.count, scalar: true), by: {fronten
 **Shape.** table · **Visualization.** Frontend screenshot analysis slide · **Window.** timeframe.caller.evidence
 
 ```dql
-timeseries { lcp_p75 = percentile(dt.frontend.web.page.largest_contentful_paint, 75, scalar: true), inp_p75 = percentile(dt.frontend.web.page.interaction_to_next_paint, 75, scalar: true), cls_x10k_p75 = percentile(dt.frontend.web.page.cumulative_layout_shift, 75, scalar: true), ttfb_p75 = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, scalar: true), reqs = sum(dt.frontend.request.count, scalar: true), errs = sum(dt.frontend.error.count, scalar: true), ua_p75 = percentile(dt.frontend.user_action.duration, 75, scalar: true), users = countDistinct(dt.frontend.user.active.estimated_count, scalar: true), sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user"
+timeseries { lcp_p75 = percentile(dt.frontend.web.page.largest_contentful_paint, 75, scalar: true), inp_p75 = percentile(dt.frontend.web.page.interaction_to_next_paint, 75, scalar: true), cls_x10k_p75 = percentile(dt.frontend.web.page.cumulative_layout_shift, 75, scalar: true), ttfb_p75 = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, scalar: true), reqs = sum(dt.frontend.request.count, scalar: true, default: 0), errs = sum(dt.frontend.error.count, scalar: true, default: 0), ua_p75 = percentile(dt.frontend.user_action.duration, 75, scalar: true), users = countDistinct(dt.frontend.user.active.estimated_count, scalar: true), sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user", union: true
 | fieldsAdd cls = cls_x10k_p75 / 10000.0, errorsPer100 = round(100.0 * errs / reqs, decimals: 2)
 ```
 
-**Validation.** 2026-10-05 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** A5 over W (INP 4,978.8 ms) and A6 over the problem window: 30 users, 46 sessions — the screen’s numbers. TD-08 (3.3.2): the rendered text is unchanged, byte for byte, from the 3.3.1 builder B6 validated on 2026-10-05. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, metrics).
+**Notes.** B6, 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only what is present in every one. A frontend with no INP series came back empty (no row at all); now one row with INP null and the rest read. `default: 0` on the request and error counts. Lab: 1 row, the same values as before.
 
 #### `ev.frontend.minutes`
 
@@ -944,14 +961,14 @@ timeseries { lcp_p75 = percentile(dt.frontend.web.page.largest_contentful_paint,
 **Shape.** timeseries · **Visualization.** Frontend screenshot analysis slide (per-minute chart) · **Window.** timeframe.caller.evidence
 
 ```dql
-timeseries { reqs = sum(dt.frontend.request.count), errs = sum(dt.frontend.error.count) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user", interval: 1m
+timeseries { reqs = sum(dt.frontend.request.count, default: 0), errs = sum(dt.frontend.error.count, default: 0) }, filter: dt.smartscape.frontend == toSmartscapeId({{frontendId}}) and dt.rum.user_type == "real_user", interval: 1m, union: true
 | fieldsAdd totalReqs = arraySum(reqs), totalErrs = arraySum(errs)
 | fields timeframe, interval, reqs, errs, totalReqs, totalErrs
 ```
 
-**Validation.** 2026-10-05 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** A7 over W, 1 minute: errors per minute peak 81 at 22:54 against a median of 3. TD-08 (3.3.2): the rendered text is unchanged, byte for byte, from the 3.3.1 builder B7 validated on 2026-10-05. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, metrics).
+**Notes.** B7, 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only what is present in every one. A frontend with no error series in the window emptied the read; `default: 0` on both counts. Lab: 1 row; it answered on a Smartscape-only tenant too.
 
 ### infrastructure
 
@@ -1236,14 +1253,14 @@ timeseries restarts = sum(dt.kubernetes.container.restarts),
 
 ```dql
 timeseries {
-    restarts = sum(dt.kubernetes.container.restarts),
-    oomKills = sum(dt.kubernetes.container.oom_kills)
-  }, interval: 1h
+    restarts = sum(dt.kubernetes.container.restarts, default: 0),
+    oomKills = sum(dt.kubernetes.container.oom_kills, default: 0)
+  }, interval: 1h, union: true
 ```
 
-**Validation.** 2026-11-03 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Validated live on the validation tenant over 24 h: 25 hourly bins, 1,765 restarts (51 to 89 per hour) and 252 OOM kills. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).
+**Notes.** Validated live on the validation tenant over 24 h: 25 hourly bins, 1,765 restarts (51 to 89 per hour) and 252 OOM kills. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan). 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. `default: 0`: a cluster with restarts and no OOM kill in the window lost its whole trend. 2026-12-15: lab 1 row; empty on a tenant without Kubernetes, as before. 0 B.
 
 #### `k8s.pressure`
 
@@ -1253,21 +1270,21 @@ timeseries {
 
 ```dql
 timeseries {
-    oomKills = sum(dt.kubernetes.container.oom_kills),
+    oomKills = sum(dt.kubernetes.container.oom_kills, default: 0),
     throttled = avg(dt.kubernetes.container.cpu_throttled),
     cpuLimit = avg(dt.kubernetes.container.limits_cpu)
-  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h
-| fieldsAdd totalOom = arraySum(oomKills), throttledAvg = arrayAvg(throttled), limitAvg = arrayAvg(cpuLimit)
+  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h, union: true
+| fieldsAdd totalOom = arraySum(oomKills), throttledAvg = if(arraySize(arrayRemoveNulls(throttled)) > 0, arrayAvg(throttled)), limitAvg = if(arraySize(arrayRemoveNulls(cpuLimit)) > 0, arrayAvg(cpuLimit))
 | fieldsAdd throttledPct = if(limitAvg > 0, throttledAvg * 100.0 / limitAvg)
 | filter totalOom > 0 or throttledAvg > 0
 | fields workload = k8s.workload.name, cluster = k8s.cluster.name, totalOom, throttledAvg, throttledPct
-| sort totalOom desc, throttledPct desc
+| sort totalOom desc, throttledAvg desc
 | limit 25
 ```
 
-**Validation.** 2026-11-03 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Metric keys dt.kubernetes.container.oom_kills, .cpu_throttled and .limits_cpu confirmed on the validation tenant over 24 h: sqs-demo (loan-app-dynakube) with 252 OOM kills and 85.8 of its 500 millicores throttled on average (17.2 %). Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).
+**Notes.** Metric keys dt.kubernetes.container.oom_kills, .cpu_throttled and .limits_cpu confirmed on the validation tenant over 24 h: sqs-demo (loan-app-dynakube) with 252 OOM kills and 85.8 of its 500 millicores throttled on average (17.2 %). Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan). 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. A throttled workload with no OOM series, or with no CPU limit, was left out: lab 2026-12-15 over 2 h, 1 → 25 workloads (the page already showed the millicores of a workload without a limit). 0 B. Then the averages only over a series with values: with union a workload with no throttling series averaged NaN, which passed `> 0` and sorted first (over 24 h on the lab 9 of the 25 rows were under no pressure); with the guard every row has OOM kills or throttling.
 
 #### `k8s.pressure.total`
 
@@ -1277,18 +1294,18 @@ timeseries {
 
 ```dql
 timeseries {
-    oomKills = sum(dt.kubernetes.container.oom_kills),
-    cpuThrottled = sum(dt.kubernetes.container.cpu_throttled)
-  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h
+    oomKills = sum(dt.kubernetes.container.oom_kills, default: 0),
+    cpuThrottled = sum(dt.kubernetes.container.cpu_throttled, default: 0)
+  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h, union: true
 | fieldsAdd totalOom = arraySum(oomKills), totalThrottled = arraySum(cpuThrottled)
 | filter totalOom > 0 or totalThrottled > 0
 | summarize workloads = count(), oomKills = sum(totalOom), throttled = sum(totalThrottled),
     oomWorkloads = countIf(totalOom > 0), throttledWorkloads = countIf(totalThrottled > 0)
 ```
 
-**Validation.** 2026-11-03 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 1 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Validated live on the validation tenant over 24 h: 1 workload under pressure, 288 OOM kills, 1 OOM-killed and 1 throttled workload. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).
+**Notes.** Validated live on the validation tenant over 24 h: 1 workload under pressure, 288 OOM kills, 1 OOM-killed and 1 throttled workload. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan). 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. `default: 0` on both sums. Lab 2026-12-15 over 2 h: throttled workloads 1 → 74 (throttled CPU 3,003 → 107,225), OOM-killed 1 (55 kills) unchanged. 0 B.
 
 #### `slo.k8s.restarts`
 
@@ -1331,15 +1348,15 @@ timeseries cpu = sum(dt.kubernetes.container.cpu_usage, scalar: true), by: {k8s.
 **Shape.** table · **Visualization.** Kubernetes cluster screenshot analysis slide · **Window.** timeframe.caller.evidence
 
 ```dql
-timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), cpuLim = sum(dt.kubernetes.container.limits_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg), memLim = sum(dt.kubernetes.container.limits_memory, rollup: avg) }, filter: dt.smartscape.k8s_cluster == toSmartscapeId({{clusterId}}), interval: 5m
+timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), cpuLim = sum(dt.kubernetes.container.limits_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg), memLim = sum(dt.kubernetes.container.limits_memory, rollup: avg) }, filter: dt.smartscape.k8s_cluster == toSmartscapeId({{clusterId}}), interval: 5m, union: true
 | fieldsAdd cpuUsedCores = arrayAvg(cpu) / 1000, cpuReqCores = arrayAvg(cpuReq) / 1000, cpuLimCores = arrayAvg(cpuLim) / 1000, memUsedGiB = arrayAvg(mem) / 1073741824, memReqGiB = arrayAvg(memReq) / 1073741824, memLimGiB = arrayAvg(memLim) / 1073741824
 | fields cpuUsedCores, cpuReqCores, cpuLimCores, memUsedGiB, memReqGiB, memLimGiB
 | append [timeseries { cpuA = sum(dt.kubernetes.node.cpu_allocatable, rollup: avg), memA = sum(dt.kubernetes.node.memory_allocatable, rollup: avg) }, filter: dt.smartscape.k8s_cluster == toSmartscapeId({{clusterId}}), interval: 5m | fieldsAdd cpuAllocCores = arrayAvg(cpuA) / 1000, memAllocGiB = arrayAvg(memA) / 1073741824, isAllocatable = true | fields isAllocatable, cpuAllocCores, memAllocGiB]
 ```
 
-**Validation.** 2026-10-05 in `internal-lab` · 2 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 2 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** A8 over now-30m: ard-dynatrace-gcp-monitor 15.8 / 13.7 / 31.1 cores and 55.2 / 55.2 / 58.5 GiB, as the reference print. TD-08 (3.3.2): the rendered text is unchanged, byte for byte, from the 3.3.1 builder B10 validated on 2026-10-05. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, metrics).
+**Notes.** B10, 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only what is present in every one. A cluster with no CPU or memory limit set anywhere would have come back empty; the limits now read null there. Lab: 2 rows as before.
 
 #### `ev.k8s.workloads`
 
@@ -1348,17 +1365,18 @@ timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq =
 **Shape.** table · **Visualization.** Kubernetes cluster screenshot analysis slide (workloads) · **Window.** timeframe.caller.evidence
 
 ```dql
-timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg) }, by: {k8s.workload.name, k8s.namespace.name}, filter: dt.smartscape.k8s_cluster == toSmartscapeId({{clusterId}}), interval: 5m
-| fieldsAdd cpuAvg = arrayAvg(cpu), cpuReqAvg = arrayAvg(cpuReq), memAvg = arrayAvg(mem), memReqAvg = arrayAvg(memReq)
+timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg) }, by: {k8s.workload.name, k8s.namespace.name}, filter: dt.smartscape.k8s_cluster == toSmartscapeId({{clusterId}}), interval: 5m, union: true
+| fieldsAdd cpuAvg = if(arraySize(arrayRemoveNulls(cpu)) > 0, arrayAvg(cpu)), cpuReqAvg = if(arraySize(arrayRemoveNulls(cpuReq)) > 0, arrayAvg(cpuReq)), memAvg = if(arraySize(arrayRemoveNulls(mem)) > 0, arrayAvg(mem)), memReqAvg = if(arraySize(arrayRemoveNulls(memReq)) > 0, arrayAvg(memReq))
+| filter isNotNull(memReqAvg)
 | fieldsAdd memOfReqPct = round(100.0 * memAvg / memReqAvg, decimals: 1), cpuOfReqPct = round(100.0 * cpuAvg / cpuReqAvg, decimals: 1), memReqGiB = round(memReqAvg / 1073741824, decimals: 2), memUsedGiB = round(memAvg / 1073741824, decimals: 2)
 | fields k8s.workload.name, k8s.namespace.name, memOfReqPct, cpuOfReqPct, memReqGiB, memUsedGiB
 | sort memReqGiB desc
 | limit 8
 ```
 
-**Validation.** 2026-10-05 in `internal-lab` · 8 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 8 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** A8b over now-30m: 8 workloads; kafka-broker at 117.5 % of its memory request. TD-08 (3.3.2): the rendered text is unchanged, byte for byte, from the 3.3.1 builder B11 validated on 2026-10-05. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, metrics).
+**Notes.** B11, 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only what is present in every one. A workload requesting memory and no CPU was left out; kept now (its CPU share null), and only workloads with a memory request are listed, as the slide is about memory reservations. Lab: 8 rows. The averages only over a series with values (an all-null series averages NaN, which `isNotNull` lets through).
 
 #### `ev.k8s.churn`
 
@@ -1688,14 +1706,14 @@ fetch logs
 ```dql
 timeseries { total = sum(dt.log.status_per_entity_count, scalar: true, default: 0),
     withHost = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(dt.entity.host)),
-    withK8sNamespace = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(k8s.namespace.name)) }, by: {status}
+    withK8sNamespace = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(k8s.namespace.name)) }, by: {status}, union: true
 | fields status, total, withHost, withK8sNamespace
 | sort total desc
 ```
 
-**Validation.** 2026-11-28 in `internal-lab` · 4 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 4 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Lab, 30 min: NONE 1,540,044, INFO 213,533, WARN 12,767, ERROR 1,599; at 0 B (the full log read scans ~1.2 GB). Parity with the log read recorded on 2026-11-18 (CONSUMO-DO-APP.md §11.1): exact.
+**Notes.** Lab, 30 min: NONE 1,540,044, INFO 213,533, WARN 12,767, ERROR 1,599; at 0 B (the full log read scans ~1.2 GB). Parity with the log read recorded on 2026-11-18 (CONSUMO-DO-APP.md §11.1): exact. 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. On a tenant without Kubernetes the namespace aggregation has no series: the read came back empty and the page fell to the log read. Lab 2026-12-15: 4 rows as before; it answered on a Smartscape-only tenant too, 0 B.
 
 #### `log.quality.service`
 
@@ -2024,6 +2042,7 @@ fetch dt.davis.problems
 ```dql
 fetch dt.davis.problems
 | filter not dt.davis.is_duplicate
+| filter event.start >= now() - 7d
 | summarize opened = count(),
     rootCaused = countIf(isNotNull(root_cause_entity_name)),
     avgAffected = avg(arraySize(affected_entity_names)),
@@ -2033,7 +2052,7 @@ fetch dt.davis.problems
 
 **Validation.** 2026-08-31 in `internal-lab` · 8 records · 339 MB scanned on demand · outcome `ok`
 
-**Notes.** Validated live via dtctl (2026-09-10): 7 daily buckets, ~700–830 problems/day, 6–19 root-caused/day, avgAffected ~1.0 — a genuine daily series for the sparklines. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, 7 d, 9 runs).
+**Notes.** Validated live via dtctl (2026-09-10): 7 daily buckets, ~700–830 problems/day, 6–19 root-caused/day, avgAffected ~1.0 — a genuine daily series for the sparklines. 3.9.18 (2026-12-15, lab, 7 d): without the start filter 21 day buckets (the oldest from 2026-10-22), cut to the 8 oldest; with it 8 buckets, 2026-12-08 to 2026-12-15 (the first and last partial). The same read on a Smartscape-only tenant through the twin answered within the window too. Cost measured 2026-11-16 from the app's own executions in dt.system.events (largest on-demand scan, 7 d, 9 runs).
 
 #### `rca.catmix`
 
@@ -2210,16 +2229,16 @@ fetch dt.davis.problems
 
 ```dql
 timeseries { errors = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "ERROR"),
-    warnings = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "WARN") }, by: {namespace = k8s.namespace.name}
+    warnings = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "WARN") }, by: {namespace = k8s.namespace.name}, union: true
 | filter errors > 0 or warnings > 0
 | fields namespace, errors, warnings
 | sort errors desc
 | limit 12
 ```
 
-**Validation.** 2026-11-28 in `internal-lab` · 5 records · 0 B scanned on demand · outcome `ok`
+**Validation.** 2026-12-15 in `internal-lab` · 5 records · 0 B scanned on demand · outcome `ok`
 
-**Notes.** Lab, 6 h: easytrade 11,080 errors / 702 warnings, dynatrace 4,002 / 12,546, no namespace 3,118 / 140,711; at 0 B (the log read: 0.67 GB). Parity recorded on 2026-11-18 (§11.1-A): exact.
+**Notes.** Lab, 6 h: easytrade 11,080 errors / 702 warnings, dynatrace 4,002 / 12,546, no namespace 3,118 / 140,711; at 0 B (the log read: 0.67 GB). Parity recorded on 2026-11-18 (§11.1-A): exact. 3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. Lab 2026-12-15, 6 h: 7 → 12 namespaces (errors 19,316 → 20,202: the namespaces with errors and no warning series were left out); it answered on a Smartscape-only tenant too, 0 B.
 
 #### `prob.digest`
 

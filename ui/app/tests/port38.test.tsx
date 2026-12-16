@@ -75,7 +75,8 @@ describe('"metrics first" (phases 1 and 2)', () => {
       expect(source(path), path).toMatch(/useLogQuality(Parts)?\(/);
       expect(source(path), path).not.toMatch(/useCatalogQuery\(['"]log\.quality['"]/);
     }
-    expect(source('ui/app/pages/ProblemsRca.tsx')).toContain('useRcaLogs(scope)');
+    // 3.9.18: the reserve log read waits for an incident that names a namespace.
+    expect(source('ui/app/pages/ProblemsRca.tsx')).toContain('useRcaLogs(scope, incidentNamespaces)');
   });
 
   it('derives the six problem panels from one digest, exactly as their queries', () => {

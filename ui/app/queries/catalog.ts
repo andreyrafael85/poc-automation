@@ -3,8 +3,10 @@ import { CAPACITY_THRESHOLDS } from '../models/capacity';
 import { GIB_PER_HOST_UNIT } from '../models/licensing';
 import { TEMPLATE_ENTRIES } from './catalogTemplates';
 import { renderOrNull } from './params';
-import type { Catalog, CatalogEntry, CatalogParamValues } from './types';
+import type { Catalog, CatalogEntry, CatalogParamValues, EntityModel } from './types';
 import { withMeasuredCosts } from './measuredCosts';
+import { getEntityModel } from './entityModel';
+import { SMARTSCAPE_TWINS } from './smartscape';
 
 /**
  * The DQL catalog.
@@ -898,9 +900,13 @@ const catalogEntries = {
       'A 7-day daily trend of the RCA headline numbers — problems opened, how many ' +
       'Dynatrace Intelligence root-caused and the average entities touched per day — so the key tiles ' +
       'can carry a micro-sparkline showing direction. Aggregate counts only.',
+    // 3.9.18: only the problems that began in the window. A problem still updated in the window may have begun weeks
+    // before, so the days reached back past it (21 days on the lab over 7 days); sorted from the oldest and cut at 8
+    // records, the sparklines and the dashboards' tiles drew the oldest days, never the latest week.
     dql: [
       'fetch dt.davis.problems',
       '| filter not dt.davis.is_duplicate',
+      '| filter event.start >= now() - 7d',
       '| summarize opened = count(),',
       '    rootCaused = countIf(isNotNull(root_cause_entity_name)),',
       '    avgAffected = avg(arraySize(affected_entity_names)),',
@@ -921,7 +927,10 @@ const catalogEntries = {
       outcome: 'ok',
       notes:
         'Validated live via dtctl (2026-09-10): 7 daily buckets, ~700–830 problems/day, ' +
-        '6–19 root-caused/day, avgAffected ~1.0 — a genuine daily series for the sparklines.',
+        '6–19 root-caused/day, avgAffected ~1.0 — a genuine daily series for the sparklines. ' +
+        '3.9.18 (2026-12-15, lab, 7 d): without the start filter 21 day buckets (the oldest from 2026-10-22), cut to the 8 ' +
+        'oldest; with it 8 buckets, 2026-12-08 to 2026-12-15 (the first and last partial). The same read on a ' +
+        'Smartscape-only tenant through the twin answered within the window too.',
     },
   },
 
@@ -1495,15 +1504,15 @@ const catalogEntries = {
       'platform restarts, not only which workload restarts most.',
     dql: [
       'timeseries {',
-      '    restarts = sum(dt.kubernetes.container.restarts),',
-      '    oomKills = sum(dt.kubernetes.container.oom_kills)',
-      '  }, interval: 1h',
+      '    restarts = sum(dt.kubernetes.container.restarts, default: 0),',
+      '    oomKills = sum(dt.kubernetes.container.oom_kills, default: 0)',
+      '  }, interval: 1h, union: true',
     ].join('\n'),
     shape: 'timeseries',
     visualization: 'Spectrum area chart',
     requiredScope: 'storage:metrics:read',
     timeframe: 'global',
-    validation: zeroRatedValidation(1, 'Validated live on the validation tenant over 24 h: 25 hourly bins, 1,765 restarts (51 to 89 per hour) and 252 OOM kills. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'),
+    validation: { ...zeroRatedValidation(1, 'Validated live on the validation tenant over 24 h: 25 hourly bins, 1,765 restarts (51 to 89 per hour) and 252 OOM kills. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'), validatedOn: '2026-12-15', notes: `${zeroRatedValidation(1, 'Validated live on the validation tenant over 24 h: 25 hourly bins, 1,765 restarts (51 to 89 per hour) and 252 OOM kills. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).').notes} ` + '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. `default: 0`: a cluster with restarts and no OOM kill in the window lost its whole trend. 2026-12-15: lab 1 row; empty on a tenant without Kubernetes, as before. 0 B.' },
   },
 
   'k8s.pressure': {
@@ -1516,22 +1525,26 @@ const catalogEntries = {
       // 3.2.3 (Q9): throttling is CPU (millicores) held back by the limit. Summed over the hours it
       // had no unit a reader could use; it is now the average throttled CPU over the average limit.
       'timeseries {',
-      '    oomKills = sum(dt.kubernetes.container.oom_kills),',
+      '    oomKills = sum(dt.kubernetes.container.oom_kills, default: 0),',
       '    throttled = avg(dt.kubernetes.container.cpu_throttled),',
       '    cpuLimit = avg(dt.kubernetes.container.limits_cpu)',
-      '  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h',
-      '| fieldsAdd totalOom = arraySum(oomKills), throttledAvg = arrayAvg(throttled), limitAvg = arrayAvg(cpuLimit)',
+      '  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h, union: true',
+      // 3.9.18: with `union: true` a workload with no throttling (or no limit) series gets a series of nulls, whose
+      // `arrayAvg` is NaN — and NaN passes `> 0` and sorts first, so workloads under no pressure led the list (seen in the
+      // Dashboards app on the lab). The average is taken only over a series with values; else it is null.
+      '| fieldsAdd totalOom = arraySum(oomKills), throttledAvg = if(arraySize(arrayRemoveNulls(throttled)) > 0, arrayAvg(throttled)), limitAvg = if(arraySize(arrayRemoveNulls(cpuLimit)) > 0, arrayAvg(cpuLimit))',
       '| fieldsAdd throttledPct = if(limitAvg > 0, throttledAvg * 100.0 / limitAvg)',
       '| filter totalOom > 0 or throttledAvg > 0',
       '| fields workload = k8s.workload.name, cluster = k8s.cluster.name, totalOom, throttledAvg, throttledPct',
-      '| sort totalOom desc, throttledPct desc',
+      // 3.9.18: with union a workload with no CPU limit is listed (its share is null and would sort first); ranked by the CPU held back.
+      '| sort totalOom desc, throttledAvg desc',
       '| limit 25',
     ].join('\n'),
     shape: 'table',
     visualization: 'DataTable',
     requiredScope: 'storage:metrics:read',
     timeframe: 'global',
-    validation: zeroRatedValidation(1, 'Metric keys dt.kubernetes.container.oom_kills, .cpu_throttled and .limits_cpu confirmed on the validation tenant over 24 h: sqs-demo (loan-app-dynakube) with 252 OOM kills and 85.8 of its 500 millicores throttled on average (17.2 %). Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'),
+    validation: { ...zeroRatedValidation(1, 'Metric keys dt.kubernetes.container.oom_kills, .cpu_throttled and .limits_cpu confirmed on the validation tenant over 24 h: sqs-demo (loan-app-dynakube) with 252 OOM kills and 85.8 of its 500 millicores throttled on average (17.2 %). Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'), validatedOn: '2026-12-15', notes: `${zeroRatedValidation(1, 'Metric keys dt.kubernetes.container.oom_kills, .cpu_throttled and .limits_cpu confirmed on the validation tenant over 24 h: sqs-demo (loan-app-dynakube) with 252 OOM kills and 85.8 of its 500 millicores throttled on average (17.2 %). Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).').notes} ` + '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. A throttled workload with no OOM series, or with no CPU limit, was left out: lab 2026-12-15 over 2 h, 1 → 25 workloads (the page already showed the millicores of a workload without a limit). 0 B. Then the averages only over a series with values: with union a workload with no throttling series averaged NaN, which passed `> 0` and sorted first (over 24 h on the lab 9 of the 25 rows were under no pressure); with the guard every row has OOM kills or throttling.' },
   },
 
   'k8s.pressure.total': {
@@ -1542,9 +1555,9 @@ const catalogEntries = {
       'many were CPU-throttled and the number of OOM kills, not just the 25 worst.',
     dql: [
       'timeseries {',
-      '    oomKills = sum(dt.kubernetes.container.oom_kills),',
-      '    cpuThrottled = sum(dt.kubernetes.container.cpu_throttled)',
-      '  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h',
+      '    oomKills = sum(dt.kubernetes.container.oom_kills, default: 0),',
+      '    cpuThrottled = sum(dt.kubernetes.container.cpu_throttled, default: 0)',
+      '  }, by:{k8s.workload.name, k8s.cluster.name}, interval: 1h, union: true',
       '| fieldsAdd totalOom = arraySum(oomKills), totalThrottled = arraySum(cpuThrottled)',
       '| filter totalOom > 0 or totalThrottled > 0',
       '| summarize workloads = count(), oomKills = sum(totalOom), throttled = sum(totalThrottled),',
@@ -1554,7 +1567,7 @@ const catalogEntries = {
     visualization: 'Summary tiles',
     requiredScope: 'storage:metrics:read',
     timeframe: 'global',
-    validation: zeroRatedValidation(1, 'Validated live on the validation tenant over 24 h: 1 workload under pressure, 288 OOM kills, 1 OOM-killed and 1 throttled workload. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'),
+    validation: { ...zeroRatedValidation(1, 'Validated live on the validation tenant over 24 h: 1 workload under pressure, 288 OOM kills, 1 OOM-killed and 1 throttled workload. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'), validatedOn: '2026-12-15', notes: `${zeroRatedValidation(1, 'Validated live on the validation tenant over 24 h: 1 workload under pressure, 288 OOM kills, 1 OOM-killed and 1 throttled workload. Metric query, no Grail scan. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).').notes} ` + '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. `default: 0` on both sums. Lab 2026-12-15 over 2 h: throttled workloads 1 → 74 (throttled CPU 3,003 → 107,225), OOM-killed 1 (55 kills) unchanged. 0 B.' },
   },
 
   // -------------------------------------------------------------- processes
@@ -2695,10 +2708,10 @@ const catalogEntries = {
       'reads under storage:metrics:read without the user.sessions table.',
     dql: [
       'timeseries {',
-      '    actions = sum(dt.frontend.user_action.count, scalar: true),',
-      '    requests = sum(dt.frontend.request.count, scalar: true),',
-      '    errors = sum(dt.frontend.error.count, scalar: true)',
-      '  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user")',
+      '    actions = sum(dt.frontend.user_action.count, scalar: true, default: 0),',
+      '    requests = sum(dt.frontend.request.count, scalar: true, default: 0),',
+      '    errors = sum(dt.frontend.error.count, scalar: true, default: 0)',
+      '  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user"), union: true',
       '| filter isNotNull(frontend.name)',
       '| fieldsAdd errorRatePct = if(requests > 0, round((errors / requests) * 100, decimals: 2), else: 0.0)',
       '| fields frontend.name, actions, requests, errors, errorRatePct',
@@ -2710,7 +2723,7 @@ const catalogEntries = {
     timeframe: 'global',
     guards: { maxResultRecords: BOUNDED_LIST_CEILING },
     validation: {
-      validatedOn: '2026-09-04',
+      validatedOn: '2026-12-15',
       environmentId: ENV,
       durationMs: 34,
       scannedBytesOnDemand: 0,
@@ -2722,7 +2735,9 @@ const catalogEntries = {
         'all of type "request"). Classic RUM exposes these as dt.frontend.* metrics; the New-RUM user.sessions / ' +
         'user.events tables are empty in this tenant. No hardcoded app name, so it works for any engagement. ' +
         'The active-users / active-sessions estimated_count metrics are not populated here and are shown as not ' +
-        'observed rather than zero.',
+        'observed rather than zero.' +
+        ' ' +
+        '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. A frontend without an error series was left out (and its requests with it). `default: 0` on the counts: no series means none was counted. 2026-12-15: lab 2 frontends; it answered on a Smartscape-only tenant too, 0 B.',
     },
   },
 
@@ -2742,7 +2757,7 @@ const catalogEntries = {
       '    ttfb = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, rollup: avg, scalar: true),',
       '    dom = percentile(dt.frontend.web.navigation.dom_interactive, 75, rollup: avg, scalar: true),',
       '    actionDur = percentile(dt.frontend.user_action.duration, 75, rollup: avg, scalar: true)',
-      '  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user")',
+      '  }, by: {frontend.name}, filter: (dt.rum.user_type == "real_user"), union: true',
       '| filter isNotNull(frontend.name)',
       '| fields frontend.name, lcp, inp, cls, load, ttfb, dom, actionDur',
     ].join('\n'),
@@ -2752,7 +2767,7 @@ const catalogEntries = {
     timeframe: 'global',
     guards: { maxResultRecords: BOUNDED_LIST_CEILING },
     validation: {
-      validatedOn: '2026-09-04',
+      validatedOn: '2026-12-15',
       environmentId: ENV,
       durationMs: 38,
       scannedBytesOnDemand: 0,
@@ -2762,7 +2777,9 @@ const catalogEntries = {
         'Validated live via dtctl on the validation tenant (2026-09-04). Both frontends returned real p75 values: LCP ~324-402 ms ' +
         '(good), CLS good, load ~275-286 ms, TTFB ~5-10 ms, DOM ~107-155 ms - but INP ~5.4-6.4 s, which is roughly ' +
         'ten times the 500 ms "poor" line and is the headline finding for these apps. Metric-based (0 on-demand ' +
-        'bytes), no hardcoded app name.',
+        'bytes), no hardcoded app name.' +
+        ' ' +
+        '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. A frontend lacking one vital (no INP without interactions) was left out of every vital; a vital not measured stays null. 2026-12-15: lab 2; it answered on a Smartscape-only tenant too, 0 B.',
     },
   },
 
@@ -2870,6 +2887,33 @@ const catalogEntries = {
     requiredScope: 'storage:metrics:read',
     timeframe: 'global',
     validation: zeroRatedValidation(1, 'Validated live on the validation tenant over 24 h: 23,762 sessions and 99 unique users overall, where the two frontends each report 99 users (summing them printed 198). Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'),
+  },
+
+  // ------------------------------------------------------------------ 3.9.17
+  // Which entity model this environment has (`queries/entityModel.ts`): read once a session, before any read that has a
+  // Smartscape twin. On a Smartscape-only tenant the platform refuses it at parse time (UNKNOWN_DATA_OBJECT), which is
+  // the answer; it never counts as a failure on screen. The same probe Pulse Assessment runs (`usePreflight.ts`).
+  'env.entity.model': {
+    id: 'env.entity.model',
+    domain: 'coverage',
+    purpose:
+      'Which entity model this environment has: the classic tables answer this read, an environment with only ' +
+      'Smartscape refuses it — and the app then reads every entity through Smartscape.',
+    dql: 'fetch dt.entity.host\n| fields id\n| limit 1',
+    shape: 'table',
+    visualization: 'none (a probe)',
+    requiredScope: 'storage:entities:read',
+    timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
+    guards: { scanLimitGbytes: 1, maxResultRecords: 1 },
+    validation: {
+      validatedOn: '2026-12-15',
+      environmentId: 'internal-lab',
+      durationMs: 169,
+      scannedBytesOnDemand: 0,
+      records: 1,
+      outcome: 'ok',
+      notes: 'Lab (both models) at 0 B: one host id. On a Smartscape-only tenant it answers UNKNOWN_DATA_OBJECT "dt.entity.host isn\'t a valid data object" (the owner\'s test of 3.9.16, 2026-12-15).',
+    },
   },
 
   // ------------------------------------------------------------------ 3.2.5 (M5)
@@ -3037,16 +3081,16 @@ const catalogEntries = {
       'experience beside the problems.',
     dql: [
       'timeseries {',
-      '    actions = sum(dt.frontend.user_action.count),',
-      '    requests = sum(dt.frontend.request.count),',
-      '    errors = sum(dt.frontend.error.count)',
-      '  }, interval: 1d, filter: (dt.rum.user_type == "real_user")',
+      '    actions = sum(dt.frontend.user_action.count, default: 0),',
+      '    requests = sum(dt.frontend.request.count, default: 0),',
+      '    errors = sum(dt.frontend.error.count, default: 0)',
+      '  }, interval: 1d, filter: (dt.rum.user_type == "real_user"), union: true',
     ].join('\n'),
     shape: 'timeseries',
     visualization: 'PoC Timeline: daily adoption series',
     requiredScope: 'storage:metrics:read',
     timeframe: { anchor: 'poc', label: 'timeframe.poc.since' },
-    validation: zeroRatedValidation(1, 'Validated live on the validation tenant from 28 Sep: 8 daily bins, ~93k-101k real-user actions, ~265k-287k requests and ~2.3k-5k errors a day. Metric query, 0 bytes. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'),
+    validation: { ...zeroRatedValidation(1, 'Validated live on the validation tenant from 28 Sep: 8 daily bins, ~93k-101k real-user actions, ~265k-287k requests and ~2.3k-5k errors a day. Metric query, 0 bytes. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).'), validatedOn: '2026-12-15', notes: `${zeroRatedValidation(1, 'Validated live on the validation tenant from 28 Sep: 8 daily bins, ~93k-101k real-user actions, ~265k-287k requests and ~2.3k-5k errors a day. Metric query, 0 bytes. Cost measured 2026-11-03: 0 scanned bytes (this data object is not billed by scan).').notes} ` + '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. `default: 0` on the counts: a window with no error series would have emptied the read. 2026-12-15: 1 row on the lab; it answered on a Smartscape-only tenant too, 0 B.' },
   },
   'rum.app.flow': {
     id: 'rum.app.flow',
@@ -3138,7 +3182,7 @@ const catalogEntries = {
     dql: [
       'timeseries { total = sum(dt.log.status_per_entity_count, scalar: true, default: 0),',
       '    withHost = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(dt.entity.host)),',
-      '    withK8sNamespace = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(k8s.namespace.name)) }, by: {status}',
+      '    withK8sNamespace = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: isNotNull(k8s.namespace.name)) }, by: {status}, union: true',
       '| fields status, total, withHost, withK8sNamespace',
       '| sort total desc',
     ].join('\n'),
@@ -3148,13 +3192,15 @@ const catalogEntries = {
     timeframe: { relative: 'now-30m', label: 'timeframe.pinned.30m' },
     guards: { scanLimitGbytes: 1 },
     validation: {
-      validatedOn: '2026-11-28',
+      validatedOn: '2026-12-15',
       environmentId: ENV,
       durationMs: 30,
       scannedBytesOnDemand: 0,
       records: 4,
       outcome: 'ok',
-      notes: 'Lab, 30 min: NONE 1,540,044, INFO 213,533, WARN 12,767, ERROR 1,599; at 0 B (the full log read scans ~1.2 GB). Parity with the log read recorded on 2026-11-18 (CONSUMO-DO-APP.md §11.1): exact.',
+      notes: 'Lab, 30 min: NONE 1,540,044, INFO 213,533, WARN 12,767, ERROR 1,599; at 0 B (the full log read scans ~1.2 GB). Parity with the log read recorded on 2026-11-18 (CONSUMO-DO-APP.md §11.1): exact.' +
+        ' ' +
+        '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. On a tenant without Kubernetes the namespace aggregation has no series: the read came back empty and the page fell to the log read. Lab 2026-12-15: 4 rows as before; it answered on a Smartscape-only tenant too, 0 B.',
     },
   },
 
@@ -3196,7 +3242,7 @@ const catalogEntries = {
       'dt.log.status_per_entity_count — the same counts as the log read, at no query cost.',
     dql: [
       'timeseries { errors = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "ERROR"),',
-      '    warnings = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "WARN") }, by: {namespace = k8s.namespace.name}',
+      '    warnings = sum(dt.log.status_per_entity_count, scalar: true, default: 0, filter: status == "WARN") }, by: {namespace = k8s.namespace.name}, union: true',
       '| filter errors > 0 or warnings > 0',
       '| fields namespace, errors, warnings',
       '| sort errors desc',
@@ -3208,13 +3254,15 @@ const catalogEntries = {
     timeframe: { relative: 'now-6h', label: 'timeframe.pinned.6h' },
     guards: { scanLimitGbytes: 1, maxResultRecords: 12 },
     validation: {
-      validatedOn: '2026-11-28',
+      validatedOn: '2026-12-15',
       environmentId: ENV,
       durationMs: 33,
       scannedBytesOnDemand: 0,
       records: 5,
       outcome: 'ok',
-      notes: 'Lab, 6 h: easytrade 11,080 errors / 702 warnings, dynatrace 4,002 / 12,546, no namespace 3,118 / 140,711; at 0 B (the log read: 0.67 GB). Parity recorded on 2026-11-18 (§11.1-A): exact.',
+      notes: 'Lab, 6 h: easytrade 11,080 errors / 702 warnings, dynatrace 4,002 / 12,546, no namespace 3,118 / 140,711; at 0 B (the log read: 0.67 GB). Parity recorded on 2026-11-18 (§11.1-A): exact.' +
+        ' ' +
+        '3.9.18: `union: true` — a timeseries with several aggregations keeps by default only the groups present in every one (an intersection), so a group with no series in one of them was dropped, and an aggregation with no series at all emptied the read. Lab 2026-12-15, 6 h: 7 → 12 namespaces (errors 19,316 → 20,202: the namespaces with errors and no warning series were left out); it answered on a Smartscape-only tenant too, 0 B.',
     },
   },
 
@@ -3436,8 +3484,19 @@ export const CATALOG: Catalog = entries;
 
 export type CatalogId = keyof typeof entries;
 
-export function getQuery(id: CatalogId): CatalogEntry {
-  return entries[id];
+/**
+ * The entry to run. On an environment with only the Smartscape entity model (3.9.17, `queries/entityModel.ts`) an entry
+ * written for the classic tables comes back with its Smartscape twin's text and validation; everywhere else, as it is.
+ * The model defaults to the one this session found, so every caller — the hook, the slide that prints a query, the
+ * builders that write one to the tenant — reads the same text the environment can run.
+ */
+export function getQuery(id: CatalogId, model: EntityModel = getEntityModel()): CatalogEntry {
+  const entry = entries[id];
+  if (model !== 'smartscape') return entry;
+  const twin = SMARTSCAPE_TWINS[id];
+  if (twin === undefined) return entry;
+  if (twin.unavailable !== undefined) return { ...entry, validation: twin.validation, entityModel: 'smartscape', unavailableReason: twin.unavailable };
+  return { ...entry, dql: twin.dql, validation: twin.validation, requiredScope: twin.requiredScope ?? entry.requiredScope, entityModel: 'smartscape' };
 }
 
 /**
@@ -3445,8 +3504,8 @@ export function getQuery(id: CatalogId): CatalogEntry {
  * (TD-08). Pure: the builders that print a query on a slide use it; hooks go through
  * `useCatalogQuery`, which also refuses to run.
  */
-export function renderQuery(id: CatalogId, values?: CatalogParamValues | null): string | null {
-  return renderOrNull(entries[id], values);
+export function renderQuery(id: CatalogId, values?: CatalogParamValues | null, model: EntityModel = getEntityModel()): string | null {
+  return renderOrNull(getQuery(id, model), values);
 }
 
 /** All entries for a domain, used by the technical appendix and the advisor. */

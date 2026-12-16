@@ -127,9 +127,9 @@ const SPEC_DQL: Record<string, string> = {
 | fields id, name, endpoint.name, requests, failures, ratePct
 | sort failures desc, requests desc
 | limit 10`,
-  B6: `timeseries { lcp_p75 = percentile(dt.frontend.web.page.largest_contentful_paint, 75, scalar: true), inp_p75 = percentile(dt.frontend.web.page.interaction_to_next_paint, 75, scalar: true), cls_x10k_p75 = percentile(dt.frontend.web.page.cumulative_layout_shift, 75, scalar: true), ttfb_p75 = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, scalar: true), reqs = sum(dt.frontend.request.count, scalar: true), errs = sum(dt.frontend.error.count, scalar: true), ua_p75 = percentile(dt.frontend.user_action.duration, 75, scalar: true), users = countDistinct(dt.frontend.user.active.estimated_count, scalar: true), sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true) }, filter: dt.smartscape.frontend == toSmartscapeId("${LAB.frontend}") and dt.rum.user_type == "real_user"
+  B6: `timeseries { lcp_p75 = percentile(dt.frontend.web.page.largest_contentful_paint, 75, scalar: true), inp_p75 = percentile(dt.frontend.web.page.interaction_to_next_paint, 75, scalar: true), cls_x10k_p75 = percentile(dt.frontend.web.page.cumulative_layout_shift, 75, scalar: true), ttfb_p75 = percentile(dt.frontend.web.navigation.time_to_first_byte, 75, scalar: true), reqs = sum(dt.frontend.request.count, scalar: true, default: 0), errs = sum(dt.frontend.error.count, scalar: true, default: 0), ua_p75 = percentile(dt.frontend.user_action.duration, 75, scalar: true), users = countDistinct(dt.frontend.user.active.estimated_count, scalar: true), sessions = countDistinct(dt.frontend.session.active.estimated_count, scalar: true) }, filter: dt.smartscape.frontend == toSmartscapeId("${LAB.frontend}") and dt.rum.user_type == "real_user", union: true
 | fieldsAdd cls = cls_x10k_p75 / 10000.0, errorsPer100 = round(100.0 * errs / reqs, decimals: 2)`,
-  B7: `timeseries { reqs = sum(dt.frontend.request.count), errs = sum(dt.frontend.error.count) }, filter: dt.smartscape.frontend == toSmartscapeId("${LAB.frontend}") and dt.rum.user_type == "real_user", interval: 1m
+  B7: `timeseries { reqs = sum(dt.frontend.request.count, default: 0), errs = sum(dt.frontend.error.count, default: 0) }, filter: dt.smartscape.frontend == toSmartscapeId("${LAB.frontend}") and dt.rum.user_type == "real_user", interval: 1m, union: true
 | fieldsAdd totalReqs = arraySum(reqs), totalErrs = arraySum(errs)
 | fields timeframe, interval, reqs, errs, totalReqs, totalErrs`,
   B8: `timeseries { requests = sum(dt.service.request.count, scalar: true), failures = sum(dt.service.request.failure_count, scalar: true), p50 = percentile(dt.service.request.response_time, 50, scalar: true) }, by: {endpoint.name}, filter: dt.entity.service == "${SVC}"
@@ -142,12 +142,13 @@ const SPEC_DQL: Record<string, string> = {
 | filter toString(dt.source_entity) == "${LAB.broker}" or in("${LAB.broker}", affected_entity_ids)
 | dedup event.id, sort: {timestamp desc}
 | summarize events = count(), byCategory = collectDistinct(event.category), last = max(event.start), names = collectDistinct(event.name)`,
-  B10: `timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), cpuLim = sum(dt.kubernetes.container.limits_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg), memLim = sum(dt.kubernetes.container.limits_memory, rollup: avg) }, filter: dt.smartscape.k8s_cluster == toSmartscapeId("${LAB.cluster}"), interval: 5m
+  B10: `timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), cpuLim = sum(dt.kubernetes.container.limits_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg), memLim = sum(dt.kubernetes.container.limits_memory, rollup: avg) }, filter: dt.smartscape.k8s_cluster == toSmartscapeId("${LAB.cluster}"), interval: 5m, union: true
 | fieldsAdd cpuUsedCores = arrayAvg(cpu) / 1000, cpuReqCores = arrayAvg(cpuReq) / 1000, cpuLimCores = arrayAvg(cpuLim) / 1000, memUsedGiB = arrayAvg(mem) / 1073741824, memReqGiB = arrayAvg(memReq) / 1073741824, memLimGiB = arrayAvg(memLim) / 1073741824
 | fields cpuUsedCores, cpuReqCores, cpuLimCores, memUsedGiB, memReqGiB, memLimGiB
 | append [timeseries { cpuA = sum(dt.kubernetes.node.cpu_allocatable, rollup: avg), memA = sum(dt.kubernetes.node.memory_allocatable, rollup: avg) }, filter: dt.smartscape.k8s_cluster == toSmartscapeId("${LAB.cluster}"), interval: 5m | fieldsAdd cpuAllocCores = arrayAvg(cpuA) / 1000, memAllocGiB = arrayAvg(memA) / 1073741824, isAllocatable = true | fields isAllocatable, cpuAllocCores, memAllocGiB]`,
-  B11: `timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg) }, by: {k8s.workload.name, k8s.namespace.name}, filter: dt.smartscape.k8s_cluster == toSmartscapeId("${LAB.cluster}"), interval: 5m
-| fieldsAdd cpuAvg = arrayAvg(cpu), cpuReqAvg = arrayAvg(cpuReq), memAvg = arrayAvg(mem), memReqAvg = arrayAvg(memReq)
+  B11: `timeseries { cpu = sum(dt.kubernetes.container.cpu_usage, rollup: avg), cpuReq = sum(dt.kubernetes.container.requests_cpu, rollup: avg), mem = sum(dt.kubernetes.container.memory_working_set, rollup: avg), memReq = sum(dt.kubernetes.container.requests_memory, rollup: avg) }, by: {k8s.workload.name, k8s.namespace.name}, filter: dt.smartscape.k8s_cluster == toSmartscapeId("${LAB.cluster}"), interval: 5m, union: true
+| fieldsAdd cpuAvg = if(arraySize(arrayRemoveNulls(cpu)) > 0, arrayAvg(cpu)), cpuReqAvg = if(arraySize(arrayRemoveNulls(cpuReq)) > 0, arrayAvg(cpuReq)), memAvg = if(arraySize(arrayRemoveNulls(mem)) > 0, arrayAvg(mem)), memReqAvg = if(arraySize(arrayRemoveNulls(memReq)) > 0, arrayAvg(memReq))
+| filter isNotNull(memReqAvg)
 | fieldsAdd memOfReqPct = round(100.0 * memAvg / memReqAvg, decimals: 1), cpuOfReqPct = round(100.0 * cpuAvg / cpuReqAvg, decimals: 1), memReqGiB = round(memReqAvg / 1073741824, decimals: 2), memUsedGiB = round(memAvg / 1073741824, decimals: 2)
 | fields k8s.workload.name, k8s.namespace.name, memOfReqPct, cpuOfReqPct, memReqGiB, memUsedGiB
 | sort memReqGiB desc
@@ -314,7 +315,8 @@ describe('builders: the exact DQL of §4.3', () => {
     expect(B.k8sCapacityDql(SVC)).toBeNull();
     expect(B.topologyBlastDql(LAB.hostRoot)).toBeNull();
     expect(B.recurrenceDql(LAB.hostRoot)).not.toBeNull();
-    expect(B.problemEventsDql(LAB.displayId)).toBeNull();
+    // 3.9.17: a display id is a problem's event.id on a Smartscape-only environment, so it renders (it matches nothing elsewhere).
+    expect(B.problemEventsDql(LAB.displayId)).not.toBeNull();
     expect(B.incidentCallersDql(LAB.hostRoot)).toBeNull();
     expect(B.hostCpuDql(SVC)).toBeNull();
     expect(B.failingServicesDql(LAB.hostRoot)).toBeNull();
@@ -410,7 +412,8 @@ describe('the registry', () => {
       expect(meta.scanLimitGbytes, meta.id).toBeLessThanOrEqual(5);
       expect(meta.scanLimitGbytes, meta.id).toBeGreaterThan(0);
       expect(meta.maxResultRecords, meta.id).toBeGreaterThan(0);
-      expect(meta.validatedOn).toBe('2026-10-05');
+      // 3.9.18: the four reads that gained `union: true` were validated again on 2026-12-15.
+      expect(meta.validatedOn).toBe(['ev.frontend.summary', 'ev.frontend.minutes', 'ev.k8s.capacity', 'ev.k8s.workloads'].includes(meta.catalogId) ? '2026-12-15' : '2026-10-05');
     }
     expect(EVIDENCE_QUERIES['ev.logs.errors'].maxWindowMs).toBeLessThanOrEqual(6 * 3600_000);
     expect(EVIDENCE_QUERIES['ev.logs.errors'].requiredScope).toBe('storage:logs:read');

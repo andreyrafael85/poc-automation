@@ -44,10 +44,16 @@ export function useLogQuality(scope: UseCatalogQueryOptions): CatalogQueryResult
   return useLogQualityParts(scope).quality;
 }
 
-/** Error and warning log lines by namespace (`rca.logs`'s fields: namespace, errors, warnings). Reserve: `rca.logs`. */
-export function useRcaLogs(scope: UseCatalogQueryOptions): CatalogQueryResult {
+/**
+ * Error and warning log lines by namespace (`rca.logs`'s fields: namespace, errors, warnings). Reserve: `rca.logs`.
+ *
+ * 3.9.18: the reserve reads six hours of logs (up to its 10 GB ceiling) only to find the namespaces of the incident, so it
+ * runs only when the incident names one (`withNamespaces`); without Kubernetes it could only answer "no namespace" —
+ * gigabytes read for that one empty row.
+ */
+export function useRcaLogs(scope: UseCatalogQueryOptions, withNamespaces = true): CatalogQueryResult {
   const metric = useCatalogQuery('rca.logs.metric', scope);
-  const useReserve = metric.outcome === 'empty' || metric.outcome === 'error' || metric.outcome === 'no-permission' || metric.outcome === 'refused';
+  const useReserve = withNamespaces && (metric.outcome === 'empty' || metric.outcome === 'error' || metric.outcome === 'no-permission' || metric.outcome === 'refused');
   const reserve = useCatalogQuery('rca.logs', { ...scope, enabled: (scope.enabled ?? true) && useReserve });
   return useReserve ? reserve : metric;
 }
