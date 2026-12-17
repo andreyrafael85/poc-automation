@@ -10,7 +10,7 @@
 ![React](https://img.shields.io/badge/React-18-61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6)
 ![Node](https://img.shields.io/badge/Node.js-24-5fa04e)
-![License](https://img.shields.io/badge/license-UNLICENSED-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
 </div>
 
@@ -120,6 +120,7 @@ evidence class, the exact query and the time it was read — nothing estimated, 
 - [Project structure](#project-structure)
 - [Documentation](#documentation)
 - [Português (Brasil)](#português-brasil)
+- [Status and support](#status-and-support)
 - [Disclaimer](#disclaimer)
 - [License](#license)
 
@@ -462,6 +463,12 @@ opcional). O app exporta ainda o PDF do Ciclo de valor e o guia de pré-requisit
 catalogada, com a classe de evidência, a consulta e o momento da leitura; o sizing do Licenciamento fica com o SE e o
 parceiro, e as estimativas só com SEs da Dynatrace. A interface está em inglês, português do Brasil e espanhol.
 
+**Status e suporte.** O PoC Automation é um ativo de campo criado por um Solutions Engineer da Dynatrace para apoiar
+SEs e parceiros nas PoCs. Não é um produto oficial da Dynatrace, não está publicado no Dynatrace Hub e não tem suporte
+da Dynatrace; é mantido pelo autor na medida do possível. O código está sob a licença MIT (veja [LICENSE](LICENSE)):
+você pode usar, adaptar e ampliar, e melhorias são bem-vindas. O uso é por sua conta e risco: revise os escopos e o que
+cada kit cria antes de instalar.
+
 **Marca Dynatrace — aviso de direitos.** O repositório inclui a marca Dynatrace (nome, logos, a fonte DT Flow e
 modelos de apresentação) para que colaboradores da Dynatrace e parceiros oficiais Dynatrace gerem decks e
 relatórios na marca. Todos os direitos sobre a marca e esses ativos pertencem exclusivamente à Dynatrace LLC; o uso
@@ -481,12 +488,22 @@ endereço de contato e tenants bloqueados são marcadores de lugar.
 
 ---
 
+## Status and support
+
+PoC Automation is a **field asset built by a Dynatrace Solutions Engineer** to help Dynatrace SEs and partners run
+proofs of concept. It is shared through Dynatrace's internal SE Asset Library and here.
+
+- It is **not an official Dynatrace product**, is not published on Dynatrace Hub and is **not covered by Dynatrace
+  Support**.
+- It is maintained on a best-effort basis by its author. Issues and ideas are welcome in this repository.
+- Under its [MIT License](#license) you are free to use, adapt and extend the code; improvements are welcome.
+
 ## Disclaimer
 
-- **Not an official Dynatrace product.** PoC Automation 3.0 is an independent project. It is not developed,
-  endorsed or supported by Dynatrace, and Dynatrace Support does not handle it.
-- **Provided as is**, without warranty of any kind, express or implied. Review the code, the scopes it requests and
-  what it creates before installing it in any environment; you use it at your own risk.
+- **Use at your own risk.** The app reads data from the environment where it is installed and, only on your click,
+  creates dashboards, SLOs, monitors and other objects there. Review the code, the scopes it requests and what each
+  kit creates before installing it. The queries it runs consume the environment's resources like any other query.
+- **Provided as is**, without warranty of any kind, express or implied, as stated in the license.
 - **Trademarks.** Dynatrace, Grail, Smartscape, OneAgent, Strato and related marks belong to Dynatrace LLC. The
   Dynatrace brand assets in this repository are covered by the rights notice below. Other marks belong to their
   owners.
@@ -514,6 +531,8 @@ and official Dynatrace partners** produce decks and reports in the Dynatrace bra
 
 ## License
 
-Copyright © 2026 Andrey Rafael. **All rights reserved.** This project is not licensed for redistribution or reuse
-(`"license": "UNLICENSED"` in `package.json`). Viewing the source does not grant any right to copy, modify or
-distribute it.
+The code is released under the **[MIT License](LICENSE)** — Copyright (c) 2026 Andrey Rafael — Dynatrace.
+
+The MIT License covers the code only. The **Dynatrace brand assets** listed in the
+[rights notice](#dynatrace-brand--rights-notice) are not covered by it: they belong exclusively to Dynatrace LLC and
+their use stays restricted to Dynatrace employees and official Dynatrace partners.
